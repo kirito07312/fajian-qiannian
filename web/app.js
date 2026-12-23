@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v2.2.0";
+  const APP_VERSION = "v2.3.0";
   const STORE_KEY = "fazhi-quiz-v1";
   const THEME_KEY = "fazhi-theme-v1";
   const FONT_KEY = "fazhi-font-v1";
@@ -1387,7 +1387,7 @@
     const ostSym = (fb().OST_TRACKS || {})[eraId + "-symphony"];
     const ostSon = (fb().OST_TRACKS || {})[eraId + "-sonata"];
     const trackInfo = ostSym && ostSon
-      ? { name: `${ostSym.name.split(" · ")[1] || ostSym.name} / ${ostSon.name.split(" · ")[1] || ostSon.name}`, desc: "48kHz 中西合璧交响与奏鸣双乐章" }
+      ? { name: `${ostSym.name.split(" · ")[1] || ostSym.name} / ${ostSon.name.split(" · ")[1] || ostSon.name}`, desc: "内置立体声中西交响与奏鸣双乐章" }
       : (fb().TRACKS || {})[eraId];
     const eraCards = CARDS.filter((c) => c.era === eraId).map((c) => c.name).join("、");
     app.innerHTML = topbar("朝代闯关") + `

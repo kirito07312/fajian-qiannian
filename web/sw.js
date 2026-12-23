@@ -1,5 +1,5 @@
-const CACHE = "fazhi-quiz-v16";
-const MUSIC_CACHE = "fazhi-music-v1";
+const CACHE = "fazhi-quiz-v17";
+const MUSIC_CACHE = "fazhi-music-v2";
 const ASSETS = [
   "./",
   "./index.html",

@@ -45,7 +45,7 @@
     "jindai-sonata":     { name: "近代 · 法苑钟声奏鸣曲", desc: "钢琴小提琴 × 二胡洞箫合鸣", era: "jindai", kind: "sonata" },
   };
   const OST_BASE = (typeof location !== "undefined" && location.protocol === "file:")
-    ? "https://fazhi-quiz.vercel.app/music/"
+    ? ""
     : "music/";
 
   let ctx = null;
@@ -59,8 +59,12 @@
   let activeMood = "sonata"; // "symphony" | "sonata"
   let currentTrackKey = "home";
   let currentOstKey = "";
-  let ostEl = null;
-  let ostFadeTimer = null;
+  let decks = null; // 双轨播放器 [Audio, Audio]，支持零断音交叉淡入淡出
+  let activeDeckIdx = 0;
+  let deckSlugs = ["", ""];
+  let crossfadeRaf = 0;
+  let switchToken = 0;
+  let warmedSlugs = new Set();
   let ostFailed = false;
   let urgentTempo = false;
   let paused = document.hidden;
@@ -541,8 +545,24 @@
     else playGuzheng(freq, dur, vol, dest, bright, at);
   }
 
-  // ---------- BGM 调度器（48 kHz 中西合璧交响/奏鸣流式播放 + 离线古风合成无感兜底） ----------
+  // ---------- BGM 调度器（内置 14 首交响/奏鸣双轨交叉淡入淡出 + 离线古风合成兜底） ----------
   const ostTargetVol = () => (prefs.bgm ? Math.max(0, Math.min(1, 0.56 * prefs.bgmVol)) : 0);
+
+  function ensureDecks() {
+    if (!decks) {
+      decks = [new Audio(), new Audio()];
+      decks.forEach((d) => {
+        d.loop = true;
+        d.preload = "auto";
+        d.volume = 0;
+      });
+    }
+    return decks;
+  }
+
+  function activeDeck() {
+    return decks ? decks[activeDeckIdx] : null;
+  }
 
   function resolveDesiredBgm() {
     if (prefs.trackLock && prefs.trackLock !== "auto") {
@@ -572,39 +592,57 @@
     return { type: "synth", key: synthFallback, synthFallback };
   }
 
-  function clearOstFade() {
-    if (ostFadeTimer) { clearInterval(ostFadeTimer); ostFadeTimer = null; }
+  function cancelCrossfade() {
+    if (crossfadeRaf) { cancelAnimationFrame(crossfadeRaf); crossfadeRaf = 0; }
   }
 
-  function fadeOstTo(target, ms, done) {
-    clearOstFade();
-    if (!ostEl) { if (done) done(); return; }
-    const start = ostEl.volume;
-    const steps = Math.max(1, Math.round(ms / 30));
-    let n = 0;
-    ostFadeTimer = setInterval(() => {
-      n++;
-      if (!ostEl) { clearOstFade(); if (done) done(); return; }
-      const v = start + (target - start) * (n / steps);
-      ostEl.volume = Math.max(0, Math.min(1, v));
-      if (n >= steps) {
-        clearOstFade();
-        if (done) done();
+  function runCrossfade(inDeck, outDeck, durationMs = 460) {
+    cancelCrossfade();
+    const target = ostTargetVol();
+    const startOut = outDeck ? outDeck.volume : 0;
+    const startIn = inDeck ? inDeck.volume : 0;
+    const t0 = performance.now();
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / durationMs);
+      // 等响度平滑曲线（sin/cos），听感丝滑无音量凹陷
+      const fadeIn = Math.sin(p * Math.PI * 0.5);
+      const fadeOut = Math.cos(p * Math.PI * 0.5);
+      if (inDeck) inDeck.volume = Math.max(0, Math.min(1, startIn + (target - startIn) * fadeIn));
+      if (outDeck && outDeck !== inDeck) outDeck.volume = Math.max(0, Math.min(1, startOut * fadeOut));
+      if (p < 1) {
+        crossfadeRaf = requestAnimationFrame(step);
+      } else {
+        crossfadeRaf = 0;
+        if (outDeck && outDeck !== inDeck) {
+          try { outDeck.pause(); } catch (_) {}
+          outDeck.volume = 0;
+        }
       }
-    }, 30);
+    };
+    crossfadeRaf = requestAnimationFrame(step);
   }
 
   function stopOst(immediate = false) {
-    clearOstFade();
-    if (!ostEl) return;
+    switchToken++;
+    cancelCrossfade();
+    if (!decks) return;
     if (immediate) {
-      try { ostEl.pause(); } catch (_) {}
-      ostEl.volume = 0;
+      decks.forEach((d) => { try { d.pause(); } catch (_) {} d.volume = 0; });
       return;
     }
-    fadeOstTo(0, 180, () => {
-      if (ostEl) { try { ostEl.pause(); } catch (_) {} }
-    });
+    const cur = activeDeck();
+    const other = decks[1 - activeDeckIdx];
+    try { other.pause(); } catch (_) {}
+    other.volume = 0;
+    if (cur && !cur.paused) runCrossfade(null, cur, 220);
+  }
+
+  // 在进入朝代序幕时静默预热对应交响曲，点击开始答题时 0 毫秒切入
+  function prewarmTrack(slug) {
+    if (!slug || !OST_TRACKS[slug] || warmedSlugs.has(slug)) return;
+    if (typeof location === "undefined" || !location.protocol.startsWith("http")) return;
+    warmedSlugs.add(slug);
+    try { fetch(OST_BASE + slug + ".mp3", { cache: "force-cache" }).catch(() => {}); } catch (_) {}
   }
 
   function startSynthLoop(key) {
@@ -658,43 +696,74 @@
 
   function startOstTrack(slug, synthFallback, forceReload = false) {
     if (!prefs.bgm || paused || !unlocked) return;
-    const url = OST_BASE + slug + ".mp3";
-    if (!ostEl) {
-      ostEl = new Audio();
-      ostEl.loop = true;
-      ostEl.preload = "auto";
-      ostEl.volume = 0;
+    const ds = ensureDecks();
+    const curIdx = activeDeckIdx;
+    const curDeck = ds[curIdx];
+
+    // 若当前活跃轨已在播同一首，只需确保音量到位，绝不重载卡顿
+    if (deckSlugs[curIdx] === slug && !forceReload && !ostFailed) {
+      currentOstKey = slug;
+      currentTrackKey = synthFallback;
+      stopSynthLoop();
+      if (curDeck.paused) {
+        curDeck.play().then(() => runCrossfade(curDeck, ds[1 - curIdx], 320)).catch(() => {});
+      } else {
+        runCrossfade(curDeck, ds[1 - curIdx], 260);
+      }
+      return;
     }
-    const sameSrc = currentOstKey === slug && !forceReload && !ostFailed;
+
+    const token = ++switchToken;
+    const nextIdx = 1 - curIdx;
+    const nextDeck = ds[nextIdx];
+    const url = OST_BASE + slug + ".mp3";
     currentOstKey = slug;
     currentTrackKey = synthFallback;
     ostFailed = false;
 
     const fallbackToSynth = () => {
-      if (currentOstKey !== slug) return;
+      if (token !== switchToken) return;
       ostFailed = true;
       stopOst(true);
       if (prefs.bgm && !paused && unlocked) startSynthLoop(synthFallback);
     };
 
-    ostEl.onerror = fallbackToSynth;
-    if (!sameSrc) {
-      stopSynthLoop();
-      clearOstFade();
-      ostEl.volume = 0;
-      ostEl.src = url;
-      try { ostEl.load(); } catch (_) {}
-    } else {
-      stopSynthLoop();
+    const beginPlayback = () => {
+      if (token !== switchToken || !prefs.bgm || paused) return;
+      nextDeck.oncanplay = null;
+      nextDeck.volume = 0;
+      const playPromise = nextDeck.play();
+      const onPlaying = () => {
+        if (token !== switchToken || !prefs.bgm || paused) {
+          try { nextDeck.pause(); } catch (_) {}
+          return;
+        }
+        stopSynthLoop();
+        activeDeckIdx = nextIdx;
+        runCrossfade(nextDeck, curDeck, curDeck && !curDeck.paused ? 520 : 320);
+      };
+      if (playPromise && typeof playPromise.then === "function") {
+        playPromise.then(onPlaying).catch(fallbackToSynth);
+      } else {
+        onPlaying();
+      }
+    };
+
+    nextDeck.onerror = fallbackToSynth;
+    // 若副轨刚好已经预载了这首，直接秒播，零加载延迟！
+    if (deckSlugs[nextIdx] === slug && nextDeck.readyState >= 2) {
+      try { nextDeck.currentTime = 0; } catch (_) {}
+      beginPlayback();
+      return;
     }
-    const p = ostEl.play();
-    if (p && typeof p.then === "function") {
-      p.then(() => {
-        if (currentOstKey === slug && prefs.bgm && !paused) fadeOstTo(ostTargetVol(), 420);
-      }).catch(fallbackToSynth);
-    } else {
-      fadeOstTo(ostTargetVol(), 420);
-    }
+
+    deckSlugs[nextIdx] = slug;
+    try { nextDeck.pause(); } catch (_) {}
+    nextDeck.volume = 0;
+    nextDeck.oncanplay = beginPlayback;
+    nextDeck.src = url;
+    try { nextDeck.load(); } catch (_) {}
+    if (nextDeck.readyState >= 2) beginPlayback();
   }
 
   function startBgmLoop(force = false) {
@@ -726,7 +795,8 @@
       return;
     }
     if (want.type === "ost") {
-      if (currentOstKey === want.key && !ostFailed && ostEl && !ostEl.paused && !force) return;
+      const cur = activeDeck();
+      if (currentOstKey === want.key && !ostFailed && cur && !cur.paused && !force) return;
       startOstTrack(want.key, want.synthFallback, force);
     } else {
       currentOstKey = "";
@@ -755,6 +825,10 @@
     else activeMood = activeScene === "timed" ? "symphony" : "sonata";
     if (activeScene !== "timed") urgentTempo = false;
     switchTrack(false);
+    // 进入朝代序幕（奏鸣曲）时静默预热对应朝代交响曲
+    if (mood === "sonata" && OST_TRACKS[activeScene + "-symphony"]) {
+      prewarmTrack(activeScene + "-symphony");
+    }
   }
 
   function setUrgent(on) {
@@ -766,8 +840,9 @@
     if (paused) return;
     if (unlocked) {
       if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
-      if (prefs.bgm && currentOstKey && ostEl && ostEl.paused && !ostFailed) {
-        ostEl.play().then(() => fadeOstTo(ostTargetVol(), 260)).catch(() => {});
+      const cur = activeDeck();
+      if (prefs.bgm && currentOstKey && cur && cur.paused && !ostFailed) {
+        cur.play().then(() => runCrossfade(cur, null, 260)).catch(() => {});
       }
       return;
     }
@@ -1022,7 +1097,8 @@
       if (kind === "bgm") {
         prefs.bgmVol = v;
         if (ctx && masterBgm && prefs.bgm) masterBgm.gain.setTargetAtTime(bgmTargetGain(), ctx.currentTime, 0.06);
-        if (ostEl && prefs.bgm && !ostEl.paused) { clearOstFade(); ostEl.volume = ostTargetVol(); }
+        const cur = activeDeck();
+        if (cur && prefs.bgm && !cur.paused) { cancelCrossfade(); cur.volume = ostTargetVol(); }
       } else if (kind === "sfx") {
         prefs.sfxVol = v;
         if (ctx && masterSfx && prefs.sfx) masterSfx.gain.setTargetAtTime(sfxTargetGain(), ctx.currentTime, 0.05);
