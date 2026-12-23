@@ -950,11 +950,26 @@
         delay(() => playGuzheng(f, 0.55, 0.26, masterSfx, 2400), 45 + i * 48);
       });
     } else if (kind === "gacha_charge") {
-      // 抽卡蓄力天象升调：玉磬连升 + 低鼓预兆
+      // 抽卡蓄力天象升调：玉磬连升 + 古筝轻拂 + 低鼓预兆
       drum(108, 48, 0.30, 0.48, masterSfx);
-      [N.D4, N.Fs4, N.A4, N.D5, N.E5].forEach((f, i) => {
-        delay(() => playChime(f, 0.55, 0.18 + i * 0.03, masterSfx), i * 75);
+      [N.D4, N.E4, N.Fs4, N.A4, N.D5, N.E5].forEach((f, i) => {
+        delay(() => playChime(f, 0.58, 0.17 + i * 0.03, masterSfx), i * 68);
       });
+    } else if (kind === "gacha_fakeout") {
+      // 出金改命反转：琵琶急扫转调 + 霹雳堂鼓 + 九霄编钟齐鸣 + 瀑布筝音 + 竹笛清啸
+      [N.A4, N.B4, N.D5, N.E5].forEach((f, i) => {
+        delay(() => playPipa(f, 0.24, 0.28, masterSfx, 2600), i * 42);
+      });
+      delay(() => {
+        drum(88, 32, 0.48, 0.85, masterSfx);
+        playChime(N.D5, 1.8, 0.38, masterSfx);
+        playChime(N.Fs5, 1.8, 0.32, masterSfx);
+        playChime(N.A5, 1.9, 0.34, masterSfx);
+        [N.D4, N.E4, N.Fs4, N.A4, N.B4, N.D5, N.Fs5, N.A5, N.D6].forEach((f, i) => {
+          delay(() => playGuzheng(f, 1.05, 0.28, masterSfx, 3100), i * 34);
+        });
+      }, 170);
+      delay(() => playFlute(N.D6, 1.2, 0.24, masterSfx), 440);
     } else if (kind === "gacha_gold_burst") {
       // 出金改命轰鸣：定音重鼓 + 金钟齐鸣 + 瀑布筝音
       drum(96, 36, 0.42, 0.78, masterSfx);
@@ -1020,6 +1035,9 @@
         win: [25, 45, 25, 45, 65],
         tick: 10,
         pack_open: [22, 35, 30, 35, 48],
+        gacha_charge: [18, 40, 24],
+        gacha_fakeout: [20, 30, 26, 35, 65, 30, 95],
+        gacha_gold_burst: [35, 30, 55, 35, 85],
         card_flip: 14,
         gacha_ssr: [24, 40, 32, 40, 56],
         gacha_ur: [30, 35, 30, 35, 45, 35, 85],

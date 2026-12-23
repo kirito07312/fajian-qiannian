@@ -683,57 +683,92 @@ button:active:not(:disabled){transform:scale(.97)}
 }
 @keyframes haloSpin{to{transform:rotate(360deg)}}
 
-/* 开包天象全屏剧场 */
-.gacha-theater{position:fixed;inset:0;z-index:65;background:radial-gradient(circle at 50% 46%,#18211f 0%,#090d0c 72%,#040606 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;animation:fadeIn .18s ease}
-.gacha-theater .gt-skip{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;z-index:20;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.24);color:#efe6d0;padding:6px 14px;border-radius:99px;font-size:12px;letter-spacing:.08em}
+/* 开包天象全屏剧场（交互式启封 + 东方星盘云气 + 改命升金） */
+.gacha-theater{position:fixed;inset:0;z-index:65;background:radial-gradient(circle at 50% 46%,#1b2321 0%,#0b0f0e 68%,#040606 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none;animation:fadeIn .18s ease}
+.gacha-theater .gt-skip{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px;z-index:25;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.24);color:#efe6d0;padding:6px 14px;border-radius:99px;font-size:12px;letter-spacing:.08em}
+.gt-clouds{position:absolute;inset:-18%;background:radial-gradient(ellipse 46% 32% at 22% 28%,rgba(212,155,45,.12),transparent 70%),radial-gradient(ellipse 50% 35% at 78% 72%,rgba(194,59,38,.12),transparent 70%);filter:blur(26px);pointer-events:none;animation:cloudDrift 7s ease-in-out infinite alternate}
+@keyframes cloudDrift{from{transform:translate(-2%,-2%) scale(1)}to{transform:translate(2%,2%) scale(1.06)}}
+.gt-mandala{position:absolute;width:min(88vw,420px);height:min(88vw,420px);opacity:.32;pointer-events:none;animation:haloSpin 28s linear infinite;color:#e7c97a}
+.gacha-theater.breaking .gt-mandala{animation:haloSpin 3.6s linear infinite;opacity:.62}
 .gt-beam{position:absolute;top:-20%;left:50%;width:14px;height:140%;transform:translateX(-50%) scaleX(.1);opacity:0;filter:blur(3px);pointer-events:none}
-.gt-ring{position:absolute;width:280px;height:280px;border-radius:50%;border:2px solid rgba(255,230,160,.25);pointer-events:none;animation:haloSpin 10s linear infinite}
-.gt-ring.r2{width:380px;height:380px;border-style:dashed;opacity:.45;animation:haloSpin 16s linear infinite reverse}
-.gt-pack{position:relative;z-index:5;width:136px;height:186px;border-radius:8px;background:linear-gradient(155deg,#25302d,#101615);border:2.5px solid #d49b2d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;box-shadow:0 18px 50px rgba(0,0,0,.7),0 0 28px rgba(212,155,45,.32);animation:packCharge .95s cubic-bezier(.34,1.2,.64,1) forwards}
-.gt-pack .gt-seal{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,#e24831,#9e1f14);border:2.5px solid #f7cf63;color:#fff7e2;font:900 30px var(--serif);display:grid;place-items:center;box-shadow:0 0 24px rgba(226,72,49,.65)}
-.gt-pack small{color:#f2dfa8;font-size:12px;letter-spacing:.18em}
-.gt-caption{position:relative;z-index:6;margin-top:26px;font:700 16px var(--serif);letter-spacing:.22em;color:#e6dcc3;opacity:.92}
+.gt-ring{position:absolute;width:270px;height:270px;border-radius:50%;border:2px solid rgba(255,230,160,.28);pointer-events:none;animation:haloSpin 10s linear infinite}
+.gt-ring.r2{width:370px;height:370px;border-style:dashed;opacity:.45;animation:haloSpin 16s linear infinite reverse}
+.gt-pack{position:relative;z-index:6;width:146px;height:200px;border-radius:10px;background:linear-gradient(155deg,#283330 0%,#141c1a 55%,#0e1312 100%);border:2.5px solid #d9a53b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;box-shadow:0 20px 54px rgba(0,0,0,.74),0 0 32px rgba(217,165,59,.36),inset 0 0 0 6px rgba(242,208,120,.14);transition:transform .22s ease}
+.gacha-theater.awaiting .gt-pack{animation:packFloat 1.9s ease-in-out infinite}
+.gacha-theater.breaking .gt-pack{animation:packCharge .92s cubic-bezier(.34,1.2,.64,1) forwards}
+@keyframes packFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.03)}}
+.gt-pack .gt-seal{width:68px;height:68px;border-radius:50%;background:radial-gradient(circle,#e44c34,#9e1d12);border:2.5px solid #f7cf63;color:#fff8e6;font:900 32px var(--serif);display:grid;place-items:center;box-shadow:0 0 26px rgba(228,76,52,.72);animation:sealPulse 1.4s ease-in-out infinite}
+@keyframes sealPulse{0%,100%{box-shadow:0 0 22px rgba(228,76,52,.65),0 0 0 0 rgba(247,207,99,.45)}50%{box-shadow:0 0 36px rgba(247,207,99,.9),0 0 0 14px rgba(247,207,99,0)}}
+.gt-pack small{color:#f4e2b2;font-size:12px;letter-spacing:.2em}
+.gt-caption{position:relative;z-index:6;margin-top:24px;font:700 17px var(--serif);letter-spacing:.24em;color:#f2e5c6;text-shadow:0 2px 14px rgba(0,0,0,.65);transition:color .25s ease}
+.gt-hint{position:relative;z-index:6;margin-top:8px;font-size:12px;letter-spacing:.16em;color:#cbbd9e;opacity:.88;animation:urPulseText 1.2s ease-in-out infinite alternate}
+.gacha-theater.breaking .gt-hint{opacity:0}
 .gt-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:15}
 @keyframes packCharge{
-  0%{transform:scale(.6) rotateY(-180deg);opacity:0}
-  35%{transform:scale(1.06) rotateY(0deg);opacity:1}
-  65%{transform:scale(.95) rotateZ(-3deg)}
-  78%{transform:scale(1.12) rotateZ(3deg)}
-  100%{transform:scale(1.24) rotateY(180deg);opacity:0}
+  0%{transform:scale(1) rotateY(0deg);opacity:1}
+  32%{transform:scale(.92) rotateZ(-4deg)}
+  58%{transform:scale(1.16) rotateZ(4deg)}
+  100%{transform:scale(1.32) rotateY(200deg);opacity:0}
 }
-/* 稀有度天象光色：R 翠玉 / SR 琉璃蓝 / SSR 绯红 / UR 改命金光 */
-.gacha-theater[data-top="R"] .gt-beam{background:linear-gradient(to bottom,transparent,#6dd3a6 45%,#d2ffee 55%,transparent);animation:beamR .95s ease-out forwards}
-.gacha-theater[data-top="SR"] .gt-beam{background:linear-gradient(to bottom,transparent,#4ea3ff 45%,#d4ebff 55%,transparent);animation:beamSR .95s ease-out forwards}
-.gacha-theater[data-top="SSR"] .gt-beam{background:linear-gradient(to bottom,transparent,#e64b35 38%,#ffd28e 54%,transparent);animation:beamSSR 1.05s ease-out forwards}
-.gacha-theater[data-top="UR"] .gt-beam{background:linear-gradient(to bottom,transparent,#e05136 25%,#f7c844 50%,#fff7d2 62%,transparent);animation:beamUR 1.25s cubic-bezier(.2,.9,.3,1) forwards}
-.gacha-theater[data-top="UR"] .gt-ring{border-color:rgba(255,214,96,.72);box-shadow:0 0 40px rgba(255,204,70,.42)}
-.gacha-theater[data-top="UR"] .gt-flash{background:radial-gradient(circle,#fffef2 0%,#ffd86b 55%,#c48112 100%);animation:urFlash 1.25s ease-out forwards}
-.gacha-theater[data-top="SSR"] .gt-flash{background:radial-gradient(circle,#fff5ee 0%,#ff7b5c 58%,transparent 100%);animation:ssrFlash 1.05s ease-out forwards}
-.gacha-theater[data-top="UR"]{animation:fadeIn .15s ease,screenShake .42s ease .58s}
+/* 稀有度天象光色：R 翠玉 / SR 琉璃蓝 / SSR 绯红 / UR 改命金光（朱华破晓 -> 九霄鎏金） */
+.gacha-theater.breaking[data-top="R"] .gt-beam{background:linear-gradient(to bottom,transparent,#6dd3a6 45%,#d2ffee 55%,transparent);animation:beamR .92s ease-out forwards}
+.gacha-theater.breaking[data-top="SR"] .gt-beam{background:linear-gradient(to bottom,transparent,#4ea3ff 45%,#d4ebff 55%,transparent);animation:beamSR .95s ease-out forwards}
+.gacha-theater.breaking[data-top="SSR"] .gt-beam{background:linear-gradient(to bottom,transparent,#e64b35 38%,#ffd28e 54%,transparent);animation:beamSSR 1.05s ease-out forwards}
+.gacha-theater.breaking[data-top="UR"] .gt-beam{background:linear-gradient(to bottom,transparent,#e05136 22%,#f7c844 50%,#fff7d2 62%,transparent);animation:beamURFakeout 1.38s cubic-bezier(.2,.9,.3,1) forwards}
+.gacha-theater.breaking[data-top="UR"] .gt-ring{border-color:rgba(255,214,96,.8);box-shadow:0 0 46px rgba(255,204,70,.5)}
+.gacha-theater.breaking[data-top="UR"] .gt-flash{background:radial-gradient(circle,#fffef2 0%,#ffd86b 52%,#c48112 100%);animation:urFlash 1.38s ease-out forwards}
+.gacha-theater.breaking[data-top="SSR"] .gt-flash{background:radial-gradient(circle,#fff5ee 0%,#ff7b5c 58%,transparent 100%);animation:ssrFlash 1.05s ease-out forwards}
+.gacha-theater.breaking[data-top="UR"]{animation:screenShake .52s ease .42s}
+.gacha-theater.gold-upgraded .gt-caption{color:#ffe694;text-shadow:0 0 18px rgba(255,214,96,.85);transform:scale(1.08)}
 @keyframes beamR{0%{opacity:0;transform:translateX(-50%) scaleX(.1)}55%{opacity:.85;transform:translateX(-50%) scaleX(4)}100%{opacity:0;transform:translateX(-50%) scaleX(10)}}
 @keyframes beamSR{0%{opacity:0;transform:translateX(-50%) scaleX(.1)}55%{opacity:.95;transform:translateX(-50%) scaleX(7)}100%{opacity:0;transform:translateX(-50%) scaleX(16)}}
 @keyframes beamSSR{0%{opacity:0;transform:translateX(-50%) scaleX(.1)}45%{opacity:1;transform:translateX(-50%) scaleX(11)}100%{opacity:0;transform:translateX(-50%) scaleX(24)}}
-@keyframes beamUR{0%{opacity:0;transform:translateX(-50%) scaleX(.2);filter:hue-rotate(-30deg) blur(4px)}42%{opacity:1;transform:translateX(-50%) scaleX(8);filter:hue-rotate(-15deg) blur(2px)}68%{opacity:1;transform:translateX(-50%) scaleX(26);filter:hue-rotate(0deg) brightness(1.4) blur(1px)}100%{opacity:0;transform:translateX(-50%) scaleX(44)}}
-@keyframes urFlash{0%,52%{opacity:0}68%{opacity:.95}100%{opacity:0}}
+@keyframes beamURFakeout{
+  0%{opacity:0;transform:translateX(-50%) scaleX(.2);filter:hue-rotate(-145deg) blur(4px)}
+  26%{opacity:.96;transform:translateX(-50%) scaleX(7);filter:hue-rotate(-135deg) blur(2px)}
+  34%{opacity:1;transform:translateX(-50%) scaleX(12);filter:hue-rotate(-25deg) brightness(1.3) blur(1px)}
+  64%{opacity:1;transform:translateX(-50%) scaleX(30);filter:hue-rotate(0deg) brightness(1.5) blur(1px)}
+  100%{opacity:0;transform:translateX(-50%) scaleX(48)}
+}
+@keyframes urFlash{0%,28%{opacity:0}36%{opacity:.45}58%{opacity:.96}100%{opacity:0}}
 @keyframes ssrFlash{0%,48%{opacity:0}64%{opacity:.65}100%{opacity:0}}
-@keyframes screenShake{0%,100%{transform:translate(0,0)}20%{transform:translate(-5px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,3px)}}
+@keyframes screenShake{0%,100%{transform:translate(0,0)}18%{transform:translate(-6px,4px)}36%{transform:translate(6px,-5px)}54%{transform:translate(-5px,-3px)}74%{transform:translate(4px,4px)}}
 
-/* 粒子星尘 */
+/* 粒子星尘、花瓣与鎏金箔 */
 .g-particle{position:absolute;left:50%;top:50%;width:var(--ps,7px);height:var(--ps,7px);border-radius:50%;background:var(--pc,#ffd86b);box-shadow:0 0 12px var(--pc,#ffd86b);pointer-events:none;z-index:12;animation:gBurst var(--pd,1.05s) cubic-bezier(.16,.84,.3,1) var(--pdel,0s) forwards}
+.g-petal{position:absolute;left:50%;top:50%;width:var(--ps,11px);height:calc(var(--ps,11px) * 1.45);border-radius:65% 35% 65% 35% / 75% 25% 75% 25%;background:radial-gradient(circle at 30% 30%,#fff6f4 0%,var(--pc,#f497a9) 65%,#c94b63 100%);box-shadow:0 0 10px rgba(244,151,169,.5);pointer-events:none;z-index:13;animation:gPetalBurst var(--pd,1.35s) cubic-bezier(.18,.78,.32,1) var(--pdel,0s) forwards}
+.g-foil-flake{position:absolute;left:50%;top:50%;width:var(--ps,8px);height:calc(var(--ps,8px) * .62);border-radius:2px;background:linear-gradient(135deg,#fff9d6,#f7c844 55%,#c48112);box-shadow:0 0 10px rgba(247,200,68,.75);pointer-events:none;z-index:13;animation:gPetalBurst var(--pd,1.25s) cubic-bezier(.16,.82,.3,1) var(--pdel,0s) forwards}
 @keyframes gBurst{
   0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}
   16%{opacity:1}
   100%{opacity:0;transform:translate(calc(-50% + var(--px,0px)),calc(-50% + var(--py,0px))) scale(1.25) rotate(180deg)}
 }
+@keyframes gPetalBurst{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.25) rotate(0deg)}
+  18%{opacity:1}
+  100%{opacity:0;transform:translate(calc(-50% + var(--px,0px)),calc(-50% + var(--py,0px))) scale(1.1) rotate(var(--pr,320deg))}
+}
+.g-rain-petal{position:absolute;top:-24px;left:var(--rx,50%);width:var(--rs,11px);height:calc(var(--rs,11px) * 1.4);border-radius:65% 35% 65% 35% / 75% 25% 75% 25%;background:radial-gradient(circle at 30% 30%,#fff8f6,var(--rc,#f6a3b5) 70%);opacity:.85;pointer-events:none;z-index:3;animation:petalRain var(--rd,4.2s) linear var(--rdel,0s) forwards}
+@keyframes petalRain{
+  0%{transform:translate3d(0,0,0) rotate(0deg);opacity:0}
+  12%{opacity:.88}
+  88%{opacity:.78}
+  100%{transform:translate3d(var(--rdrift,40px),108vh,0) rotate(var(--rrot,420deg));opacity:0}
+}
 
-/* UR / SSR 传世降临专属全屏特写剧场 */
+/* UR / SSR 传世降临专属全屏卷轴特写剧场 */
 .rarity-showcase{position:fixed;inset:0;z-index:70;background:radial-gradient(circle at 50% 38%,#2b200a 0%,#100e0a 58%,#060707 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 18px;overflow:hidden;cursor:pointer;animation:fadeIn .22s ease}
 .rarity-showcase.ssr{background:radial-gradient(circle at 50% 38%,#331310 0%,#120b0b 58%,#060707 100%)}
+.rarity-showcase.female.ur{background:radial-gradient(circle at 50% 38%,#341c14 0%,#17100c 58%,#070607 100%)}
+.rarity-showcase.female.ssr{background:radial-gradient(circle at 50% 38%,#38151d 0%,#160b0f 58%,#070607 100%)}
 .rs-sunburst{position:absolute;width:620px;height:620px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,214,96,.18) 0deg 8deg,transparent 8deg 20deg);animation:haloSpin 18s linear infinite;pointer-events:none;mask-image:radial-gradient(circle,#000 10%,transparent 68%);-webkit-mask-image:radial-gradient(circle,#000 10%,transparent 68%)}
 .rarity-showcase.ssr .rs-sunburst{background:repeating-conic-gradient(from 0deg,rgba(232,88,62,.2) 0deg 8deg,transparent 8deg 20deg)}
 .rs-halo{position:absolute;width:320px;height:320px;border-radius:50%;border:1.5px solid rgba(255,216,107,.5);box-shadow:0 0 60px rgba(255,204,70,.35);animation:haloSpin 12s linear infinite reverse;pointer-events:none}
 .rarity-showcase.ssr .rs-halo{border-color:rgba(235,95,70,.48);box-shadow:0 0 50px rgba(235,95,70,.3)}
-.rs-stage{position:relative;z-index:4;perspective:1200px;margin-bottom:16px}
+.rs-stage{position:relative;z-index:4;perspective:1200px;margin-bottom:16px;display:flex;align-items:center;justify-content:center}
+.rs-vertical-seal{position:absolute;left:-44px;top:14px;writing-mode:vertical-rl;text-orientation:upright;padding:10px 6px;border-radius:4px;border:1.5px solid rgba(247,207,99,.7);background:rgba(154,28,20,.82);color:#fff4dc;font:700 13px/1.2 var(--serif);letter-spacing:.26em;box-shadow:0 6px 20px rgba(0,0,0,.55);animation:rsSealIn .65s cubic-bezier(.16,1,.3,1) .55s backwards}
+@keyframes rsSealIn{from{opacity:0;transform:translateY(-22px) scale(.85)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media (max-width:420px){.rs-vertical-seal{left:-28px;font-size:11px;padding:8px 5px}}
 .rs-card{position:relative;width:min(66vw,258px);aspect-ratio:.72;border-radius:10px;overflow:hidden;border:3px solid #f7cf63;background:#15120b;box-shadow:0 0 48px rgba(247,207,99,.62),0 24px 60px rgba(0,0,0,.78);transform-style:preserve-3d;animation:urCardArrive 1.05s cubic-bezier(.16,1.08,.32,1) forwards}
 .rarity-showcase.ssr .rs-card{border-color:#e45b43;box-shadow:0 0 38px rgba(228,91,67,.56),0 24px 60px rgba(0,0,0,.78)}
 @keyframes urCardArrive{
@@ -754,7 +789,10 @@ button:active:not(:disabled){transform:scale(.97)}
 .rs-stars{font-size:20px;color:#ffd559;letter-spacing:4px;text-shadow:0 0 14px rgba(255,213,89,.75);margin-bottom:8px}
 .rs-quote{font:700 14px/1.6 var(--serif);color:#f7ecd2;background:rgba(255,255,255,.07);border:1px solid rgba(247,207,99,.28);border-radius:6px;padding:8px 14px;margin-bottom:10px}
 .rs-tip{font-size:12px;color:#b8ad94;letter-spacing:.12em;animation:urPulseText 1.5s ease-in-out infinite alternate}
+.chip.female-chip{border-color:#c9566e;color:#9d2d46}
+.chip.female-chip.on{background:linear-gradient(135deg,#b83b56,#8f243b);border-color:#b83b56;color:#fff7f8}
+.bio-culture-tag{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;letter-spacing:.08em;background:rgba(184,59,86,.12);color:#9d2d46;border:1px solid rgba(184,59,86,.28)}
 @keyframes urPulseText{from{opacity:.55}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){
-  .hcard,.hcard-inner,.rs-card,.rs-sunburst,.rs-halo,.gt-pack,.gt-beam,.g-particle{animation:none !important;transition:none !important}
+  .hcard,.hcard-inner,.rs-card,.rs-sunburst,.rs-halo,.gt-pack,.gt-beam,.g-particle,.g-petal,.g-foil-flake,.g-rain-petal{animation:none !important;transition:none !important}
 }

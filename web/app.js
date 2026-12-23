@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v2.4.0";
+  const APP_VERSION = "v2.5.0";
   const STORE_KEY = "fazhi-quiz-v1";
   const THEME_KEY = "fazhi-theme-v1";
   const FONT_KEY = "fazhi-font-v1";
@@ -304,7 +304,7 @@
   let pendingTimers = [];
   let activeModal = null;
   const wrongFilter = { tab: "wrong", era: "all", type: "all", hideAns: false, query: "" };
-  const cardFilter = { era: "all", rarity: "all", owned: "all" };
+  const cardFilter = { era: "all", rarity: "all", owned: "all", female: "all" };
   let activePull = null; // { packKey, results: [...] }
 
   const later = (fn, ms) => {
@@ -816,29 +816,55 @@
     el.addEventListener("pointercancel", reset);
   }
 
-  function spawnGachaParticles(host, rarity, count = 28) {
+  function spawnGachaParticles(host, rarity, count = 28, opts = {}) {
     if (!host || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const palettes = {
-      UR:  ["#fff7cc", "#ffd86b", "#f5b82e", "#ffdf85"],
-      SSR: ["#ffe4dc", "#ff8466", "#ffd27d", "#e64b35"],
-      SR:  ["#e0f0ff", "#7db8ff", "#4ea3ff"],
+      UR:  ["#fff7cc", "#ffd86b", "#f5b82e", "#ffb3c1", "#ffdf85"],
+      SSR: ["#ffe4dc", "#ff8466", "#f497a9", "#ffd27d", "#e64b35"],
+      SR:  ["#e0f0ff", "#7db8ff", "#4ea3ff", "#c5e4ff"],
       R:   ["#d8ffee", "#78d9ad", "#b4f5d7"],
     };
     const colors = palettes[rarity] || palettes.R;
+    const withPetals = opts.petals !== false && (rarity === "UR" || rarity === "SSR" || opts.female);
     for (let i = 0; i < count; i++) {
       const dot = document.createElement("span");
-      dot.className = "g-particle";
+      const mode = withPetals ? (i % 3 === 0 ? "petal" : i % 3 === 1 && rarity === "UR" ? "foil" : "dot") : "dot";
+      dot.className = mode === "petal" ? "g-petal" : mode === "foil" ? "g-foil-flake" : "g-particle";
       const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
-      const dist = 65 + Math.random() * 190;
+      const dist = 70 + Math.random() * 210;
       dot.style.setProperty("--px", (Math.cos(ang) * dist).toFixed(1) + "px");
       dot.style.setProperty("--py", (Math.sin(ang) * dist).toFixed(1) + "px");
-      dot.style.setProperty("--ps", (4 + Math.random() * 6).toFixed(1) + "px");
-      dot.style.setProperty("--pd", (0.75 + Math.random() * 0.65).toFixed(2) + "s");
-      dot.style.setProperty("--pdel", (Math.random() * 0.22).toFixed(2) + "s");
+      dot.style.setProperty("--ps", ((mode === "petal" ? 8 : 4) + Math.random() * 6).toFixed(1) + "px");
+      dot.style.setProperty("--pd", ((mode === "petal" ? 1.05 : 0.78) + Math.random() * 0.65).toFixed(2) + "s");
+      dot.style.setProperty("--pdel", (Math.random() * 0.24).toFixed(2) + "s");
+      dot.style.setProperty("--pr", ((Math.random() > 0.5 ? 1 : -1) * (200 + Math.random() * 260)).toFixed(0) + "deg");
       dot.style.setProperty("--pc", colors[i % colors.length]);
       host.appendChild(dot);
-      setTimeout(() => dot.remove(), 1700);
+      setTimeout(() => dot.remove(), 1950);
     }
+  }
+
+  function startPetalRain(host, isUR, isFemale) {
+    if (!host || matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
+    const palette = isFemale
+      ? ["#f7a8b8", "#ffd4df", "#ffe082", "#f48fb1"]
+      : isUR ? ["#ffe082", "#ffd54f", "#fff3c4", "#f5b82e"] : ["#ffb3a7", "#ffd29d", "#f48b7b"];
+    const spawnOne = () => {
+      if (!document.body.contains(host)) return;
+      const p = document.createElement("span");
+      p.className = "g-rain-petal";
+      p.style.setProperty("--rx", (6 + Math.random() * 88).toFixed(1) + "%");
+      p.style.setProperty("--rs", (8 + Math.random() * 6).toFixed(1) + "px");
+      p.style.setProperty("--rd", (3.2 + Math.random() * 2.4).toFixed(2) + "s");
+      p.style.setProperty("--rdrift", ((Math.random() - 0.5) * 110).toFixed(0) + "px");
+      p.style.setProperty("--rrot", ((Math.random() > 0.5 ? 1 : -1) * (260 + Math.random() * 340)).toFixed(0) + "deg");
+      p.style.setProperty("--rc", palette[Math.floor(Math.random() * palette.length)]);
+      host.appendChild(p);
+      setTimeout(() => p.remove(), 6000);
+    };
+    for (let i = 0; i < 10; i++) setTimeout(spawnOne, i * 110);
+    const iv = setInterval(spawnOne, 340);
+    return () => clearInterval(iv);
   }
 
   function topRarityOf(results) {
@@ -857,68 +883,117 @@
       return;
     }
     const topRar = topRarityOf(results);
+    const hasFemale = results.some((r) => r.card && r.card.female);
     const sealText = packKey === "all" ? "法" : (eraOf(packKey) ? eraOf(packKey).seal : "法");
-    const capText = topRar === "UR" ? "天降鎏金 · 传世将临"
+    const initCap = topRar === "UR" ? "朱华初动 · 星盘启封"
       : topRar === "SSR" ? "朱华破晓 · 绝品现世"
       : topRar === "SR" ? "琉璃星辉 · 珍品启封"
       : "墨印破封 · 群英汇聚";
+    const goldCap = hasFemale ? "金章玉篆 · 芳华降世" : "天降鎏金 · 传世将临";
+    const mandalaSvg = `<svg class="gt-mandala" viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 4"/>
+      <circle cx="100" cy="100" r="76" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <circle cx="100" cy="100" r="56" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="8 6"/>
+      <polygon points="100,12 122,78 188,100 122,122 100,188 78,122 12,100 78,78" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".7"/>
+      <polygon points="100,24 154,46 176,100 154,154 100,176 46,154 24,100 46,46" fill="none" stroke="currentColor" stroke-width=".9" opacity=".55"/>
+    </svg>`;
     const theater = document.createElement("div");
-    theater.className = "gacha-theater";
+    theater.className = "gacha-theater awaiting";
     theater.dataset.top = topRar;
     theater.innerHTML = `
+      <div class="gt-clouds"></div>
+      ${mandalaSvg}
       <button class="gt-skip" type="button">跳过 ›</button>
       <div class="gt-beam"></div>
       <div class="gt-ring"></div>
       <div class="gt-ring r2"></div>
       <div class="gt-pack"><div class="gt-seal">${esc(sealText)}</div><small>${esc(packName(packKey))}</small></div>
-      <div class="gt-caption">${capText}</div>
+      <div class="gt-caption">${initCap}</div>
+      <div class="gt-hint">轻触火漆印或上滑启封</div>
       <div class="gt-flash"></div>`;
     document.body.appendChild(theater);
     fb().cue("gacha_charge");
 
     let finished = false;
-    let burstTimer = null;
-    let endTimer = null;
+    let broken = false;
+    const timers = [];
     const finish = () => {
       if (finished) return;
       finished = true;
-      if (burstTimer) clearTimeout(burstTimer);
-      if (endTimer) clearTimeout(endTimer);
+      timers.forEach((t) => clearTimeout(t));
       theater.remove();
       onDone();
     };
-    theater.onclick = finish;
+    const triggerBreak = () => {
+      if (broken || finished) return;
+      broken = true;
+      theater.classList.remove("awaiting");
+      theater.classList.add("breaking");
+      const capEl = theater.querySelector(".gt-caption");
+
+      if (topRar === "UR") {
+        // 先起朱华星芒，360ms 瞬间「改命升金」
+        spawnGachaParticles(theater, "SSR", 18, { female: hasFemale });
+        timers.push(setTimeout(() => {
+          if (finished) return;
+          theater.classList.add("gold-upgraded");
+          if (capEl) capEl.textContent = goldCap;
+          spawnGachaParticles(theater, "UR", 52, { female: hasFemale, petals: true });
+          fb().cue("gacha_fakeout");
+        }, 380));
+        timers.push(setTimeout(finish, 1400));
+      } else if (topRar === "SSR") {
+        timers.push(setTimeout(() => {
+          if (finished) return;
+          spawnGachaParticles(theater, "SSR", 34, { female: hasFemale, petals: true });
+          fb().cue("gacha_ssr");
+        }, 380));
+        timers.push(setTimeout(finish, 1080));
+      } else {
+        timers.push(setTimeout(() => {
+          if (finished) return;
+          spawnGachaParticles(theater, topRar, 20, { female: hasFemale });
+          fb().cue("pack_open");
+        }, 340));
+        timers.push(setTimeout(finish, 920));
+      }
+    };
+
+    let touchY = null;
+    theater.addEventListener("pointerdown", (e) => { touchY = e.clientY; });
+    theater.addEventListener("pointerup", (e) => {
+      if (e.target && e.target.closest && e.target.closest(".gt-skip")) return;
+      if (!broken) {
+        triggerBreak();
+      } else if (touchY !== null && Math.abs(e.clientY - touchY) < 25) {
+        finish();
+      }
+    });
     const skip = theater.querySelector(".gt-skip");
     if (skip) skip.onclick = (e) => { e.stopPropagation(); finish(); };
-
-    const burstDelay = topRar === "UR" ? 560 : 480;
-    const totalMs = topRar === "UR" ? 1320 : topRar === "SSR" ? 1120 : 960;
-    burstTimer = setTimeout(() => {
-      if (finished) return;
-      spawnGachaParticles(theater, topRar, topRar === "UR" ? 42 : topRar === "SSR" ? 28 : 16);
-      if (topRar === "UR") fb().cue("gacha_gold_burst");
-      else if (topRar === "SSR") fb().cue("gacha_ssr");
-      else fb().cue("pack_open");
-    }, burstDelay);
-    endTimer = setTimeout(finish, totalMs);
+    // 若 1.05s 未手动点击，自动破封不卡顿
+    timers.push(setTimeout(triggerBreak, 1050));
   }
 
   function openRarityShowcase(resItem) {
     if (!resItem || !resItem.card) return;
     const card = resItem.card;
     const isUR = card.rarity === "UR";
+    const isFemale = !!card.female;
     const rar = CARD_RARITIES[card.rarity];
     const artSrc = cardPortraitSrc(card.id);
     const mask = document.createElement("div");
-    mask.className = `rarity-showcase ${isUR ? "ur" : "ssr"}`;
+    mask.className = `rarity-showcase ${isUR ? "ur" : "ssr"} ${isFemale ? "female" : ""}`;
     const tagTxt = resItem.isNew ? "NEW · 初次结缘"
       : resItem.starredUp ? `升星觉醒 · ${resItem.newStars}★`
       : resItem.dustGained ? `满星转化 +${resItem.dustGained} 星尘`
       : `${rar.code} · ${rar.label}`;
+    const sealLabel = (card.culture || card.epithet || "").split("·")[0].trim();
     mask.innerHTML = `
       <div class="rs-sunburst"></div>
       <div class="rs-halo"></div>
       <div class="rs-stage">
+        ${sealLabel ? `<div class="rs-vertical-seal">${esc(sealLabel)}</div>` : ""}
         <div class="rs-card" id="rs-tilt-card">
           ${artSrc ? `<img src="${artSrc}" alt="${esc(card.name)}" />` : `<div class="hc-art" style="width:120px;height:120px;margin:60px auto">${cardEmblemSvg(card.emblem)}</div>`}
           <div class="rs-foil"></div>
@@ -926,7 +1001,7 @@
         </div>
       </div>
       <div class="rs-info">
-        <div class="rs-badge">${isUR ? "UR · 传世降临" : "SSR · 绝品现世"} · ${esc(tagTxt)}</div>
+        <div class="rs-badge">${isUR ? (isFemale ? "UR · 芳华传世" : "UR · 传世降临") : (isFemale ? "SSR · 巾帼绝品" : "SSR · 绝品现世")} · ${esc(tagTxt)}</div>
         <div class="rs-name">${esc(card.name)}</div>
         <div class="rs-sub">${esc(eraOf(card.era).name)} · ${esc(card.epithet)}</div>
         <div class="rs-stars">${starText(resItem.newStars, 5)}</div>
@@ -934,6 +1009,7 @@
         <div class="rs-tip">拖动立绘可 3D 赏析流光 · 点击空白处继续</div>
       </div>`;
     document.body.appendChild(mask);
+    const stopRain = startPetalRain(mask, isUR, isFemale);
     const tiltEl = mask.querySelector("#rs-tilt-card");
     if (tiltEl) {
       setTimeout(() => {
@@ -942,10 +1018,10 @@
       }, 1080);
       tiltEl.onclick = (e) => e.stopPropagation();
     }
-    spawnGachaParticles(mask, card.rarity, isUR ? 48 : 30);
-    setTimeout(() => { if (document.body.contains(mask)) spawnGachaParticles(mask, card.rarity, isUR ? 24 : 14); }, 520);
+    spawnGachaParticles(mask, card.rarity, isUR ? 52 : 34, { female: isFemale, petals: true });
+    setTimeout(() => { if (document.body.contains(mask)) spawnGachaParticles(mask, card.rarity, isUR ? 28 : 16, { female: isFemale, petals: true }); }, 520);
     fb().cue(isUR ? "gacha_ur" : "gacha_ssr");
-    mask.onclick = () => mask.remove();
+    mask.onclick = () => { stopRain(); mask.remove(); };
   }
 
   function openPacks(packKey, count) {
@@ -1019,6 +1095,7 @@
             <div><span class="hc-rar" style="background:${rar.color}">${rar.code} · ${rar.label}</span></div>
             <h4>${owned ? esc(card.name) : "？？？"}</h4>
             <div class="sub">${esc(eraOf(card.era).name)} · ${owned ? esc(card.years) : "开启卡包解锁"}</div>
+            ${owned && card.culture ? `<div class="bio-culture-tag">文化印签 · ${esc(card.culture)}</div>` : ""}
             <div class="hc-stars">${owned ? starText(st, 5) : "☆☆☆☆☆"}${st >= 5 ? " · 传世满星" : ""}</div>
           </div>
         </div>
@@ -1109,11 +1186,13 @@
     const filteredCards = CARDS.filter((c) => {
       if (cardFilter.era !== "all" && c.era !== cardFilter.era) return false;
       if (cardFilter.rarity !== "all" && c.rarity !== cardFilter.rarity) return false;
+      if (cardFilter.female === "yes" && !c.female) return false;
       const owned = (store.gacha.cards[c.id] || 0) > 0;
       if (cardFilter.owned === "yes" && !owned) return false;
       if (cardFilter.owned === "no" && owned) return false;
       return true;
     });
+    const femaleCount = CARDS.filter((c) => c.female).length;
 
     app.innerHTML = `
       ${topbar("法史群英谱")}
@@ -1153,6 +1232,7 @@
           `<button class="chip ${cardFilter.rarity === k ? "on" : ""}" data-crar="${k}">${lbl}</button>`).join("")}
         ${[["all", "全部"], ["yes", "已收录"], ["no", "未收录"]].map(([k, lbl]) =>
           `<button class="chip ${cardFilter.owned === k ? "on" : ""}" data-cown="${k}">${lbl}</button>`).join("")}
+        <button class="chip female-chip ${cardFilter.female === "yes" ? "on" : ""}" data-cfem="${cardFilter.female === "yes" ? "all" : "yes"}">✦ 巾帼风华 (${femaleCount})</button>
       </div>
       <div class="codex-grid">
         ${filteredCards.map((c) => {
@@ -1187,7 +1267,7 @@
         if (!item.flipped) {
           item.flipped = true;
           el.classList.add("flipped", "just-flipped");
-          spawnGachaParticles(el, item.card.rarity, item.card.rarity === "UR" ? 26 : item.card.rarity === "SSR" ? 18 : 8);
+          spawnGachaParticles(el, item.card.rarity, item.card.rarity === "UR" ? 30 : item.card.rarity === "SSR" ? 20 : 10, { female: !!item.card.female });
           fb().cue(item.card.rarity === "UR" ? "gacha_ur" : item.card.rarity === "SSR" ? "gacha_ssr" : "card_flip");
           if (item.card.rarity === "UR" || (item.card.rarity === "SSR" && item.isNew)) {
             setTimeout(() => openRarityShowcase(item), 380);
@@ -1221,7 +1301,7 @@
             const cardEl = app.querySelector(`[data-pull-i="${idx}"]`);
             if (cardEl) {
               cardEl.classList.add("flipped", "just-flipped");
-              spawnGachaParticles(cardEl, r.card.rarity, r.card.rarity === "UR" ? 22 : r.card.rarity === "SSR" ? 14 : 6);
+              spawnGachaParticles(cardEl, r.card.rarity, r.card.rarity === "UR" ? 26 : r.card.rarity === "SSR" ? 16 : 8, { female: !!r.card.female });
             }
             fb().cue(r.card.rarity === "UR" ? "gacha_ur" : r.card.rarity === "SSR" ? "gacha_ssr" : "card_flip");
           }, step * 120);
@@ -1239,6 +1319,7 @@
     app.querySelectorAll("[data-cera]").forEach((b) => { b.onclick = () => { cardFilter.era = b.dataset.cera; renderCards(false); }; });
     app.querySelectorAll("[data-crar]").forEach((b) => { b.onclick = () => { cardFilter.rarity = b.dataset.crar; renderCards(false); }; });
     app.querySelectorAll("[data-cown]").forEach((b) => { b.onclick = () => { cardFilter.owned = b.dataset.cown; renderCards(false); }; });
+    app.querySelectorAll("[data-cfem]").forEach((b) => { b.onclick = () => { cardFilter.female = b.dataset.cfem; renderCards(false); }; });
     app.querySelectorAll("[data-cid]").forEach((b) => {
       b.onclick = () => { const c = cardById.get(b.dataset.cid); if (c) openCardBio(c); };
     });
