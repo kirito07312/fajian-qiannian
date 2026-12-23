@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v4.0.0 正式版";
-  const APP_BUILD = 26;
+  const APP_VERSION = "v4.1.0 正式版";
+  const APP_BUILD = 27;
   const IS_WEB = typeof location !== "undefined" && location.protocol !== "file:";
   let webReleaseInfo = { versionCode: APP_BUILD, versionName: APP_VERSION.replace(/^v/, ""), sha256: "" };
   if (IS_WEB && typeof fetch === "function") {

@@ -1,4 +1,4 @@
-const CACHE = "fazhi-quiz-v26";
+const CACHE = "fazhi-quiz-v27";
 const MUSIC_CACHE = "fazhi-music-v2";
 const ASSETS = [
   "./",
@@ -33,6 +33,12 @@ const ASSETS = [
   "./portraits/C57.jpg", "./portraits/C58.jpg", "./portraits/C59.jpg", "./portraits/C60.jpg", "./portraits/C61.jpg",
   "./portraits/C62.jpg", "./portraits/C63.jpg", "./portraits/C64.jpg", "./portraits/C65.jpg", "./portraits/C66.jpg",
   "./portraits/C67.jpg", "./portraits/C68.jpg", "./portraits/C69.jpg", "./portraits/C70.jpg",
+  "./portraits/C71.jpg", "./portraits/C72.jpg", "./portraits/C73.jpg", "./portraits/C74.jpg", "./portraits/C75.jpg",
+  "./portraits/C76.jpg", "./portraits/C77.jpg", "./portraits/C78.jpg", "./portraits/C79.jpg", "./portraits/C80.jpg",
+  "./portraits/C81.jpg", "./portraits/C82.jpg", "./portraits/C83.jpg", "./portraits/C84.jpg", "./portraits/C85.jpg",
+  "./portraits/C86.jpg", "./portraits/C87.jpg", "./portraits/C88.jpg", "./portraits/C89.jpg", "./portraits/C90.jpg",
+  "./portraits/C91.jpg", "./portraits/C92.jpg", "./portraits/C93.jpg", "./portraits/C94.jpg", "./portraits/C95.jpg",
+  "./portraits/C96.jpg", "./portraits/C97.jpg", "./portraits/C98.jpg",
 ];
 
 self.addEventListener("install", (e) => {
