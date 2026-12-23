@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v2.6.0";
+  const APP_VERSION = "v2.7.0";
   const STORE_KEY = "fazhi-quiz-v1";
   const THEME_KEY = "fazhi-theme-v1";
   const FONT_KEY = "fazhi-font-v1";
@@ -24,7 +24,7 @@
     prefs: { bgm: false, sfx: false, haptic: false, bgmVol: 0.72, sfxVol: 0.85, trackLock: "auto", bgmStyle: "auto" },
     TRACKS: {},
     OST_TRACKS: {},
-    cue: () => {}, playSfx: () => {}, vibrate: () => {}, spawnSparks: () => {},
+    cue: () => {}, playSfx: () => {}, playVoice: () => false, stopVoice: () => {}, vibrate: () => {}, spawnSparks: () => {},
     toggle: () => false, setScene: () => {}, setUrgent: () => {}, setVolume: () => {}, setTrackLock: () => {}, setBgmStyle: () => {}, currentTrack: () => "ost:songyuan-sonata", currentTrackLabel: () => "书院雅韵",
   };
 
@@ -1073,11 +1073,30 @@
         <div class="rs-name">${esc(card.name)}</div>
         <div class="rs-sub">${esc(eraOf(card.era).name)} · ${esc(card.epithet)}</div>
         <div class="rs-stars">${starText(resItem.newStars, 5)}</div>
-        <div class="rs-quote">“${esc(card.quote)}”</div>
+        <div class="rs-quote">
+          <span>“${esc(card.quote)}”</span>
+          <button type="button" class="voice-btn rs-voice-btn" data-rs-voice="1" data-silent="1" title="聆听人物语录"><i class="v-wave"><i></i><i></i><i></i></i><em>聆听</em></button>
+        </div>
         <div class="rs-tip">拖动立绘可 3D 赏析流光 · 点击空白处继续</div>
       </div>`;
     document.body.appendChild(mask);
     const stopRain = startPetalRain(mask, isUR, isFemale);
+    const vBtn = mask.querySelector("[data-rs-voice]");
+    const setVoiceUi = (playing) => {
+      if (!vBtn) return;
+      vBtn.classList.toggle("playing", !!playing);
+      const em = vBtn.querySelector("em");
+      if (em) em.textContent = playing ? "发声中" : "重听";
+    };
+    const voiceTimer = setTimeout(() => {
+      if (document.body.contains(mask)) fb().playVoice(card.id, { onState: setVoiceUi });
+    }, 420);
+    if (vBtn) {
+      vBtn.onclick = (e) => {
+        e.stopPropagation();
+        fb().playVoice(card.id, { force: true, toggle: true, onState: setVoiceUi });
+      };
+    }
     const tiltEl = mask.querySelector("#rs-tilt-card");
     if (tiltEl) {
       setTimeout(() => {
@@ -1089,7 +1108,7 @@
     spawnGachaParticles(mask, card.rarity, isUR ? 52 : 34, { female: isFemale, petals: true });
     setTimeout(() => { if (document.body.contains(mask)) spawnGachaParticles(mask, card.rarity, isUR ? 28 : 16, { female: isFemale, petals: true }); }, 520);
     fb().cue(isUR ? "gacha_ur" : "gacha_ssr");
-    mask.onclick = () => { stopRain(); mask.remove(); };
+    mask.onclick = () => { clearTimeout(voiceTimer); fb().stopVoice(); stopRain(); mask.remove(); };
   }
 
   function openPacks(packKey, count) {
@@ -1168,7 +1187,10 @@
           </div>
         </div>
         ${owned ? `
-          <blockquote class="bio-quote">“${esc(card.quote)}”</blockquote>
+          <div class="bio-quote-row">
+            <blockquote class="bio-quote">“${esc(card.quote)}”</blockquote>
+            <button type="button" class="voice-btn" data-bio-voice="1" data-silent="1" title="点击聆听人物配音"><i class="v-wave"><i></i><i></i><i></i></i><em>聆听语录</em></button>
+          </div>
           <div class="bio-deeds">法制功绩：${esc(card.deeds)}</div>
           <p class="bio-text">${esc(card.bio)}</p>
           <div class="bio-prog">累计获得：<b>${cnt}</b> 张 · ${st >= 5 ? "已达 5★ 满星觉醒，再次抽到将自动转化为 " + CARD_DUST_REFUND[card.rarity] + " 法典星尘。" : `距离 ${st + 1}★ 还需 ${need} 张同名卡。`}</div>
@@ -1179,6 +1201,25 @@
     });
     const zBtn = mask.querySelector("[data-zoom-art]");
     if (zBtn) zBtn.onclick = () => openPortraitLightbox(card);
+    const bioVoiceBtn = mask.querySelector("[data-bio-voice]");
+    if (bioVoiceBtn) {
+      bioVoiceBtn.onclick = () => {
+        fb().playVoice(card.id, {
+          force: true,
+          toggle: true,
+          onState: (playing) => {
+            bioVoiceBtn.classList.toggle("playing", !!playing);
+            const em = bioVoiceBtn.querySelector("em");
+            if (em) em.textContent = playing ? "正在发声…" : "聆听语录";
+          },
+        });
+      };
+    }
+    const origClick = mask.onclick;
+    mask.addEventListener("click", (e) => {
+      if (e.target === mask || (e.target && e.target.closest && e.target.closest("[data-mi]"))) fb().stopVoice();
+    });
+    if (origClick) mask.onclick = origClick;
     if (!owned && !canCraft) {
       const b = mask.querySelector('[data-mi="0"]');
       if (b) b.disabled = true;
@@ -1339,6 +1380,8 @@
           fb().cue(item.card.rarity === "UR" ? "gacha_ur" : item.card.rarity === "SSR" ? "gacha_ssr" : "card_flip");
           if (item.card.rarity === "UR" || (item.card.rarity === "SSR" && item.isNew)) {
             setTimeout(() => openRarityShowcase(item), 380);
+          } else {
+            setTimeout(() => fb().playVoice(item.card.id), 220);
           }
           if (activePull.results.every((x) => x.flipped)) {
             const btn = app.querySelector("[data-flip-all]");

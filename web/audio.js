@@ -1098,6 +1098,74 @@
     playSfx(option ? "select" : "tap");
   }, true);
 
+  // ---------- 历史人物角色语音播放与 BGM 自动闪避 ----------
+  let voiceAudio = null;
+  let voiceDucking = false;
+  let voiceOnEnd = null;
+  let voiceCurrentId = null;
+
+  function applyVoiceDuck(duck) {
+    voiceDucking = !!duck;
+    const mult = voiceDucking ? 0.24 : 1;
+    if (ctx && masterBgm && prefs.bgm) {
+      try { masterBgm.gain.setTargetAtTime(bgmTargetGain() * mult, ctx.currentTime, 0.08); } catch (_) {}
+    }
+    const cur = activeDeck();
+    if (cur && prefs.bgm && !cur.paused) {
+      try { cur.volume = Math.max(0, Math.min(1, ostTargetVol() * mult)); } catch (_) {}
+    }
+  }
+
+  function stopVoice() {
+    const cb = voiceOnEnd;
+    voiceOnEnd = null;
+    voiceCurrentId = null;
+    if (voiceAudio) {
+      try { voiceAudio.pause(); voiceAudio.currentTime = 0; } catch (_) {}
+      voiceAudio = null;
+    }
+    if (voiceDucking) applyVoiceDuck(false);
+    if (typeof cb === "function") { try { cb(false); } catch (_) {} }
+  }
+
+  function playVoice(cardId, opts = {}) {
+    if (!cardId || paused) return false;
+    if (!opts.force && !prefs.sfx) return false;
+    if (voiceCurrentId === cardId && voiceAudio && !voiceAudio.paused) {
+      if (opts.toggle) { stopVoice(); return false; }
+    }
+    stopVoice();
+    const vId = String(cardId).replace(/^C/, "V");
+    const src = (typeof location !== "undefined" && location.protocol === "file:" ? "" : "voices/") + vId + ".mp3";
+    try {
+      const a = new Audio(src);
+      a.preload = "auto";
+      a.volume = Math.max(0.25, Math.min(1, prefs.sfxVol * 1.05));
+      voiceAudio = a;
+      voiceCurrentId = cardId;
+      voiceOnEnd = typeof opts.onState === "function" ? opts.onState : null;
+      const done = () => {
+        if (voiceAudio !== a) return;
+        const cb = voiceOnEnd;
+        voiceAudio = null;
+        voiceCurrentId = null;
+        voiceOnEnd = null;
+        applyVoiceDuck(false);
+        if (typeof cb === "function") { try { cb(false); } catch (_) {} }
+      };
+      a.addEventListener("ended", done);
+      a.addEventListener("error", done);
+      applyVoiceDuck(true);
+      if (voiceOnEnd) { try { voiceOnEnd(true); } catch (_) {} }
+      const p = a.play();
+      if (p && typeof p.catch === "function") p.catch(done);
+      return true;
+    } catch (_) {
+      stopVoice();
+      return false;
+    }
+  }
+
   window.FZ_FEEDBACK = {
     prefs,
     TRACKS: Object.fromEntries(Object.entries(TRACKS).map(([k, v]) => [k, { name: v.name, desc: v.desc }])),
@@ -1105,6 +1173,8 @@
     pause,
     cancel,
     playSfx,
+    playVoice,
+    stopVoice,
     vibrate,
     spawnSparks,
     setScene,

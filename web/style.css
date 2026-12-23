@@ -901,3 +901,22 @@ button:active:not(:disabled){transform:scale(.97)}
 .evo-steps li{font-size:13.2px;line-height:1.65}
 .evo-steps li b{display:inline-block;margin-right:6px;color:var(--accent)}
 .lore-res-head{font-size:13px;color:var(--soft);margin-bottom:8px}
+
+/* 历史人物语音试听按钮与声波动画 */
+.bio-quote-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0}
+.bio-quote-row .bio-quote{flex:1;margin:0}
+.rs-quote{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.voice-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card));color:var(--accent);font-size:12px;font-weight:700;cursor:pointer;flex:0 0 auto;transition:all .16s ease}
+.voice-btn em{font-style:normal;letter-spacing:.05em}
+.voice-btn:hover{background:var(--accent);color:#fff8ee}
+.voice-btn.playing{background:var(--accent);color:#fff8ee;box-shadow:0 0 14px color-mix(in srgb,var(--accent) 45%,transparent)}
+.rs-voice-btn{border-color:rgba(247,207,99,.7);background:rgba(247,207,99,.16);color:#ffe494;padding:4px 10px}
+.rs-voice-btn.playing{background:#e2a525;color:#1d1203;border-color:#ffe494}
+.v-wave{display:inline-flex;align-items:center;gap:2px;height:12px}
+.v-wave i{display:block;width:2.5px;height:5px;border-radius:2px;background:currentColor;transition:height .15s ease}
+.v-wave i:nth-child(2){height:10px}
+.v-wave i:nth-child(3){height:7px}
+.voice-btn.playing .v-wave i{animation:voiceBar .65s ease-in-out infinite alternate}
+.voice-btn.playing .v-wave i:nth-child(2){animation-delay:.18s}
+.voice-btn.playing .v-wave i:nth-child(3){animation-delay:.34s}
+@keyframes voiceBar{0%{height:3px}100%{height:13px}}
