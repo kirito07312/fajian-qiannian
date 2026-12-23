@@ -796,3 +796,108 @@ button:active:not(:disabled){transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){
   .hcard,.hcard-inner,.rs-card,.rs-sunburst,.rs-halo,.gt-pack,.gt-beam,.g-particle,.g-petal,.g-foil-flake,.g-rain-petal{animation:none !important;transition:none !important}
 }
+
+/* 首页公告与书院邮箱快捷条 */
+.home-comm-bar{display:grid;grid-template-columns:1.25fr 1fr;gap:8px;margin:10px 0 2px}
+.comm-btn{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:8px;border:1px solid var(--rule);background:var(--card);color:var(--ink);text-align:left;cursor:pointer;transition:transform .16s ease,border-color .16s ease;position:relative;overflow:hidden}
+.comm-btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+.comm-btn .glyph{width:18px;height:18px;flex:0 0 18px;stroke:var(--accent);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.comm-text{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.comm-text b{font-size:13px;letter-spacing:.06em;color:var(--ink)}
+.comm-text small{font-size:11px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.comm-badge{flex:0 0 auto;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#c83223;color:#fff;font:700 11px/18px var(--sans);font-style:normal;text-align:center;box-shadow:0 2px 8px rgba(200,50,35,.4)}
+.comm-arrow{color:var(--soft);font-size:15px}
+.red-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#d23525;flex:0 0 8px;box-shadow:0 0 8px rgba(210,53,37,.55)}
+@media (max-width:480px){.home-comm-bar{grid-template-columns:1fr}}
+
+/* 自由模式配置面板 */
+.free-panel{display:flex;flex-direction:column;gap:16px}
+.free-head h3{margin:0 0 4px;font:800 20px var(--serif)}
+.free-head p{margin:0;font-size:13px;color:var(--soft)}
+.free-block{padding:14px;border-radius:8px;border:1px solid var(--rule);background:var(--card)}
+.free-label-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.free-label-row strong{font-size:14px;color:var(--ink)}
+.free-mini-acts{display:flex;gap:6px}
+.free-mini-acts button{padding:4px 10px;border-radius:6px;border:1px solid var(--rule);background:var(--muted-bg);color:var(--ink);font-size:12px;cursor:pointer}
+.era-pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.era-pick-btn{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;border:1.5px solid var(--rule);background:var(--paper);color:var(--ink);text-align:left;cursor:pointer;transition:all .16s ease}
+.era-pick-btn i{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;font:800 15px var(--serif);font-style:normal;background:var(--muted-bg);color:var(--soft);flex:0 0 30px}
+.era-pick-btn span{display:flex;flex-direction:column;min-width:0}
+.era-pick-btn b{font-size:13px}
+.era-pick-btn small{font-size:11px;color:var(--soft)}
+.era-pick-btn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--card));box-shadow:0 3px 10px rgba(0,0,0,.06)}
+.era-pick-btn.on i{background:var(--accent);color:#fff8ee}
+.free-summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:8px;border:1.5px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--card))}
+.free-summary b{display:block;font-size:15px}
+.free-summary em{font-style:normal;color:var(--accent);font-size:18px;font-weight:900}
+.free-summary small{font-size:12px;color:var(--soft)}
+
+/* 书院邮箱与系统公告 */
+.comm-page{display:flex;flex-direction:column;gap:14px}
+.comm-page-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--rule)}
+.comm-page-head h3{margin:0 0 4px;font:800 20px var(--serif)}
+.comm-page-head p{margin:0;font-size:13px;color:var(--soft)}
+.comm-done-tag{font-size:12px;padding:4px 10px;border-radius:99px;background:var(--muted-bg);color:var(--soft);border:1px solid var(--rule)}
+.mail-list,.ann-list{display:flex;flex-direction:column;gap:10px}
+.mail-card,.ann-card{border-radius:8px;border:1px solid var(--rule);background:var(--card);overflow:hidden}
+.mail-card.unread{border-color:color-mix(in srgb,#c83223 48%,var(--rule))}
+.mail-head{width:100%;padding:13px 14px;background:transparent;border:0;text-align:left;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;gap:6px}
+.mail-title-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.mail-title-row strong{font-size:14px;line-height:1.4}
+.mail-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--soft)}
+.mail-rew-state{padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;background:#fbe7e2;color:#b42b1c}
+.mail-rew-state.claimed{background:var(--muted-bg);color:var(--soft)}
+.mail-body{padding:0 14px 14px;border-top:1px dashed var(--rule)}
+.mail-body p{margin:12px 0;font-size:13.5px;line-height:1.75;color:var(--ink)}
+.mail-rew-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:6px;background:var(--muted-bg)}
+.mail-rew-chips{display:flex;flex-wrap:wrap;gap:6px}
+.mail-rew-chips span{padding:4px 10px;border-radius:6px;font-size:12px;font-weight:700;background:var(--card);border:1px solid var(--accent);color:var(--accent)}
+.ann-card{padding:14px 16px}
+.ann-card.latest{border-color:var(--accent);box-shadow:0 4px 16px rgba(0,0,0,.06)}
+.ann-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.ann-ver{display:inline-block;padding:2px 8px;border-radius:4px;background:var(--accent);color:#fff8ee;font-size:11px;font-weight:800;letter-spacing:.05em}
+.ann-tag{padding:2px 8px;border-radius:4px;background:var(--muted-bg);color:var(--ink);font-size:11px;font-weight:700}
+.ann-date{margin-left:auto;font-size:12px;color:var(--soft)}
+.ann-card h4{margin:4px 0 6px;font:800 16px var(--serif)}
+.ann-sum{margin:0 0 8px;font-size:13px;color:var(--soft);line-height:1.6}
+.ann-items{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:13px;line-height:1.65}
+
+/* 知识典故阅览系统（法史典览） */
+.lore-page{display:flex;flex-direction:column;gap:14px}
+.lore-toolbar{display:flex;flex-direction:column;gap:10px}
+.lore-mode-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.lore-search-wrap{display:flex;gap:8px;align-items:center}
+.lore-search-wrap input{flex:1;padding:10px 12px;border-radius:8px;border:1px solid var(--rule);background:var(--card);color:var(--ink);font-size:13.5px}
+.lore-clear{padding:9px 12px;border-radius:8px;border:1px solid var(--rule);background:var(--muted-bg);color:var(--ink);font-size:12px;cursor:pointer}
+.lore-era-tabs{margin-bottom:2px}
+.lore-hero{display:flex;align-items:center;gap:14px;padding:16px;border-radius:10px;border:1.5px solid var(--accent);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 12%,var(--card)),var(--card))}
+.lore-seal{width:52px;height:52px;border-radius:10px;background:var(--accent);color:#fff8ee;font:900 26px var(--serif);display:grid;place-items:center;flex:0 0 52px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.lore-period{font-size:12px;color:var(--soft)}
+.lore-hero h3{margin:2px 0;font:900 22px var(--serif)}
+.lore-motto{font:700 13px var(--serif);color:var(--accent);letter-spacing:.08em}
+.lore-overview{margin:0;padding:12px 14px;border-radius:8px;background:var(--muted-bg);font-size:13.5px;line-height:1.75}
+.lore-section h4{margin:4px 0 10px;font:800 16px var(--serif);color:var(--ink);border-left:3.5px solid var(--accent);padding-left:9px}
+.lore-grid{display:flex;flex-direction:column;gap:9px}
+.lore-item,.lore-allusion,.evo-card{padding:12px 14px;border-radius:8px;border:1px solid var(--rule);background:var(--card)}
+.lore-item-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.lore-item-top strong{font-size:14.5px;color:var(--ink)}
+.lore-item h5{margin:2px 0 6px;font-size:14.5px}
+.lore-hl{font-size:12.5px;font-weight:700;color:var(--accent);margin-bottom:4px}
+.lore-item p,.lore-judicial,.la-story{margin:0;font-size:13.2px;line-height:1.7;color:var(--ink)}
+.lore-judicial{padding:12px 14px;border-radius:8px;border:1px solid var(--rule);background:var(--card)}
+.lore-era-pill{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--muted-bg);color:var(--soft)}
+.lore-type{font-size:11px;font-weight:800;padding:2px 7px;border-radius:4px;background:#e6edf6;color:#23528a}
+.lore-type.t-罪名{background:#fae5e0;color:#b42b1c}
+.lore-type.t-刑罚{background:#f7ebd6;color:#9a5d0c}
+.lore-type.t-原则{background:#e2f0e8;color:#1f6847}
+.lore-type.t-民事{background:#efe5f7;color:#6c3294}
+.lore-allusion{border-left:3px solid #c98a12}
+.la-takeaway{margin-top:8px;padding-top:7px;border-top:1px dashed var(--rule);font-size:12.8px;color:var(--accent);line-height:1.6}
+.lore-cta{display:flex;justify-content:center;padding-top:4px}
+.evo-list{display:flex;flex-direction:column;gap:12px}
+.evo-card h4{margin:0 0 3px;font:800 17px var(--serif)}
+.evo-sub{margin:0 0 12px;font-size:12.5px;color:var(--soft)}
+.evo-steps{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:9px}
+.evo-steps li{font-size:13.2px;line-height:1.65}
+.evo-steps li b{display:inline-block;margin-right:6px;color:var(--accent)}
+.lore-res-head{font-size:13px;color:var(--soft);margin-bottom:8px}

@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v2.5.0";
+  const APP_VERSION = "v2.6.0";
   const STORE_KEY = "fazhi-quiz-v1";
   const THEME_KEY = "fazhi-theme-v1";
   const FONT_KEY = "fazhi-font-v1";
@@ -13,7 +13,7 @@
   const PACK_EVERY = 5;
 
   const KEYS = ["A", "B", "C", "D"];
-  const TYPE_NAME = { single: "单选", multi: "多选", judge: "判断", material: "材料", fresh: "新题" };
+  const TYPE_NAME = { single: "单选", multi: "多选", judge: "判断", material: "材料", fresh: "新题", free: "自由练习" };
   const EXAMS = {
     fakao: { name: "法考风格模拟卷", tag: "fakao", single: 20, multi: 10, desc: "仿国家统一法律职业资格考试“中国法律史”：单选 20 题（每题 1 分，含材料题）、多选 10 题（每题 2 分，错选、漏选均不得分）。支持答题卡回看与中断续考。" },
     kaoyan: { name: "法硕风格模拟卷", tag: "kaoyan", single: 20, multi: 10, desc: "仿法律硕士联考“中国法制史”：单选 20 题（每题 1 分，含材料题）、多选 10 题（每题 2 分，多选、少选、错选均不得分）。支持答题卡回看与中断续考。" },
@@ -158,6 +158,70 @@
     const welcomeGift = Math.min(10, Math.max(1, Math.floor(store.totalCorrect / 10) + 1));
     store.gacha.packs.all += welcomeGift;
     store.gacha.welcomed = true;
+  }
+
+  // 邮箱与公告已读/领奖状态
+  const allMails = typeof SYSTEM_MAILS !== "undefined" ? SYSTEM_MAILS : [];
+  const allNotices = typeof ANNOUNCEMENTS !== "undefined" ? ANNOUNCEMENTS : [];
+  const rawMail = store.mail && typeof store.mail === "object" ? store.mail : {};
+  store.mail = {
+    read: [...new Set(list(rawMail.read))],
+    claimed: [...new Set(list(rawMail.claimed))],
+  };
+  store.seenNotices = [...new Set(list(store.seenNotices))];
+
+  function mailUnreadCount() {
+    return allMails.filter((m) => !store.mail.read.includes(m.id) || (hasMailReward(m) && !store.mail.claimed.includes(m.id))).length;
+  }
+  function hasMailReward(m) {
+    return !!(m && m.rewards && ((m.rewards.packs || 0) > 0 || (m.rewards.dust || 0) > 0));
+  }
+  function unclaimedMailCount() {
+    return allMails.filter((m) => hasMailReward(m) && !store.mail.claimed.includes(m.id)).length;
+  }
+  function noticeUnreadCount() {
+    return allNotices.filter((n) => !store.seenNotices.includes(n.id)).length;
+  }
+  function claimMailReward(mailId) {
+    const m = allMails.find((x) => x.id === mailId);
+    if (!m || !hasMailReward(m) || store.mail.claimed.includes(mailId)) return false;
+    const p = m.rewards.packs || 0;
+    const d = m.rewards.dust || 0;
+    if (p > 0) store.gacha.packs.all += p;
+    if (d > 0) store.gacha.dust += d;
+    if (!store.mail.read.includes(mailId)) store.mail.read.push(mailId);
+    store.mail.claimed.push(mailId);
+    save();
+    const parts = [];
+    if (p > 0) parts.push(`群英卡包 ×${p}`);
+    if (d > 0) parts.push(`法典星尘 ×${d}`);
+    showRewardToast("邮箱礼赠已领取", parts.join(" · "));
+    fb().cue("badge");
+    return true;
+  }
+  function claimAllMailRewards() {
+    let totalP = 0;
+    let totalD = 0;
+    let count = 0;
+    allMails.forEach((m) => {
+      if (hasMailReward(m) && !store.mail.claimed.includes(m.id)) {
+        totalP += m.rewards.packs || 0;
+        totalD += m.rewards.dust || 0;
+        if (!store.mail.read.includes(m.id)) store.mail.read.push(m.id);
+        store.mail.claimed.push(m.id);
+        count++;
+      }
+    });
+    if (!count) return false;
+    store.gacha.packs.all += totalP;
+    store.gacha.dust += totalD;
+    save();
+    const parts = [];
+    if (totalP > 0) parts.push(`群英卡包 ×${totalP}`);
+    if (totalD > 0) parts.push(`法典星尘 ×${totalD}`);
+    showRewardToast(`一键领取 ${count} 封礼信`, parts.join(" · "));
+    fb().cue("badge");
+    return true;
   }
 
   function cardStars(count) {
@@ -442,6 +506,10 @@
     fresh: "M12 2q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10zM4 2v4M2 4h4",
     lock: "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3",
     arrow: "M3 12h17m-7-7 7 7-7 7",
+    free: "M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M10 16v4",
+    lore: "M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5zM4 5.5V21M8 7h8M8 11h8M8 15h5",
+    mail: "M3 6h18v12H3zM3 7l9 6 9-6",
+    notice: "M4 11V7l12-3v14L4 15v-4zm12-1a3 3 0 0 1 0 6M7 15.5l1.5 4.5",
   };
   function icon(name) {
     return '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="' + glyphs[name] + '"/></svg>';
@@ -1342,6 +1410,8 @@
       ? `有未交卷草稿 · 已答 ${Object.keys(store.examDraft.answers).length}/${store.examDraft.queue.length}`
       : "法考 / 法硕 · 30 题 · 支持回看";
     const modes = [
+      ["free", "自由模式", "任选朝代题库 · 题型题量自定"],
+      ["lore", "法史典览", "各朝立法罪名 · 演变与典故"],
       ["random", "随机挑战", "抽取 10 题 · 连对加分"],
       ["timed", "限时竞速", "90 秒 · 连对与难题加时"],
       ["exam", "模拟考试", examDesc],
@@ -1349,6 +1419,9 @@
       ["fresh", "新题专练", `已掌握 ${freshDone} / ${freshAll.length} · 优先抽新`],
       ["wrong", "错题与收藏", `${Object.keys(store.wrong).length} 错题 · ${bookmarks.size} 收藏`],
     ];
+    const mUnread = mailUnreadCount();
+    const nUnread = noticeUnreadCount();
+    const latestNotice = allNotices[0];
     app.innerHTML = `
       <div class="cover">
         <section class="hero">
@@ -1361,6 +1434,18 @@
           <span><b>${store.totalAnswered}</b>已答</span>
           <span><b>${acc}%</b>正确率</span>
           <span><b>${totalStars}<small> / ${ERAS.length * 3}</small></b>星级</span>
+        </div>
+        <div class="home-comm-bar">
+          <button class="comm-btn comm-notice" data-act="notices">
+            ${icon("notice")}
+            <span class="comm-text"><b>公告</b><small>${latestNotice ? esc(latestNotice.version + " · " + latestNotice.title) : "查看历次版本更新"}</small></span>
+            ${nUnread > 0 ? `<em class="comm-badge">${nUnread}</em>` : '<span class="comm-arrow">›</span>'}
+          </button>
+          <button class="comm-btn comm-mail" data-act="mailbox">
+            ${icon("mail")}
+            <span class="comm-text"><b>邮箱</b><small>${unclaimedMailCount() > 0 ? `有 ${unclaimedMailCount()} 份更新贺礼待领` : "查看书院信件"}</small></span>
+            ${mUnread > 0 ? `<em class="comm-badge">${mUnread}</em>` : '<span class="comm-arrow">›</span>'}
+          </button>
         </div>
         <div class="daily-strip">
           <div class="daily-left">
@@ -1392,7 +1477,432 @@
     on("wrong", () => renderWrongBook(false));
     on("honors", renderHonors);
     on("cards", () => { activePull = null; renderCards(false); });
+    on("free", () => renderFreeMode());
+    on("lore", () => renderLore());
+    on("mailbox", () => renderMailbox());
+    on("notices", () => renderAnnouncements());
     window.scrollTo(0, 0);
+  }
+
+  // ---------- 自由模式（任选朝代题库、题型与题量） ----------
+  const freeConf = {
+    eras: new Set(ERAS.map((e) => e.id)),
+    type: "all",
+    order: "random",
+    count: 20,
+  };
+  function freeMatchedIds() {
+    const ids = [];
+    QUESTIONS.forEach((q, idx) => {
+      if (!freeConf.eras.has(q.era)) return;
+      if (freeConf.type !== "all" && q.type !== freeConf.type) return;
+      ids.push(idx);
+    });
+    return ids;
+  }
+  function startFreeQuizForEra(eraId) {
+    freeConf.eras = new Set([eraId]);
+    freeConf.type = "all";
+    freeConf.order = "unseen";
+    freeConf.count = 20;
+    const pool = freeMatchedIds();
+    const unseen = pool.filter((i) => !learned.has(QUESTIONS[i].id));
+    const seen = pool.filter((i) => learned.has(QUESTIONS[i].id));
+    const ordered = [...shuffle(unseen), ...shuffle(seen)].slice(0, Math.min(20, pool.length));
+    if (ordered.length) startGame({ mode: "practice", practiceType: "free", queue: ordered });
+  }
+  function renderFreeMode() {
+    stopTimer();
+    game = null;
+    fb().setScene("home");
+    const matched = freeMatchedIds();
+    const eraCounts = {};
+    ERAS.forEach((e) => { eraCounts[e.id] = 0; });
+    QUESTIONS.forEach((q) => { if (eraCounts[q.era] != null) eraCounts[q.era]++; });
+    const actualCount = freeConf.count === 0 ? matched.length : Math.min(freeConf.count, matched.length);
+
+    app.innerHTML = topbar("自由模式") + `
+      <section class="folio free-panel">
+        <div class="free-head">
+          <h3>自由组合题库</h3>
+          <p>任意勾选一个或多个朝代题库，自由搭配题型、出题顺序与题量，随时开启专项演练。</p>
+        </div>
+
+        <div class="free-block">
+          <div class="free-label-row">
+            <strong>1. 选择朝代题库（已选 ${freeConf.eras.size} / ${ERAS.length}）</strong>
+            <div class="free-mini-acts">
+              <button type="button" data-free-all="1">全选</button>
+              <button type="button" data-free-inv="1">反选</button>
+            </div>
+          </div>
+          <div class="era-pick-grid">
+            ${ERAS.map((e) => {
+              const on = freeConf.eras.has(e.id);
+              return `<button type="button" class="era-pick-btn ${on ? "on" : ""}" data-fera="${e.id}">
+                <i>${esc(e.seal)}</i>
+                <span><b>${esc(e.name)}</b><small>${eraCounts[e.id]} 题</small></span>
+              </button>`;
+            }).join("")}
+          </div>
+        </div>
+
+        <div class="free-block">
+          <div class="free-label-row"><strong>2. 题型筛选</strong></div>
+          <div class="filter-bar">
+            ${[["all", "全部题型"], ["single", "单选题"], ["multi", "多选题"], ["judge", "判断题"], ["material", "材料题"]].map(([k, lbl]) =>
+              `<button type="button" class="chip ${freeConf.type === k ? "on" : ""}" data-ftype="${k}">${lbl}</button>`).join("")}
+          </div>
+        </div>
+
+        <div class="free-block">
+          <div class="free-label-row"><strong>3. 出题顺序与题量</strong></div>
+          <div class="filter-bar" style="margin-bottom:10px">
+            ${[["random", "随机打乱"], ["unseen", "未做新题优先"], ["seq", "按题库顺序"]].map(([k, lbl]) =>
+              `<button type="button" class="chip ${freeConf.order === k ? "on" : ""}" data-forder="${k}">${lbl}</button>`).join("")}
+          </div>
+          <div class="filter-bar">
+            ${[[10, "10 题"], [20, "20 题"], [30, "30 题"], [50, "50 题"], [0, "全部题目"]].map(([n, lbl]) =>
+              `<button type="button" class="chip ${freeConf.count === n ? "on" : ""}" data-fcount="${n}">${lbl}</button>`).join("")}
+          </div>
+        </div>
+
+        <div class="free-summary">
+          <div>
+            <b>当前匹配 <em>${matched.length}</em> 道题目</b>
+            <small>${matched.length ? `本次将抽取 ${actualCount} 题 · 答对每 5 题同样获赠群英卡包` : "请至少选择一个朝代或调整题型筛选"}</small>
+          </div>
+          <button class="btn" data-start-free="1" ${matched.length === 0 ? "disabled" : ""}>开始自由练习 →</button>
+        </div>
+      </section>`;
+
+    bindPrefs();
+    app.querySelector(".back").onclick = renderHome;
+    app.querySelectorAll("[data-fera]").forEach((b) => {
+      b.onclick = () => {
+        const id = b.dataset.fera;
+        if (freeConf.eras.has(id)) freeConf.eras.delete(id);
+        else freeConf.eras.add(id);
+        fb().cue("select");
+        renderFreeMode();
+      };
+    });
+    app.querySelector("[data-free-all]").onclick = () => {
+      freeConf.eras = new Set(ERAS.map((e) => e.id));
+      renderFreeMode();
+    };
+    app.querySelector("[data-free-inv]").onclick = () => {
+      const next = new Set();
+      ERAS.forEach((e) => { if (!freeConf.eras.has(e.id)) next.add(e.id); });
+      freeConf.eras = next;
+      renderFreeMode();
+    };
+    app.querySelectorAll("[data-ftype]").forEach((b) => { b.onclick = () => { freeConf.type = b.dataset.ftype; renderFreeMode(); }; });
+    app.querySelectorAll("[data-forder]").forEach((b) => { b.onclick = () => { freeConf.order = b.dataset.forder; renderFreeMode(); }; });
+    app.querySelectorAll("[data-fcount]").forEach((b) => { b.onclick = () => { freeConf.count = Number(b.dataset.fcount); renderFreeMode(); }; });
+    const startBtn = app.querySelector("[data-start-free]");
+    if (startBtn) {
+      startBtn.onclick = () => {
+        const pool = freeMatchedIds();
+        if (!pool.length) return;
+        let ordered;
+        if (freeConf.order === "seq") {
+          ordered = pool.slice();
+        } else if (freeConf.order === "unseen") {
+          const unseen = pool.filter((i) => !learned.has(QUESTIONS[i].id));
+          const seen = pool.filter((i) => learned.has(QUESTIONS[i].id));
+          ordered = [...shuffle(unseen), ...shuffle(seen)];
+        } else {
+          ordered = shuffle(pool);
+        }
+        const queue = freeConf.count === 0 ? ordered : ordered.slice(0, Math.min(freeConf.count, ordered.length));
+        startGame({ mode: "practice", practiceType: "free", queue });
+      };
+    }
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- 书院邮箱系统 ----------
+  let openMailId = null;
+  function renderMailbox() {
+    stopTimer();
+    game = null;
+    fb().setScene("home");
+    const unclaimed = unclaimedMailCount();
+    if (!openMailId && allMails.length) openMailId = allMails[0].id;
+    app.innerHTML = topbar("书院邮箱") + `
+      <section class="folio comm-page">
+        <div class="comm-page-head">
+          <div>
+            <h3>书院驿站 · 飞鸽传书</h3>
+            <p>版本更新贺礼、研学指南与活动赠礼将自动投递至此，随时可一键领取。</p>
+          </div>
+          ${unclaimed > 0 ? `<button class="btn" data-claim-all="1">一键领取全部 (${unclaimed})</button>` : `<span class="comm-done-tag">全部礼赠已领</span>`}
+        </div>
+        <div class="mail-list">
+          ${allMails.map((m) => {
+            const isRead = store.mail.read.includes(m.id);
+            const hasRew = hasMailReward(m);
+            const isClaimed = store.mail.claimed.includes(m.id);
+            const expanded = openMailId === m.id;
+            const rewChips = [];
+            if (m.rewards && m.rewards.packs > 0) rewChips.push(`群英卡包 ×${m.rewards.packs}`);
+            if (m.rewards && m.rewards.dust > 0) rewChips.push(`法典星尘 ×${m.rewards.dust}`);
+            return `
+              <article class="mail-card ${expanded ? "open" : ""} ${!isRead || (hasRew && !isClaimed) ? "unread" : ""}">
+                <button type="button" class="mail-head" data-mail-toggle="${m.id}">
+                  <div class="mail-title-row">
+                    ${(!isRead || (hasRew && !isClaimed)) ? '<i class="red-dot"></i>' : ""}
+                    <span class="ann-ver">${esc(m.version)}</span>
+                    <strong>${esc(m.title)}</strong>
+                  </div>
+                  <div class="mail-meta">
+                    <span>${esc(m.sender)} · ${esc(m.date)}</span>
+                    ${hasRew ? `<span class="mail-rew-state ${isClaimed ? "claimed" : ""}">${isClaimed ? "已领取" : "待领礼赠"}</span>` : ""}
+                  </div>
+                </button>
+                ${expanded ? `
+                  <div class="mail-body">
+                    <p>${esc(m.body).replace(/\n/g, "<br/>")}</p>
+                    ${hasRew ? `
+                      <div class="mail-rew-bar">
+                        <div class="mail-rew-chips">${rewChips.map((t) => `<span>${esc(t)}</span>`).join("")}</div>
+                        ${isClaimed
+                          ? `<button class="btn secondary" disabled>已领取</button>`
+                          : `<button class="btn" data-claim-one="${m.id}">领取礼赠</button>`}
+                      </div>` : ""}
+                  </div>` : ""}
+              </article>`;
+          }).join("")}
+        </div>
+      </section>`;
+
+    bindPrefs();
+    app.querySelector(".back").onclick = renderHome;
+    const claimAllBtn = app.querySelector("[data-claim-all]");
+    if (claimAllBtn) claimAllBtn.onclick = () => { if (claimAllMailRewards()) renderMailbox(); };
+    app.querySelectorAll("[data-mail-toggle]").forEach((b) => {
+      b.onclick = () => {
+        const id = b.dataset.mailToggle;
+        openMailId = openMailId === id ? null : id;
+        if (!store.mail.read.includes(id)) {
+          store.mail.read.push(id);
+          save();
+        }
+        renderMailbox();
+      };
+    });
+    app.querySelectorAll("[data-claim-one]").forEach((b) => {
+      b.onclick = () => { if (claimMailReward(b.dataset.claimOne)) renderMailbox(); };
+    });
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- 系统公告（历次版本更新日志） ----------
+  function renderAnnouncements() {
+    stopTimer();
+    game = null;
+    fb().setScene("home");
+    let changed = false;
+    allNotices.forEach((n) => {
+      if (!store.seenNotices.includes(n.id)) {
+        store.seenNotices.push(n.id);
+        changed = true;
+      }
+    });
+    if (changed) save();
+
+    app.innerHTML = topbar("系统公告") + `
+      <section class="folio comm-page">
+        <div class="comm-page-head">
+          <div>
+            <h3>版本更新公告 · 迭代纪事</h3>
+            <p>当前客户端版本 <b>${APP_VERSION}</b> · 以下记录历次更新的新增玩法、人物扩充与体验优化。</p>
+          </div>
+          <button class="btn secondary" data-go-mail="1">前往邮箱领礼 →</button>
+        </div>
+        <div class="ann-list">
+          ${allNotices.map((n, idx) => `
+            <article class="ann-card ${idx === 0 ? "latest" : ""}">
+              <div class="ann-top">
+                <span class="ann-ver">${esc(n.version)}</span>
+                <span class="ann-tag">${esc(n.tag)}</span>
+                <span class="ann-date">${esc(n.date)}</span>
+              </div>
+              <h4>${esc(n.title)}</h4>
+              <p class="ann-sum">${esc(n.summary)}</p>
+              <ul class="ann-items">
+                ${n.items.map((it) => `<li>${esc(it)}</li>`).join("")}
+              </ul>
+            </article>`).join("")}
+        </div>
+      </section>`;
+
+    bindPrefs();
+    app.querySelector(".back").onclick = renderHome;
+    const goMail = app.querySelector("[data-go-mail]");
+    if (goMail) goMail.onclick = renderMailbox;
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- 知识典故阅览系统（法史典览） ----------
+  const loreState = { tab: "era", eraId: "xianqin", query: "" };
+  function renderLore() {
+    stopTimer();
+    game = null;
+    fb().setScene("home");
+    const loreEras = typeof LORE_ERAS !== "undefined" ? LORE_ERAS : [];
+    const loreEvos = typeof LORE_EVOLUTIONS !== "undefined" ? LORE_EVOLUTIONS : [];
+    const q = (loreState.query || "").trim().toLowerCase();
+
+    let bodyHtml = "";
+    if (q) {
+      const hits = [];
+      loreEras.forEach((er) => {
+        er.legislations.forEach((l) => {
+          if (`${er.name} ${l.name} ${l.highlight} ${l.summary}`.toLowerCase().includes(q)) {
+            hits.push({ era: er.name, eraId: er.eraId, badge: "重要立法", title: `${l.name}（${l.time}）`, desc: `${l.highlight} — ${l.summary}` });
+          }
+        });
+        er.crimesAndPenalties.forEach((c) => {
+          if (`${er.name} ${c.term} ${c.type} ${c.detail}`.toLowerCase().includes(q)) {
+            hits.push({ era: er.name, eraId: er.eraId, badge: c.type, title: c.term, desc: c.detail });
+          }
+        });
+        er.allusions.forEach((a) => {
+          if (`${er.name} ${a.title} ${a.figure} ${a.story} ${a.takeaway}`.toLowerCase().includes(q)) {
+            hits.push({ era: er.name, eraId: er.eraId, badge: "法史典故", title: `${a.title} · ${a.figure}`, desc: `${a.story}【法理点评】${a.takeaway}` });
+          }
+        });
+      });
+      loreEvos.forEach((ev) => {
+        if (`${ev.title} ${ev.subtitle} ${ev.steps.map((s) => s.stage + s.desc).join(" ")}`.toLowerCase().includes(q)) {
+          hits.push({ era: "专题演变", eraId: "", badge: "法制演变", title: ev.title, desc: ev.steps.map((s) => `${s.stage}：${s.desc}`).join(" → ") });
+        }
+      });
+      bodyHtml = `
+        <div class="lore-search-res">
+          <div class="lore-res-head">共检索到 <b>${hits.length}</b> 条相关知识点与典故</div>
+          ${hits.length ? hits.map((h) => `
+            <article class="lore-item">
+              <div class="lore-item-top"><span class="lore-type">${esc(h.badge)}</span><span class="lore-era-pill">${esc(h.era)}</span></div>
+              <h5>${esc(h.title)}</h5>
+              <p>${esc(h.desc)}</p>
+            </article>`).join("") : `<p class="notice">未找到与「${esc(loreState.query)}」匹配的法史条目，可尝试搜索“十恶”“五刑”“春秋决狱”“唐律”“缇萦”等关键词。</p>`}
+        </div>`;
+    } else if (loreState.tab === "evo") {
+      bodyHtml = `
+        <div class="evo-list">
+          ${loreEvos.map((ev) => `
+            <section class="evo-card">
+              <h4>${esc(ev.title)}</h4>
+              <p class="evo-sub">${esc(ev.subtitle)}</p>
+              <ol class="evo-steps">
+                ${ev.steps.map((s) => `<li><b>${esc(s.stage)}</b><span>${esc(s.desc)}</span></li>`).join("")}
+              </ol>
+            </section>`).join("")}
+        </div>`;
+    } else {
+      const cur = loreEras.find((x) => x.eraId === loreState.eraId) || loreEras[0];
+      if (cur) {
+        const eraMeta = eraOf(cur.eraId);
+        bodyHtml = `
+          <div class="filter-bar lore-era-tabs">
+            ${loreEras.map((er) => `<button type="button" class="chip ${er.eraId === cur.eraId ? "on" : ""}" data-lera="${er.eraId}">${esc(er.name)}</button>`).join("")}
+          </div>
+          <section class="lore-hero">
+            <div class="lore-seal">${eraMeta ? esc(eraMeta.seal) : "法"}</div>
+            <div>
+              <div class="lore-period">${esc(cur.period)}</div>
+              <h3>${esc(cur.name)}</h3>
+              <div class="lore-motto">${esc(cur.motto)}</div>
+            </div>
+          </section>
+          <p class="lore-overview">${esc(cur.overview)}</p>
+
+          <section class="lore-section">
+            <h4>一、重要立法与代表法典</h4>
+            <div class="lore-grid">
+              ${cur.legislations.map((l) => `
+                <article class="lore-item">
+                  <div class="lore-item-top"><strong>${esc(l.name)}</strong><span class="lore-era-pill">${esc(l.time)}</span></div>
+                  <div class="lore-hl">立法重点：${esc(l.highlight)}</div>
+                  <p>${esc(l.summary)}</p>
+                </article>`).join("")}
+            </div>
+          </section>
+
+          <section class="lore-section">
+            <h4>二、重要罪名、刑罚与核心原则</h4>
+            <div class="lore-grid">
+              ${cur.crimesAndPenalties.map((c) => `
+                <article class="lore-item">
+                  <div class="lore-item-top"><span class="lore-type t-${esc(c.type)}">${esc(c.type)}</span><strong>${esc(c.term)}</strong></div>
+                  <p>${esc(c.detail)}</p>
+                </article>`).join("")}
+            </div>
+          </section>
+
+          <section class="lore-section">
+            <h4>三、司法机关与诉讼演变</h4>
+            <div class="lore-judicial">${esc(cur.judicialEvolution)}</div>
+          </section>
+
+          <section class="lore-section">
+            <h4>四、经典法史典故与判例</h4>
+            <div class="lore-grid">
+              ${cur.allusions.map((a) => `
+                <article class="lore-allusion">
+                  <div class="lore-item-top"><strong>${esc(a.title)}</strong><span class="lore-era-pill">${esc(a.figure)} · ${esc(a.source)}</span></div>
+                  <p class="la-story">${esc(a.story)}</p>
+                  <div class="la-takeaway"><b>法理要义：</b>${esc(a.takeaway)}</div>
+                </article>`).join("")}
+            </div>
+          </section>
+
+          <div class="lore-cta">
+            <button class="btn" data-lore-practice="${cur.eraId}">即刻自由演练「${esc(cur.name)}」真题 →</button>
+          </div>`;
+      }
+    }
+
+    app.innerHTML = topbar("法史典览") + `
+      <section class="folio lore-page">
+        <div class="lore-toolbar">
+          <div class="lore-mode-tabs">
+            <button type="button" class="chip ${loreState.tab === "era" && !q ? "on" : ""}" data-ltab="era">按朝代精读 (7)</button>
+            <button type="button" class="chip ${loreState.tab === "evo" && !q ? "on" : ""}" data-ltab="evo">五大法制演变主线</button>
+          </div>
+          <div class="lore-search-wrap">
+            <input type="search" id="lore-search-input" placeholder="检索法典、罪名、原则或典故（如：十恶、春秋决狱、缇萦）…" value="${esc(loreState.query)}" />
+            ${q ? `<button type="button" class="lore-clear" data-lclear="1">清空</button>` : ""}
+          </div>
+        </div>
+        ${bodyHtml}
+      </section>`;
+
+    bindPrefs();
+    app.querySelector(".back").onclick = renderHome;
+    app.querySelectorAll("[data-ltab]").forEach((b) => {
+      b.onclick = () => { loreState.tab = b.dataset.ltab; loreState.query = ""; renderLore(); };
+    });
+    app.querySelectorAll("[data-lera]").forEach((b) => {
+      b.onclick = () => { loreState.eraId = b.dataset.lera; loreState.tab = "era"; loreState.query = ""; renderLore(); };
+    });
+    const inp = app.querySelector("#lore-search-input");
+    if (inp) {
+      inp.oninput = () => {
+        loreState.query = inp.value;
+        renderLore();
+        const nextInp = app.querySelector("#lore-search-input");
+        if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); }
+      };
+    }
+    const clr = app.querySelector("[data-lclear]");
+    if (clr) clr.onclick = () => { loreState.query = ""; renderLore(); };
+    const prac = app.querySelector("[data-lore-practice]");
+    if (prac) prac.onclick = () => startFreeQuizForEra(prac.dataset.lorePractice);
+    if (!q) window.scrollTo(0, 0);
   }
 
   // ---------- 印鉴录 ----------
