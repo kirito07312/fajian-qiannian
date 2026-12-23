@@ -1,7 +1,24 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v3.1.0";
+  const APP_VERSION = "v3.2.0";
+  const APP_BUILD = 25;
+  const IS_WEB = typeof location !== "undefined" && location.protocol !== "file:";
+  let webReleaseInfo = { versionCode: APP_BUILD, versionName: APP_VERSION.replace(/^v/, ""), sha256: "" };
+  if (IS_WEB && typeof fetch === "function") {
+    fetch("release.json", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && d.versionCode && d.versionName) {
+          webReleaseInfo = d;
+          const verEl = document.querySelector("[data-web-dl-ver]");
+          if (verEl) verEl.textContent = `v${d.versionName}`;
+          const linkEl = document.querySelector("[data-web-dl-href]");
+          if (linkEl) linkEl.href = `fazhi-${d.versionCode}.apk`;
+        }
+      })
+      .catch(() => {});
+  }
   const STORE_KEY = "fazhi-quiz-v1";
   const THEME_KEY = "fazhi-theme-v1";
   const FONT_KEY = "fazhi-font-v1";
@@ -587,6 +604,7 @@
     lore: "M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5zM4 5.5V21M8 7h8M8 11h8M8 15h5",
     mail: "M3 6h18v12H3zM3 7l9 6 9-6",
     notice: "M4 11V7l12-3v14L4 15v-4zm12-1a3 3 0 0 1 0 6M7 15.5l1.5 4.5",
+    download: "M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 19h16",
   };
   function icon(name) {
     return '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="' + glyphs[name] + '"/></svg>';
@@ -1606,6 +1624,34 @@
   ];
   let maximIdx = (new Date().getDate() + new Date().getMonth()) % DAILY_MAXIMS.length;
 
+  function openWebDownloadModal() {
+    const code = webReleaseInfo.versionCode || APP_BUILD;
+    const ver = webReleaseInfo.versionName || APP_VERSION.replace(/^v/, "");
+    const apkFile = `fazhi-${code}.apk`;
+    const primaryUrl = `https://msrfzs.top/${apkFile}`;
+    const backupUrl = `https://fazhi-quiz.vercel.app/${apkFile}`;
+    const ghUrl = `https://github.com/kirito07312/fajian-qiannian/releases/tag/v${ver}`;
+    showModal({
+      title: `下载安卓离线客户端 · v${ver}`,
+      bodyHtml: `
+        <div class="wdl-modal">
+          <p class="wdl-lead">安装安卓 App 即可享受<strong>全离线秒播</strong>（内置 70 张国风立绘 + 70 段人物人设语音 + 14 首朝代交响原声 + 74 套材料题情景动画），后续版本支持<strong>应用内直接下载更新</strong>且覆盖安装不丢存档。</p>
+          <div class="wdl-links">
+            <a class="btn wdl-primary" href="${apkFile}" download="法鉴千年-v${esc(ver)}.apk">主线路高速直连下载（约 26.6 MB）</a>
+            <a class="btn secondary" href="${backupUrl}" target="_blank" rel="noopener">备用线路下载（Vercel）</a>
+            <a class="btn secondary" href="${ghUrl}" target="_blank" rel="noopener">GitHub Release 发布页</a>
+          </div>
+          ${webReleaseInfo.sha256 ? `<div class="wdl-hash"><b>APK SHA-256 校验值：</b><code>${esc(webReleaseInfo.sha256)}</code></div>` : ""}
+          <ul class="wdl-tips">
+            <li>支持 Android 5.0+ 及鸿蒙 HarmonyOS 手机/平板安装。</li>
+            <li>若系统提示「未知来源应用」，点击允许后即可完成安装；旧版本直接覆盖安装即可保留全部刷题与卡牌存档。</li>
+            <li>主下载直链：<code>${esc(primaryUrl)}</code></li>
+          </ul>
+        </div>`,
+      actions: [{ label: "关闭", secondary: true }],
+    });
+  }
+
   // ---------- 首页 ----------
   function renderHome() {
     stopTimer();
@@ -1661,6 +1707,20 @@
             ${mUnread > 0 ? `<em class="comm-badge">${mUnread}</em>` : '<span class="comm-arrow">›</span>'}
           </button>
         </div>
+        ${IS_WEB ? `
+        <div class="web-dl-bar">
+          <div class="web-dl-left">
+            ${icon("download")}
+            <div>
+              <b>下载安卓离线客户端 <em data-web-dl-ver="1">v${esc(webReleaseInfo.versionName)}</em></b>
+              <small>70 立绘 · 70 人物配音 · 14 首内置交响 · 应用内自动更新</small>
+            </div>
+          </div>
+          <div class="web-dl-acts">
+            <a class="web-dl-btn" data-web-dl-href="1" href="fazhi-${webReleaseInfo.versionCode}.apk" download="法鉴千年-v${esc(webReleaseInfo.versionName)}.apk">下载 APK</a>
+            <button type="button" class="web-dl-more" data-act="webdl">说明</button>
+          </div>
+        </div>` : ""}
         <div class="daily-strip">
           <div class="daily-left">
             <div class="daily-ring" style="--p:${dailyPct}"><span>${Math.min(d.count, DAILY_GOAL)}</span></div>
@@ -1701,6 +1761,10 @@
     on("mailbox", () => renderMailbox());
     on("notices", () => renderAnnouncements());
     on("analytics", () => renderAnalytics());
+    if (IS_WEB) {
+      const wdlBtn = app.querySelector('[data-act="webdl"]');
+      if (wdlBtn) wdlBtn.onclick = openWebDownloadModal;
+    }
     const maxBtn = app.querySelector("[data-next-maxim]");
     if (maxBtn) {
       maxBtn.onclick = () => {
