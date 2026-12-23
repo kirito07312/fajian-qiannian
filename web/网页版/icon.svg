@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#f4ecd8"/>
+  <rect x="44" y="44" width="424" height="424" rx="56" fill="none" stroke="#a8322b" stroke-width="26"/>
+  <rect x="74" y="74" width="364" height="364" rx="36" fill="none" stroke="#a8322b" stroke-width="8" opacity="0.55"/>
+  <text x="256" y="346" text-anchor="middle" font-family="STSong, SimSun, Songti SC, serif" font-size="270" font-weight="bold" fill="#a8322b">法</text>
+</svg>
