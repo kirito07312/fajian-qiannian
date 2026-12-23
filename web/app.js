@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v2.1.0";
+  const APP_VERSION = "v2.2.0";
   const STORE_KEY = "fazhi-quiz-v1";
   const THEME_KEY = "fazhi-theme-v1";
   const FONT_KEY = "fazhi-font-v1";
@@ -797,6 +797,157 @@
     };
   }
 
+  function bindTilt3D(el) {
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const apply = (cx, cy) => {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const px = Math.max(0, Math.min(1, (cx - r.left) / r.width));
+      const py = Math.max(0, Math.min(1, (cy - r.top) / r.height));
+      const rx = (0.5 - py) * 20;
+      const ry = (px - 0.5) * 24;
+      el.style.transform = `rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg) scale(1.03)`;
+      el.style.setProperty("--gx", (px * 100).toFixed(0) + "%");
+      el.style.setProperty("--gy", (py * 100).toFixed(0) + "%");
+    };
+    const reset = () => { el.style.transform = ""; };
+    el.addEventListener("pointermove", (e) => apply(e.clientX, e.clientY));
+    el.addEventListener("pointerleave", reset);
+    el.addEventListener("pointercancel", reset);
+  }
+
+  function spawnGachaParticles(host, rarity, count = 28) {
+    if (!host || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const palettes = {
+      UR:  ["#fff7cc", "#ffd86b", "#f5b82e", "#ffdf85"],
+      SSR: ["#ffe4dc", "#ff8466", "#ffd27d", "#e64b35"],
+      SR:  ["#e0f0ff", "#7db8ff", "#4ea3ff"],
+      R:   ["#d8ffee", "#78d9ad", "#b4f5d7"],
+    };
+    const colors = palettes[rarity] || palettes.R;
+    for (let i = 0; i < count; i++) {
+      const dot = document.createElement("span");
+      dot.className = "g-particle";
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+      const dist = 65 + Math.random() * 190;
+      dot.style.setProperty("--px", (Math.cos(ang) * dist).toFixed(1) + "px");
+      dot.style.setProperty("--py", (Math.sin(ang) * dist).toFixed(1) + "px");
+      dot.style.setProperty("--ps", (4 + Math.random() * 6).toFixed(1) + "px");
+      dot.style.setProperty("--pd", (0.75 + Math.random() * 0.65).toFixed(2) + "s");
+      dot.style.setProperty("--pdel", (Math.random() * 0.22).toFixed(2) + "s");
+      dot.style.setProperty("--pc", colors[i % colors.length]);
+      host.appendChild(dot);
+      setTimeout(() => dot.remove(), 1700);
+    }
+  }
+
+  function topRarityOf(results) {
+    const rank = { R: 0, SR: 1, SSR: 2, UR: 3 };
+    let best = "R";
+    results.forEach((r) => {
+      if ((rank[r.card.rarity] || 0) > (rank[best] || 0)) best = r.card.rarity;
+    });
+    return best;
+  }
+
+  function playPackOpeningCinematic(packKey, results, onDone) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      fb().cue("pack_open");
+      onDone();
+      return;
+    }
+    const topRar = topRarityOf(results);
+    const sealText = packKey === "all" ? "法" : (eraOf(packKey) ? eraOf(packKey).seal : "法");
+    const capText = topRar === "UR" ? "天降鎏金 · 传世将临"
+      : topRar === "SSR" ? "朱华破晓 · 绝品现世"
+      : topRar === "SR" ? "琉璃星辉 · 珍品启封"
+      : "墨印破封 · 群英汇聚";
+    const theater = document.createElement("div");
+    theater.className = "gacha-theater";
+    theater.dataset.top = topRar;
+    theater.innerHTML = `
+      <button class="gt-skip" type="button">跳过 ›</button>
+      <div class="gt-beam"></div>
+      <div class="gt-ring"></div>
+      <div class="gt-ring r2"></div>
+      <div class="gt-pack"><div class="gt-seal">${esc(sealText)}</div><small>${esc(packName(packKey))}</small></div>
+      <div class="gt-caption">${capText}</div>
+      <div class="gt-flash"></div>`;
+    document.body.appendChild(theater);
+    fb().cue("gacha_charge");
+
+    let finished = false;
+    let burstTimer = null;
+    let endTimer = null;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      if (burstTimer) clearTimeout(burstTimer);
+      if (endTimer) clearTimeout(endTimer);
+      theater.remove();
+      onDone();
+    };
+    theater.onclick = finish;
+    const skip = theater.querySelector(".gt-skip");
+    if (skip) skip.onclick = (e) => { e.stopPropagation(); finish(); };
+
+    const burstDelay = topRar === "UR" ? 560 : 480;
+    const totalMs = topRar === "UR" ? 1320 : topRar === "SSR" ? 1120 : 960;
+    burstTimer = setTimeout(() => {
+      if (finished) return;
+      spawnGachaParticles(theater, topRar, topRar === "UR" ? 42 : topRar === "SSR" ? 28 : 16);
+      if (topRar === "UR") fb().cue("gacha_gold_burst");
+      else if (topRar === "SSR") fb().cue("gacha_ssr");
+      else fb().cue("pack_open");
+    }, burstDelay);
+    endTimer = setTimeout(finish, totalMs);
+  }
+
+  function openRarityShowcase(resItem) {
+    if (!resItem || !resItem.card) return;
+    const card = resItem.card;
+    const isUR = card.rarity === "UR";
+    const rar = CARD_RARITIES[card.rarity];
+    const artSrc = cardPortraitSrc(card.id);
+    const mask = document.createElement("div");
+    mask.className = `rarity-showcase ${isUR ? "ur" : "ssr"}`;
+    const tagTxt = resItem.isNew ? "NEW · 初次结缘"
+      : resItem.starredUp ? `升星觉醒 · ${resItem.newStars}★`
+      : resItem.dustGained ? `满星转化 +${resItem.dustGained} 星尘`
+      : `${rar.code} · ${rar.label}`;
+    mask.innerHTML = `
+      <div class="rs-sunburst"></div>
+      <div class="rs-halo"></div>
+      <div class="rs-stage">
+        <div class="rs-card" id="rs-tilt-card">
+          ${artSrc ? `<img src="${artSrc}" alt="${esc(card.name)}" />` : `<div class="hc-art" style="width:120px;height:120px;margin:60px auto">${cardEmblemSvg(card.emblem)}</div>`}
+          <div class="rs-foil"></div>
+          <div class="holo-glare"></div>
+        </div>
+      </div>
+      <div class="rs-info">
+        <div class="rs-badge">${isUR ? "UR · 传世降临" : "SSR · 绝品现世"} · ${esc(tagTxt)}</div>
+        <div class="rs-name">${esc(card.name)}</div>
+        <div class="rs-sub">${esc(eraOf(card.era).name)} · ${esc(card.epithet)}</div>
+        <div class="rs-stars">${starText(resItem.newStars, 5)}</div>
+        <div class="rs-quote">“${esc(card.quote)}”</div>
+        <div class="rs-tip">拖动立绘可 3D 赏析流光 · 点击空白处继续</div>
+      </div>`;
+    document.body.appendChild(mask);
+    const tiltEl = mask.querySelector("#rs-tilt-card");
+    if (tiltEl) {
+      setTimeout(() => {
+        tiltEl.style.animation = "none";
+        bindTilt3D(tiltEl);
+      }, 1080);
+      tiltEl.onclick = (e) => e.stopPropagation();
+    }
+    spawnGachaParticles(mask, card.rarity, isUR ? 48 : 30);
+    setTimeout(() => { if (document.body.contains(mask)) spawnGachaParticles(mask, card.rarity, isUR ? 24 : 14); }, 520);
+    fb().cue(isUR ? "gacha_ur" : "gacha_ssr");
+    mask.onclick = () => mask.remove();
+  }
+
   function openPacks(packKey, count) {
     const avail = store.gacha.packs[packKey] || 0;
     const n = Math.min(count, avail);
@@ -806,16 +957,20 @@
     for (let i = 0; i < n; i++) results.push(rollOneCard(packKey));
     save();
     activePull = { packKey, results };
-    fb().cue("pack_open");
-    renderCards(true);
+    playPackOpeningCinematic(packKey, results, () => {
+      renderCards(true);
+    });
   }
 
   function openPortraitLightbox(card) {
     const src = cardPortraitSrc(card.id);
     if (!src) return;
+    const rCls = card.rarity === "UR" ? "ur" : card.rarity === "SSR" ? "ssr" : "";
     const mask = document.createElement("div");
     mask.className = "lightbox-mask";
-    mask.innerHTML = `<div class="lightbox-card"><img src="${src}" alt="${esc(card.name)}立绘" /><p>${esc(card.name)} · ${esc(card.epithet)}</p><small>点击任意处关闭赏析</small></div>`;
+    mask.innerHTML = `<div class="lightbox-card"><div class="lb-tilt ${rCls}" id="lb-tilt"><img src="${src}" alt="${esc(card.name)}立绘" /><div class="holo-glare"></div></div><p>${esc(card.name)} · ${esc(card.epithet)}</p><small>滑动/移动可 3D 倾斜赏析 · 点击任意处关闭</small></div>`;
+    const tilt = mask.querySelector("#lb-tilt");
+    bindTilt3D(tilt);
     mask.onclick = () => mask.remove();
     document.body.appendChild(mask);
   }
@@ -899,10 +1054,12 @@
       const single = activePull.results.length === 1;
       const hasUnflipped = activePull.results.some((r) => !r.flipped);
       const availMore = store.gacha.packs[activePull.packKey] || 0;
+      const stageTop = topRarityOf(activePull.results);
+      const stageCls = stageTop === "UR" ? "has-ur" : stageTop === "SSR" ? "has-ssr" : "";
       return `
-        <section class="pull-stage">
+        <section class="pull-stage ${stageCls}">
           <h3>${esc(packName(activePull.packKey))} · 启封</h3>
-          <p class="sub">${hasUnflipped ? "点击卡牌逐张翻转揭晓，翻转后再点可细读人物列传" : "点击任意人物卡可阅读详细历史法制列传"}</p>
+          <p class="sub">${hasUnflipped ? "点击卡牌 3D 旋转揭晓（金光卡背含传世 UR 专属演出），翻开后再点可细读列传" : "点击任意人物卡可阅读详细历史法制列传与 3D 赏析大图"}</p>
           <div class="pull-grid ${single ? "single" : ""}">
             ${activePull.results.map((r, i) => {
               const rar = CARD_RARITIES[r.card.rarity];
@@ -911,12 +1068,13 @@
                 : r.dustGained ? `<span class="hc-tag">+${r.dustGained} 星尘</span>`
                 : `<span class="hc-tag">持有 ×${store.gacha.cards[r.card.id]}</span>`;
               const artSrc = cardPortraitSrc(r.card.id);
+              const spinCls = r.card.rarity === "UR" ? "spin-ur" : r.card.rarity === "SSR" ? "spin-ssr" : "";
               return `
-                <div class="hcard ${artSrc ? "has-art" : ""} ${r.flipped ? "flipped" : ""}" data-pull-i="${i}" data-rarity="${r.card.rarity}" style="--cbg:${rar.bg};--ccol:${rar.color};--cacc:${rar.accent}">
+                <div class="hcard ${artSrc ? "has-art" : ""} ${spinCls} ${r.flipped ? "flipped" : ""}" data-pull-i="${i}" data-rarity="${r.card.rarity}" style="--idx:${i};--cbg:${rar.bg};--ccol:${rar.color};--cacc:${rar.accent}">
                   <div class="hcard-inner">
                     <div class="hcard-face hcard-back">
                       <i>${eraOf(r.card.era).seal}</i>
-                      <span>${r.card.rarity === "UR" ? "传世金光 · 点击翻开" : r.card.rarity === "SSR" ? "绝品朱华 · 点击翻开" : "点击翻开"}</span>
+                      <span>${r.card.rarity === "UR" ? "传世金光 · 触之启封" : r.card.rarity === "SSR" ? "绝品朱华 · 旋启真容" : "点击翻开"}</span>
                     </div>
                     <div class="hcard-face hcard-front">
                       ${artSrc ? `<img class="hc-img" src="${artSrc}" alt="${esc(r.card.name)}" /><div class="hc-scrim"></div>` : ""}
@@ -1028,8 +1186,12 @@
         if (!item) return;
         if (!item.flipped) {
           item.flipped = true;
-          el.classList.add("flipped");
+          el.classList.add("flipped", "just-flipped");
+          spawnGachaParticles(el, item.card.rarity, item.card.rarity === "UR" ? 26 : item.card.rarity === "SSR" ? 18 : 8);
           fb().cue(item.card.rarity === "UR" ? "gacha_ur" : item.card.rarity === "SSR" ? "gacha_ssr" : "card_flip");
+          if (item.card.rarity === "UR" || (item.card.rarity === "SSR" && item.isNew)) {
+            setTimeout(() => openRarityShowcase(item), 380);
+          }
           if (activePull.results.every((x) => x.flipped)) {
             const btn = app.querySelector("[data-flip-all]");
             if (btn) btn.remove();
@@ -1043,14 +1205,30 @@
     if (flipAllBtn) {
       flipAllBtn.onclick = () => {
         if (!activePull) return;
-        let topRar = "R";
-        activePull.results.forEach((r) => {
-          r.flipped = true;
-          if (r.card.rarity === "UR") topRar = "UR";
-          else if (r.card.rarity === "SSR" && topRar !== "UR") topRar = "SSR";
+        flipAllBtn.remove();
+        const unflipped = [];
+        activePull.results.forEach((r, idx) => {
+          if (!r.flipped) {
+            r.flipped = true;
+            unflipped.push({ r, idx });
+          }
         });
-        fb().cue(topRar === "UR" ? "gacha_ur" : topRar === "SSR" ? "gacha_ssr" : "card_flip");
-        renderCards(true);
+        let showcaseTarget = null;
+        unflipped.forEach(({ r, idx }, step) => {
+          if (r.card.rarity === "UR") showcaseTarget = r;
+          else if (r.card.rarity === "SSR" && r.isNew && (!showcaseTarget || showcaseTarget.card.rarity !== "UR")) showcaseTarget = r;
+          setTimeout(() => {
+            const cardEl = app.querySelector(`[data-pull-i="${idx}"]`);
+            if (cardEl) {
+              cardEl.classList.add("flipped", "just-flipped");
+              spawnGachaParticles(cardEl, r.card.rarity, r.card.rarity === "UR" ? 22 : r.card.rarity === "SSR" ? 14 : 6);
+            }
+            fb().cue(r.card.rarity === "UR" ? "gacha_ur" : r.card.rarity === "SSR" ? "gacha_ssr" : "card_flip");
+          }, step * 120);
+        });
+        if (showcaseTarget) {
+          setTimeout(() => openRarityShowcase(showcaseTarget), unflipped.length * 120 + 460);
+        }
       };
     }
     const pullAgain = app.querySelector("[data-pull-again]");
@@ -1568,6 +1746,10 @@
   window.fzPause = (value) => { nativePaused = value; visibility(); };
   document.addEventListener("visibilitychange", visibility);
   window.fzBack = () => {
+    const rs = document.querySelector(".rarity-showcase");
+    if (rs) { rs.remove(); return true; }
+    const gt = document.querySelector(".gacha-theater");
+    if (gt) { gt.click(); return true; }
     const lb = document.querySelector(".lightbox-mask");
     if (lb) { lb.remove(); return true; }
     if (activeModal) { closeModal(); return true; }

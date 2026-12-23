@@ -874,26 +874,46 @@
       [N.D4, N.E4, N.Fs4, N.A4, N.D5].forEach((f, i) => {
         delay(() => playGuzheng(f, 0.55, 0.26, masterSfx, 2400), 45 + i * 48);
       });
+    } else if (kind === "gacha_charge") {
+      // 抽卡蓄力天象升调：玉磬连升 + 低鼓预兆
+      drum(108, 48, 0.30, 0.48, masterSfx);
+      [N.D4, N.Fs4, N.A4, N.D5, N.E5].forEach((f, i) => {
+        delay(() => playChime(f, 0.55, 0.18 + i * 0.03, masterSfx), i * 75);
+      });
+    } else if (kind === "gacha_gold_burst") {
+      // 出金改命轰鸣：定音重鼓 + 金钟齐鸣 + 瀑布筝音
+      drum(96, 36, 0.42, 0.78, masterSfx);
+      playChime(N.D5, 1.5, 0.36, masterSfx);
+      playChime(N.A5, 1.5, 0.30, masterSfx);
+      [N.D4, N.E4, N.Fs4, N.A4, N.B4, N.D5, N.Fs5, N.A5].forEach((f, i) => {
+        delay(() => playGuzheng(f, 0.95, 0.26, masterSfx, 2900), 40 + i * 38);
+      });
+      delay(() => playFlute(N.D6, 1.0, 0.20, masterSfx), 340);
     } else if (kind === "card_flip") {
       playPaper(0.18, masterSfx);
       playPipa(N.A4, 0.22, 0.24, masterSfx, 2300);
     } else if (kind === "gacha_ssr") {
-      // 绝品 SSR：编钟五声上行 + 堂鼓定音
-      [N.D4, N.A4, N.D5, N.Fs5].forEach((f, i) => {
-        delay(() => playChime(f, 0.85, 0.30, masterSfx), i * 78);
-      });
-      delay(() => drum(130, 50, 0.26, 0.52, masterSfx), 240);
-    } else if (kind === "gacha_ur") {
-      // 传世 UR：古筝华彩 + 编钟齐鸣 + 竹笛长吟
-      [N.D4, N.Fs4, N.A4, N.D5, N.Fs5, N.A5].forEach((f, i) => {
-        delay(() => playGuzheng(f, 1.0, 0.30, masterSfx, 2800), i * 62);
+      // 绝品 SSR：朱华破晓编钟五声 + 琵琶华彩 + 堂鼓定音
+      [N.D4, N.Fs4, N.A4, N.D5, N.Fs5].forEach((f, i) => {
+        delay(() => playChime(f, 0.9, 0.30, masterSfx), i * 68);
       });
       delay(() => {
-        playChime(N.D5, 1.35, 0.34, masterSfx);
-        playChime(N.A5, 1.45, 0.28, masterSfx);
-        drum(115, 42, 0.34, 0.65, masterSfx);
-      }, 310);
-      delay(() => playFlute(N.D6, 0.9, 0.18, masterSfx), 430);
+        drum(126, 48, 0.30, 0.58, masterSfx);
+        playGuzheng(N.A5, 0.85, 0.28, masterSfx, 2600);
+      }, 260);
+    } else if (kind === "gacha_ur") {
+      // 传世 UR：大鼓轰鸣 + 古筝瀑布琶音 + 编钟金声大三和弦 + 竹笛高吟
+      drum(98, 38, 0.38, 0.72, masterSfx);
+      [N.D4, N.Fs4, N.A4, N.D5, N.Fs5, N.A5, N.D6].forEach((f, i) => {
+        delay(() => playGuzheng(f, 1.15, 0.30, masterSfx, 3000), i * 54);
+      });
+      delay(() => {
+        playChime(N.D5, 1.6, 0.36, masterSfx);
+        playChime(N.Fs5, 1.6, 0.30, masterSfx);
+        playChime(N.A5, 1.7, 0.32, masterSfx);
+        drum(110, 40, 0.40, 0.72, masterSfx);
+      }, 320);
+      delay(() => playFlute(N.D6, 1.15, 0.22, masterSfx), 460);
     } else if (kind === "bookmark") {
       playChime(N.E5, 0.32, 0.22, masterSfx);
     } else if (kind === "hint") {
