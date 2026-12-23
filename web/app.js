@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v2.8.0";
+  const APP_VERSION = "v3.0.0";
   const STORE_KEY = "fazhi-quiz-v1";
   const THEME_KEY = "fazhi-theme-v1";
   const FONT_KEY = "fazhi-font-v1";
@@ -13,7 +13,7 @@
   const PACK_EVERY = 5;
 
   const KEYS = ["A", "B", "C", "D"];
-  const TYPE_NAME = { single: "单选", multi: "多选", judge: "判断", material: "材料", fresh: "新题", free: "自由练习" };
+  const TYPE_NAME = { single: "单选", multi: "多选", judge: "判断", material: "材料", fresh: "新题", free: "自由练习", srs: "遗忘曲线复习" };
   const EXAMS = {
     fakao: { name: "法考风格模拟卷", tag: "fakao", single: 20, multi: 10, desc: "仿国家统一法律职业资格考试“中国法律史”：单选 20 题（每题 1 分，含材料题）、多选 10 题（每题 2 分，错选、漏选均不得分）。支持答题卡回看与中断续考。" },
     kaoyan: { name: "法硕风格模拟卷", tag: "kaoyan", single: 20, multi: 10, desc: "仿法律硕士联考“中国法制史”：单选 20 题（每题 1 分，含材料题）、多选 10 题（每题 2 分，多选、少选、错选均不得分）。支持答题卡回看与中断续考。" },
@@ -152,7 +152,65 @@
     pity: valid(rawGacha.pity, 9),
     progress: valid(rawGacha.progress, PACK_EVERY - 1),
     welcomed: !!rawGacha.welcomed,
+    claimedBonds: [...new Set(list(rawGacha.claimedBonds))],
   };
+
+  // 艾宾浩斯遗忘曲线（+1/+3/+7 天）与分朝代/分题型学情统计
+  const SRS_INTERVALS = [1, 3, 7];
+  function offsetDateStr(days) {
+    const dt = new Date(Date.now() + days * 86400000);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+  }
+  store.srs = store.srs && typeof store.srs === "object" ? store.srs : {};
+  store.srsMastered = valid(store.srsMastered);
+  store.flashMastered = [...new Set(list(store.flashMastered))];
+  store.eraStats = store.eraStats && typeof store.eraStats === "object" ? store.eraStats : {};
+  store.typeStats = store.typeStats && typeof store.typeStats === "object" ? store.typeStats : {};
+  // 将已有错题自动纳入遗忘曲线今日待复习队列
+  Object.keys(store.wrong || {}).forEach((qid) => {
+    if (positions.has(qid) && !store.srs[qid]) {
+      store.srs[qid] = { stage: 0, due: todayStr(), last: "" };
+    }
+  });
+  function srsDueIds() {
+    const td = todayStr();
+    return Object.entries(store.srs)
+      .filter(([qid, info]) => positions.has(qid) && info && (!info.due || info.due <= td))
+      .sort((a, b) => (a[1].stage || 0) - (b[1].stage || 0))
+      .map(([qid]) => positions.get(qid));
+  }
+  function srsUpcomingCount() {
+    const td = todayStr();
+    return Object.entries(store.srs).filter(([qid, info]) => positions.has(qid) && info && info.due > td).length;
+  }
+
+  // 卡牌羁绊状态辅助
+  const allBonds = typeof CARD_BONDS !== "undefined" ? CARD_BONDS : [];
+  function bondProgress(b) {
+    if (b.femaleNeed) {
+      const ownedFem = CARDS.filter((c) => c.female && (store.gacha.cards[c.id] || 0) > 0).length;
+      return { have: ownedFem, need: b.femaleNeed, done: ownedFem >= b.femaleNeed };
+    }
+    const members = b.members || [];
+    const have = members.filter((cid) => (store.gacha.cards[cid] || 0) > 0).length;
+    return { have, need: members.length, done: members.length > 0 && have >= members.length };
+  }
+  function claimableBondCount() {
+    return allBonds.filter((b) => bondProgress(b).done && !store.gacha.claimedBonds.includes(b.id)).length;
+  }
+  function claimBond(bondId) {
+    const b = allBonds.find((x) => x.id === bondId);
+    if (!b || !bondProgress(b).done || store.gacha.claimedBonds.includes(bondId)) return false;
+    const p = (b.rewards && b.rewards.packs) || 0;
+    const d = (b.rewards && b.rewards.dust) || 0;
+    if (p > 0) store.gacha.packs.all += p;
+    if (d > 0) store.gacha.dust += d;
+    store.gacha.claimedBonds.push(bondId);
+    save();
+    showRewardToast(`羁绊激活 · ${b.name}`, `群英卡包 ×${p} · 法典星尘 ×${d}`);
+    fb().cue("gacha_ur");
+    return true;
+  }
   if (!store.gacha.welcomed) {
     // 首次升级 v1.8.0 赠送迎新卡包（老玩家按历史答对数加赠，最多 10 包，新玩家送 1 包）
     const welcomeGift = Math.min(10, Math.max(1, Math.floor(store.totalCorrect / 10) + 1));
@@ -310,11 +368,29 @@
     const q = QUESTIONS[record.qi];
     const id = q.id;
     store.totalAnswered++;
+    // 记录分朝代与分题型学情统计
+    const es = store.eraStats[q.era] || (store.eraStats[q.era] = { a: 0, c: 0 });
+    es.a++;
+    const ts = store.typeStats[q.type] || (store.typeStats[q.type] = { a: 0, c: 0 });
+    ts.a++;
     recordDailyProgress(g, notifyPack);
     if (record.right) {
       store.totalCorrect++;
+      es.c++;
+      ts.c++;
       if (!learned.has(id)) { learned.add(id); store.learned.push(id); }
       if (mode === "review") { store.repaired++; delete store.wrong[id]; }
+      // 遗忘曲线升阶推进（+1 / +3 / +7 天 -> 彻底巩固）
+      if (store.srs[id]) {
+        const nextStage = (store.srs[id].stage || 0) + 1;
+        if (nextStage >= SRS_INTERVALS.length) {
+          delete store.srs[id];
+          delete store.wrong[id];
+          store.srsMastered = (store.srsMastered || 0) + 1;
+        } else {
+          store.srs[id] = { stage: nextStage, due: offsetDateStr(SRS_INTERVALS[nextStage]), last: todayStr() };
+        }
+      }
       store.gacha.progress++;
       if (store.gacha.progress >= PACK_EVERY) {
         store.gacha.progress -= PACK_EVERY;
@@ -323,6 +399,7 @@
       }
     } else {
       store.wrong[id] = (store.wrong[id] || 0) + 1;
+      store.srs[id] = { stage: 0, due: offsetDateStr(1), last: todayStr() };
     }
   }
 
@@ -1315,6 +1392,9 @@
           <span>总星级 <b>${totalCardStars()} / ${CARDS.length * 5}</b></span>
           <span>星尘 <b>${store.gacha.dust}</b></span>
           <span>保底 SSR+ <b>${pityLeft} 抽内</b></span>
+          <button type="button" class="bond-entry-btn ${claimableBondCount() > 0 ? "has-claim" : ""}" data-open-bonds="1">
+            ${claimableBondCount() > 0 ? '<i class="red-dot"></i>' : ""}✦ 卡牌羁绊 (${allBonds.filter((b) => bondProgress(b).done).length}/${allBonds.length}) ›
+          </button>
         </div>
       </section>
       ${pullHtml}
@@ -1434,7 +1514,79 @@
     app.querySelectorAll("[data-cid]").forEach((b) => {
       b.onclick = () => { const c = cardById.get(b.dataset.cid); if (c) openCardBio(c); };
     });
+    const bondBtn = app.querySelector("[data-open-bonds]");
+    if (bondBtn) bondBtn.onclick = () => renderCardBonds();
     window.scrollTo(0, keepY);
+  }
+
+  // ---------- 卡牌羁绊系统 ----------
+  function renderCardBonds() {
+    stopTimer();
+    game = null;
+    fb().setScene("home");
+    const doneCnt = allBonds.filter((b) => bondProgress(b).done).length;
+    app.innerHTML = topbar("卡牌羁绊") + `
+      <section class="folio comm-page">
+        <div class="comm-page-head">
+          <div>
+            <h3>法史群英 · 历史羁绊</h3>
+            <p>已激活 <b>${doneCnt} / ${allBonds.length}</b> 组羁绊 · 集齐历史人物组合即可领取丰厚卡包与星尘奖励。</p>
+          </div>
+          <button class="btn secondary" data-back-cards="1">返回图鉴</button>
+        </div>
+        <div class="bond-list">
+          ${allBonds.map((b) => {
+            const pr = bondProgress(b);
+            const claimed = store.gacha.claimedBonds.includes(b.id);
+            const pct = Math.min(100, Math.round((pr.have / Math.max(1, pr.need)) * 100));
+            const memList = b.femaleNeed
+              ? CARDS.filter((c) => c.female).slice(0, 6)
+              : (b.members || []).map((id) => cardById.get(id)).filter(Boolean);
+            return `
+              <article class="bond-card ${pr.done ? "done" : ""} ${claimed ? "claimed" : ""}">
+                <div class="bond-top">
+                  <div>
+                    <span class="ann-ver">${esc(b.title)}</span>
+                    <strong>${esc(b.name)}</strong>
+                  </div>
+                  <span class="bond-prog-txt">${pr.have} / ${pr.need}</span>
+                </div>
+                <p class="bond-desc">${esc(b.desc)}</p>
+                <div class="bond-members">
+                  ${memList.map((c) => {
+                    const has = (store.gacha.cards[c.id] || 0) > 0;
+                    const src = cardPortraitSrc(c.id);
+                    return `<div class="bond-mem ${has ? "owned" : "locked"}" title="${esc(c.name)}">
+                      ${src ? `<img src="${src}" alt="${esc(c.name)}" loading="lazy"/>` : `<i>${esc(c.name[0])}</i>`}
+                      <span>${esc(c.name)}</span>
+                    </div>`;
+                  }).join("")}
+                  ${b.femaleNeed ? `<div class="bond-mem more"><i>共${b.femaleNeed}</i><span>巾帼名家</span></div>` : ""}
+                </div>
+                <div class="bond-bar"><i style="width:${pct}%"></i></div>
+                <div class="bond-foot">
+                  <div class="mail-rew-chips">
+                    <span>群英卡包 ×${b.rewards.packs}</span>
+                    <span>法典星尘 ×${b.rewards.dust}</span>
+                  </div>
+                  ${claimed
+                    ? `<button class="btn secondary" disabled>已领取</button>`
+                    : pr.done
+                      ? `<button class="btn" data-claim-bond="${b.id}">领取羁绊奖励</button>`
+                      : `<button class="btn secondary" disabled>差 ${pr.need - pr.have} 位解锁</button>`}
+                </div>
+              </article>`;
+          }).join("")}
+        </div>
+      </section>`;
+    bindPrefs();
+    app.querySelector(".back").onclick = () => renderCards(false);
+    const bc = app.querySelector("[data-back-cards]");
+    if (bc) bc.onclick = () => renderCards(false);
+    app.querySelectorAll("[data-claim-bond]").forEach((btn) => {
+      btn.onclick = () => { if (claimBond(btn.dataset.claimBond)) renderCardBonds(); };
+    });
+    window.scrollTo(0, 0);
   }
 
   // ---------- 首页 ----------
@@ -1452,15 +1604,16 @@
     const examDesc = store.examDraft
       ? `有未交卷草稿 · 已答 ${Object.keys(store.examDraft.answers).length}/${store.examDraft.queue.length}`
       : "法考 / 法硕 · 30 题 · 支持回看";
+    const dueSrs = srsDueIds().length;
     const modes = [
       ["free", "自由模式", "任选朝代题库 · 题型题量自定"],
-      ["lore", "法史典览", "各朝立法罪名 · 演变与典故"],
+      ["lore", "法史典览", "各朝立法罪名 · 演变与闪卡背诵"],
       ["random", "随机挑战", "抽取 10 题 · 连对加分"],
       ["timed", "限时竞速", "90 秒 · 连对与难题加时"],
       ["exam", "模拟考试", examDesc],
       ["types", "题型专练", "四类题型 · 自选练习"],
       ["fresh", "新题专练", `已掌握 ${freshDone} / ${freshAll.length} · 优先抽新`],
-      ["wrong", "错题与收藏", `${Object.keys(store.wrong).length} 错题 · ${bookmarks.size} 收藏`],
+      ["wrong", "错题与收藏", dueSrs > 0 ? `今日待复习 ${dueSrs} 题 · ${Object.keys(store.wrong).length} 错题` : `${Object.keys(store.wrong).length} 错题 · ${bookmarks.size} 收藏`],
     ];
     const mUnread = mailUnreadCount();
     const nUnread = noticeUnreadCount();
@@ -1472,12 +1625,13 @@
           <div class="mast"><span>中国法制史 · ${APP_VERSION}</span>${prefControls("home-prefs")}</div>
           <h1 aria-label="法鉴千年"><span>法鉴</span><span>千年</span></h1>
         </section>
-        <div class="stats-bar">
+        <button type="button" class="stats-bar clickable" data-act="analytics" title="点击查看七朝代学情雷达图与一键补弱">
           <span><b>${QUESTIONS.length}</b>题库</span>
           <span><b>${store.totalAnswered}</b>已答</span>
           <span><b>${acc}%</b>正确率</span>
           <span><b>${totalStars}<small> / ${ERAS.length * 3}</small></b>星级</span>
-        </div>
+          <span class="stats-radar-cta">学情雷达 ›</span>
+        </button>
         <div class="home-comm-bar">
           <button class="comm-btn comm-notice" data-act="notices">
             ${icon("notice")}
@@ -1524,6 +1678,238 @@
     on("lore", () => renderLore());
     on("mailbox", () => renderMailbox());
     on("notices", () => renderAnnouncements());
+    on("analytics", () => renderAnalytics());
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- 学情雷达图与一键补弱诊断 ----------
+  function renderAnalytics() {
+    stopTimer();
+    game = null;
+    fb().setScene("home");
+
+    const eraMetrics = ERAS.map((e) => {
+      const qs = QUESTIONS.filter((q) => q.era === e.id);
+      const total = qs.length;
+      const done = qs.filter((q) => learned.has(q.id)).length;
+      const es = store.eraStats[e.id] || { a: 0, c: 0 };
+      const acc = es.a > 0 ? Math.round((es.c / es.a) * 100) : Math.round((done / Math.max(1, total)) * 100);
+      const cov = Math.round((done / Math.max(1, total)) * 100);
+      const score = es.a > 0 ? Math.round(acc * 0.65 + cov * 0.35) : cov;
+      return { id: e.id, name: e.name, seal: e.seal, total, done, answered: es.a, acc, cov, score };
+    });
+
+    const sortedWeak = eraMetrics.slice().sort((a, b) => a.score - b.score);
+    const weakTwo = sortedWeak.slice(0, 2);
+
+    // 7 轴 SVG 雷达图
+    const cx = 140, cy = 132, R = 88;
+    const pt = (idx, ratio) => {
+      const ang = -Math.PI / 2 + (Math.PI * 2 * idx) / eraMetrics.length;
+      return [cx + Math.cos(ang) * R * ratio, cy + Math.sin(ang) * R * ratio];
+    };
+    const rings = [0.25, 0.5, 0.75, 1].map((r) =>
+      `<polygon points="${eraMetrics.map((_, i) => pt(i, r).map((v) => v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="currentColor" stroke-opacity=".16" stroke-width="1"/>`
+    ).join("");
+    const axes = eraMetrics.map((_, i) => {
+      const [x, y] = pt(i, 1);
+      return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="currentColor" stroke-opacity=".18" stroke-width="1"/>`;
+    }).join("");
+    const dataPoly = eraMetrics.map((m, i) => pt(i, Math.max(0.12, m.score / 100)).map((v) => v.toFixed(1)).join(",")).join(" ");
+    const dots = eraMetrics.map((m, i) => {
+      const [x, y] = pt(i, Math.max(0.12, m.score / 100));
+      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="#c23b26" stroke="#fff7eb" stroke-width="1.5"/>`;
+    }).join("");
+    const labels = eraMetrics.map((m, i) => {
+      const [x, y] = pt(i, 1.24);
+      return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">${esc(m.name)}</text>`;
+    }).join("");
+
+    const typeRows = ["single", "multi", "judge", "material"].map((t) => {
+      const qs = QUESTIONS.filter((q) => q.type === t);
+      const done = qs.filter((q) => learned.has(q.id)).length;
+      const ts = store.typeStats[t] || { a: 0, c: 0 };
+      const pct = ts.a > 0 ? Math.round((ts.c / ts.a) * 100) : Math.round((done / Math.max(1, qs.length)) * 100);
+      return { key: t, name: TYPE_NAME[t], total: qs.length, done, answered: ts.a, pct };
+    });
+
+    const dueCnt = srsDueIds().length;
+    app.innerHTML = topbar("学情雷达") + `
+      <section class="folio comm-page">
+        <div class="comm-page-head">
+          <div>
+            <h3>七朝代学情雷达 · 智能补弱</h3>
+            <p>综合各朝代题库掌握度与实战正确率，直观呈现法制史知识盲区。</p>
+          </div>
+          <button class="btn secondary" data-go-flash="1">法史闪卡背诵 →</button>
+        </div>
+
+        <div class="radar-card">
+          <svg class="radar-svg" viewBox="0 0 280 264" aria-label="七大朝代能力雷达图">
+            ${rings}${axes}
+            <polygon points="${dataPoly}" fill="rgba(194,59,38,.24)" stroke="#c23b26" stroke-width="2.2"/>
+            ${dots}${labels}
+          </svg>
+          <div class="radar-legend">
+            ${eraMetrics.map((m) => `
+              <div class="rl-row">
+                <span class="rl-name">${esc(m.name)}</span>
+                <div class="rl-bar"><i style="width:${m.score}%"></i></div>
+                <span class="rl-val">${m.score}分 <small>(${m.done}/${m.total})</small></span>
+              </div>`).join("")}
+          </div>
+        </div>
+
+        <div class="weak-cta">
+          <div>
+            <b>薄弱朝代诊断：<em>${esc(weakTwo.map((w) => w.name).join(" · "))}</em></b>
+            <small>系统将优先抽取这两个朝代的未掌握与易错真题，组成 20 题专项补弱卷。</small>
+          </div>
+          <button class="btn" data-weak-go="1">一键生成补弱卷 →</button>
+        </div>
+
+        <div class="type-stats-box">
+          <h4>四类题型掌握度</h4>
+          ${typeRows.map((tr) => `
+            <div class="rl-row">
+              <span class="rl-name">${esc(tr.name)}</span>
+              <div class="rl-bar"><i style="width:${tr.pct}%"></i></div>
+              <span class="rl-val">${tr.pct}% <small>${tr.answered ? `已练 ${tr.answered} 题` : `覆盖 ${tr.done}/${tr.total}`}</small></span>
+            </div>`).join("")}
+        </div>
+
+        <div class="srs-mini-summary">
+          <span>遗忘曲线今日待复习：<b>${dueCnt}</b> 题</span>
+          <span>累计已巩固移出：<b>${store.srsMastered || 0}</b> 题</span>
+          <span>法史闪卡已熟记：<b>${store.flashMastered.length}</b> 张</span>
+        </div>
+      </section>`;
+
+    bindPrefs();
+    app.querySelector(".back").onclick = renderHome;
+    app.querySelector("[data-go-flash]").onclick = () => renderFlashcards();
+    app.querySelector("[data-weak-go]").onclick = () => {
+      const targetIds = new Set(weakTwo.map((w) => w.id));
+      const pool = [];
+      QUESTIONS.forEach((q, idx) => { if (targetIds.has(q.era)) pool.push(idx); });
+      const wrongFirst = pool.filter((i) => store.wrong[QUESTIONS[i].id]);
+      const unseen = pool.filter((i) => !store.wrong[QUESTIONS[i].id] && !learned.has(QUESTIONS[i].id));
+      const rest = pool.filter((i) => !store.wrong[QUESTIONS[i].id] && learned.has(QUESTIONS[i].id));
+      const queue = [...shuffle(wrongFirst), ...shuffle(unseen), ...shuffle(rest)].slice(0, Math.min(20, pool.length));
+      if (queue.length) startGame({ mode: "practice", practiceType: "free", queue });
+    };
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- 法史闪卡快速背诵模式 ----------
+  const fcState = { era: "all", cat: "all", onlyUnmastered: false, idx: 0, flipped: false };
+  function buildFlashcards() {
+    const out = [];
+    (typeof LORE_ERAS !== "undefined" ? LORE_ERAS : []).forEach((er) => {
+      er.legislations.forEach((l, i) => {
+        out.push({ id: `fc_${er.eraId}_leg_${i}`, era: er.eraId, eraName: er.name, cat: "法典", front: l.name, sub: `${er.name} · ${l.time}`, highlight: l.highlight, back: l.summary });
+      });
+      er.crimesAndPenalties.forEach((c, i) => {
+        out.push({ id: `fc_${er.eraId}_cp_${i}`, era: er.eraId, eraName: er.name, cat: "罪刑", front: c.term, sub: `${er.name} · ${c.type}`, highlight: `${c.type}核心考点`, back: c.detail });
+      });
+      er.allusions.forEach((a, i) => {
+        out.push({ id: `fc_${er.eraId}_all_${i}`, era: er.eraId, eraName: er.name, cat: "典故", front: a.title, sub: `${a.figure} · ${a.source}`, highlight: a.takeaway, back: a.story });
+      });
+    });
+    (typeof LORE_EVOLUTIONS !== "undefined" ? LORE_EVOLUTIONS : []).forEach((ev) => {
+      out.push({ id: `fc_${ev.id}`, era: "evo", eraName: "专题演变", cat: "演变", front: ev.title, sub: ev.subtitle, highlight: "横向演进主线", back: ev.steps.map((s) => `【${s.stage}】${s.desc}`).join("\n") });
+    });
+    return out;
+  }
+  function renderFlashcards() {
+    stopTimer();
+    game = null;
+    fb().setScene("home");
+    const allFc = buildFlashcards();
+    const masteredSet = new Set(store.flashMastered);
+    const listFc = allFc.filter((c) => {
+      if (fcState.era !== "all" && c.era !== fcState.era) return false;
+      if (fcState.cat !== "all" && c.cat !== fcState.cat) return false;
+      if (fcState.onlyUnmastered && masteredSet.has(c.id)) return false;
+      return true;
+    });
+    if (fcState.idx >= listFc.length) fcState.idx = 0;
+    const cur = listFc[fcState.idx];
+    const isMastered = cur && masteredSet.has(cur.id);
+
+    app.innerHTML = topbar("法史闪卡") + `
+      <section class="folio comm-page">
+        <div class="comm-page-head">
+          <div>
+            <h3>法史闪卡 · 碎片化快背</h3>
+            <p>已熟记 <b>${masteredSet.size} / ${allFc.length}</b> 张高频考点卡 · 点击卡片 3D 翻面核对要义。</p>
+          </div>
+          <button class="btn secondary" data-fc-lore="1">返回典览</button>
+        </div>
+
+        <div class="filter-bar">
+          <button type="button" class="chip ${fcState.era === "all" ? "on" : ""}" data-fcera="all">全朝代</button>
+          ${ERAS.map((e) => `<button type="button" class="chip ${fcState.era === e.id ? "on" : ""}" data-fcera="${e.id}">${esc(e.name)}</button>`).join("")}
+          <button type="button" class="chip ${fcState.era === "evo" ? "on" : ""}" data-fcera="evo">专题演变</button>
+        </div>
+        <div class="filter-bar">
+          ${[["all", "全部分类"], ["法典", "重要法典"], ["罪刑", "罪名与刑罚"], ["典故", "法史典故"], ["演变", "横向演变"]].map(([k, lbl]) =>
+            `<button type="button" class="chip ${fcState.cat === k ? "on" : ""}" data-fccat="${k}">${lbl}</button>`).join("")}
+          <button type="button" class="chip ${fcState.onlyUnmastered ? "on" : ""}" data-fcunm="1">${fcState.onlyUnmastered ? "✓ 仅看未熟记" : "仅看未熟记"}</button>
+        </div>
+
+        ${cur ? `
+          <div class="fc-counter">第 <b>${fcState.idx + 1}</b> / ${listFc.length} 张 ${isMastered ? '<span class="fc-done-pill">✓ 已熟记</span>' : ""}</div>
+          <div class="fc-stage">
+            <div class="fc-card ${fcState.flipped ? "flipped" : ""}" data-fc-flip="1">
+              <div class="fc-face fc-front">
+                <div class="fc-top"><span class="ann-ver">${esc(cur.cat)}</span><span>${esc(cur.eraName)}</span></div>
+                <div class="fc-title">${esc(cur.front)}</div>
+                <div class="fc-sub">${esc(cur.sub)}</div>
+                <div class="fc-hint">轻触卡片翻面查看核心考点 ↻</div>
+              </div>
+              <div class="fc-face fc-back">
+                <div class="fc-top"><span class="ann-ver">${esc(cur.cat)}</span><span>${esc(cur.eraName)}</span></div>
+                <div class="fc-hl">${esc(cur.highlight)}</div>
+                <div class="fc-body">${esc(cur.back).replace(/\n/g, "<br/>")}</div>
+              </div>
+            </div>
+          </div>
+          <div class="fc-actions">
+            <button type="button" class="btn secondary" data-fc-prev="1">← 上一张</button>
+            <button type="button" class="btn ${isMastered ? "secondary" : ""}" data-fc-master="1">${isMastered ? "取消熟记" : "记住啦 ✓"}</button>
+            <button type="button" class="btn secondary" data-fc-next="1">下一张 →</button>
+          </div>
+        ` : `<p class="notice">当前筛选下已无未熟记卡片，太强了！可关闭「仅看未熟记」或切换朝代继续复习。</p>`}
+      </section>`;
+
+    bindPrefs();
+    app.querySelector(".back").onclick = renderHome;
+    app.querySelector("[data-fc-lore]").onclick = () => renderLore();
+    app.querySelectorAll("[data-fcera]").forEach((b) => { b.onclick = () => { fcState.era = b.dataset.fcera; fcState.idx = 0; fcState.flipped = false; renderFlashcards(); }; });
+    app.querySelectorAll("[data-fccat]").forEach((b) => { b.onclick = () => { fcState.cat = b.dataset.fccat; fcState.idx = 0; fcState.flipped = false; renderFlashcards(); }; });
+    app.querySelector("[data-fcunm]").onclick = () => { fcState.onlyUnmastered = !fcState.onlyUnmastered; fcState.idx = 0; fcState.flipped = false; renderFlashcards(); };
+    const flipEl = app.querySelector("[data-fc-flip]");
+    if (flipEl) flipEl.onclick = () => { fcState.flipped = !fcState.flipped; fb().cue("card_flip"); renderFlashcards(); };
+    const prevBtn = app.querySelector("[data-fc-prev]");
+    if (prevBtn) prevBtn.onclick = () => { fcState.idx = (fcState.idx - 1 + listFc.length) % listFc.length; fcState.flipped = false; renderFlashcards(); };
+    const nextBtn = app.querySelector("[data-fc-next]");
+    if (nextBtn) nextBtn.onclick = () => { fcState.idx = (fcState.idx + 1) % listFc.length; fcState.flipped = false; renderFlashcards(); };
+    const masterBtn = app.querySelector("[data-fc-master]");
+    if (masterBtn && cur) {
+      masterBtn.onclick = () => {
+        if (masteredSet.has(cur.id)) {
+          store.flashMastered = store.flashMastered.filter((x) => x !== cur.id);
+        } else {
+          store.flashMastered.push(cur.id);
+          fb().cue("correct");
+          fcState.idx = (fcState.idx + 1) % Math.max(1, listFc.length);
+        }
+        fcState.flipped = false;
+        save();
+        renderFlashcards();
+      };
+    }
     window.scrollTo(0, 0);
   }
 
@@ -1621,6 +2007,11 @@
 
     bindPrefs();
     app.querySelector(".back").onclick = renderHome;
+    const srsBtn = app.querySelector("[data-start-srs]");
+    if (srsBtn) srsBtn.onclick = () => {
+      const qList = srsDueIds();
+      if (qList.length) startGame({ mode: "practice", practiceType: "srs", queue: qList });
+    };
     app.querySelectorAll("[data-fera]").forEach((b) => {
       b.onclick = () => {
         const id = b.dataset.fera;
@@ -1722,6 +2113,11 @@
 
     bindPrefs();
     app.querySelector(".back").onclick = renderHome;
+    const srsBtn = app.querySelector("[data-start-srs]");
+    if (srsBtn) srsBtn.onclick = () => {
+      const qList = srsDueIds();
+      if (qList.length) startGame({ mode: "practice", practiceType: "srs", queue: qList });
+    };
     const claimAllBtn = app.querySelector("[data-claim-all]");
     if (claimAllBtn) claimAllBtn.onclick = () => { if (claimAllMailRewards()) renderMailbox(); };
     app.querySelectorAll("[data-mail-toggle]").forEach((b) => {
@@ -1783,6 +2179,11 @@
 
     bindPrefs();
     app.querySelector(".back").onclick = renderHome;
+    const srsBtn = app.querySelector("[data-start-srs]");
+    if (srsBtn) srsBtn.onclick = () => {
+      const qList = srsDueIds();
+      if (qList.length) startGame({ mode: "practice", practiceType: "srs", queue: qList });
+    };
     const goMail = app.querySelector("[data-go-mail]");
     if (goMail) goMail.onclick = renderMailbox;
     window.scrollTo(0, 0);
@@ -1915,6 +2316,7 @@
           <div class="lore-mode-tabs">
             <button type="button" class="chip ${loreState.tab === "era" && !q ? "on" : ""}" data-ltab="era">按朝代精读 (7)</button>
             <button type="button" class="chip ${loreState.tab === "evo" && !q ? "on" : ""}" data-ltab="evo">五大法制演变主线</button>
+            <button type="button" class="chip female-chip" data-lore-fc="1">✦ 闪卡快背模式 →</button>
           </div>
           <div class="lore-search-wrap">
             <input type="search" id="lore-search-input" placeholder="检索法典、罪名、原则或典故（如：十恶、春秋决狱、缇萦）…" value="${esc(loreState.query)}" />
@@ -1926,6 +2328,11 @@
 
     bindPrefs();
     app.querySelector(".back").onclick = renderHome;
+    const srsBtn = app.querySelector("[data-start-srs]");
+    if (srsBtn) srsBtn.onclick = () => {
+      const qList = srsDueIds();
+      if (qList.length) startGame({ mode: "practice", practiceType: "srs", queue: qList });
+    };
     app.querySelectorAll("[data-ltab]").forEach((b) => {
       b.onclick = () => { loreState.tab = b.dataset.ltab; loreState.query = ""; renderLore(); };
     });
@@ -1945,6 +2352,8 @@
     if (clr) clr.onclick = () => { loreState.query = ""; renderLore(); };
     const prac = app.querySelector("[data-lore-practice]");
     if (prac) prac.onclick = () => startFreeQuizForEra(prac.dataset.lorePractice);
+    const lfc = app.querySelector("[data-lore-fc]");
+    if (lfc) lfc.onclick = () => renderFlashcards();
     if (!q) window.scrollTo(0, 0);
   }
 
@@ -1969,6 +2378,11 @@
       </section>`;
     bindPrefs();
     app.querySelector(".back").onclick = renderHome;
+    const srsBtn = app.querySelector("[data-start-srs]");
+    if (srsBtn) srsBtn.onclick = () => {
+      const qList = srsDueIds();
+      if (qList.length) startGame({ mode: "practice", practiceType: "srs", queue: qList });
+    };
     window.scrollTo(0, 0);
   }
 
@@ -1997,6 +2411,11 @@
       ${store.legacy && store.legacy.unlocked > 1 ? `<p class="legacy">旧版十题挑战 · 曾解锁至第 ${valid(store.legacy.unlocked, 7)} 关 · 共 ${ERAS.reduce((n, e) => n + valid((store.legacy.stars || {})[e.id], 3), 0)} 星。全卷进度独立计算。</p>` : ""}`;
     bindPrefs();
     app.querySelector(".back").onclick = renderHome;
+    const srsBtn = app.querySelector("[data-start-srs]");
+    if (srsBtn) srsBtn.onclick = () => {
+      const qList = srsDueIds();
+      if (qList.length) startGame({ mode: "practice", practiceType: "srs", queue: qList });
+    };
     app.querySelectorAll(".level:not(.locked)").forEach((btn) => {
       btn.onclick = () => startLevel(btn.dataset.era);
     });
@@ -2133,6 +2552,11 @@
       </div>`;
     bindPrefs();
     app.querySelector(".back").onclick = renderHome;
+    const srsBtn = app.querySelector("[data-start-srs]");
+    if (srsBtn) srsBtn.onclick = () => {
+      const qList = srsDueIds();
+      if (qList.length) startGame({ mode: "practice", practiceType: "srs", queue: qList });
+    };
     const resBtn = app.querySelector("[data-resume-exam]");
     if (resBtn) {
       resBtn.onclick = () => {
@@ -2270,6 +2694,11 @@
       </div>`;
     bindPrefs();
     app.querySelector(".back").onclick = renderHome;
+    const srsBtn = app.querySelector("[data-start-srs]");
+    if (srsBtn) srsBtn.onclick = () => {
+      const qList = srsDueIds();
+      if (qList.length) startGame({ mode: "practice", practiceType: "srs", queue: qList });
+    };
     app.querySelectorAll("[data-type]").forEach((b) => {
       b.onclick = () => {
         const ids = idsWhere((q) => q.type === b.dataset.type);
@@ -3073,8 +3502,20 @@
       }).join("") +
       `<button class="chip ${wrongFilter.hideAns ? "on" : ""}" data-toggle-mask="1">${wrongFilter.hideAns ? "✓ 自测遮答案" : "自测遮答案"}</button>`;
 
+    const dueIds = srsDueIds();
+    const upcomingCnt = srsUpcomingCount();
+    const srsBanner = !isFavTab ? `
+      <section class="srs-card">
+        <div class="srs-info">
+          <strong>艾宾浩斯遗忘曲线 · 智能复习</strong>
+          <small>按 +1天 / +3天 / +7天 自动排期 · 今日到期 <b>${dueIds.length}</b> 题 · 后续排期 ${upcomingCnt} 题 · 已巩固 ${store.srsMastered || 0} 题</small>
+        </div>
+        <button type="button" class="btn" data-start-srs="1" ${dueIds.length === 0 ? "disabled" : ""}>${dueIds.length ? `立即复习 (${dueIds.length}) →` : "今日已清零 ✓"}</button>
+      </section>` : "";
+
     app.innerHTML = `
       ${topbar("错题与收藏")}
+      ${srsBanner}
       <div class="tab-bar">
         <button class="tab-btn ${!isFavTab ? "on" : ""}" data-wtab="wrong">错题本 (${wrongIds.length})</button>
         <button class="tab-btn ${isFavTab ? "on" : ""}" data-wtab="fav">重点收藏 (${favIds.length})</button>
@@ -3107,6 +3548,11 @@
 
     bindPrefs();
     app.querySelector(".back").onclick = renderHome;
+    const srsBtn = app.querySelector("[data-start-srs]");
+    if (srsBtn) srsBtn.onclick = () => {
+      const qList = srsDueIds();
+      if (qList.length) startGame({ mode: "practice", practiceType: "srs", queue: qList });
+    };
     app.querySelectorAll("[data-wtab]").forEach((b) => {
       b.onclick = () => { wrongFilter.tab = b.dataset.wtab; wrongFilter.era = "all"; wrongFilter.type = "all"; renderWrongBook(false); };
     });

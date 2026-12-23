@@ -550,3 +550,19 @@ const CARD_EMBLEMS = {
   fan:    '<path d="M0 18L-24-6a34 34 0 0 1 48 0Z" fill="none" stroke="currentColor" stroke-width="3"/><path fill="none" stroke="currentColor" stroke-width="2" d="M0 18V-14M0 18L-12-12M0 18L12-12"/>',
   lute:   '<ellipse cx="0" cy="7" rx="14" ry="17" fill="none" stroke="currentColor" stroke-width="3"/><path fill="none" stroke="currentColor" stroke-width="3" d="M0-24v14M-5-24h10"/><path fill="none" stroke="currentColor" stroke-width="1.6" d="M-3-10v32M3-10v32"/>',
 };
+
+// 法史群英谱 · 12 组历史卡牌羁绊（集齐解锁称号、历史点评与丰厚卡包/星尘奖励）
+const CARD_BONDS = [
+  { id: "bond_legalist", name: "法家三杰", title: "变法柱石", members: ["C01", "C02", "C09"], desc: "商鞅立法、韩非集论、李斯行制，共同铸就战国至秦大一统成文法帝国。", rewards: { packs: 2, dust: 60 } },
+  { id: "bond_han_mercy", name: "仁刑千古", title: "废肉刑碑", members: ["C39", "C59", "C10"], desc: "缇萦冒死上书、汉文帝慨然废肉刑、张释之守正持平，共谱西汉慎刑仁政丰碑。", rewards: { packs: 2, dust: 60 } },
+  { id: "bond_weijin_law", name: "魏晋律魂", title: "名例宗匠", members: ["C13", "C11", "C14", "C15"], desc: "陈群改刑名居首，张斐杜预作注立言，刘颂疾呼罪刑法定，将古代律学推向理论巅峰。", rewards: { packs: 2, dust: 50 } },
+  { id: "bond_zhenguan", name: "贞观法治", title: "五复奏明君", members: ["C17", "C16", "C18", "C45"], desc: "唐太宗纳魏徵直谏、命房玄龄长孙无忌修《贞观律》《唐律疏议》，成就中华法系黄金巅峰。", rewards: { packs: 3, dust: 80 } },
+  { id: "bond_empress_tang", name: "盛唐女衡", title: "垂拱文华", members: ["C46", "C63", "C19"], desc: "武则天设铜匦直诉、上官婉儿掌诏评诗、狄仁杰明断万狱，共绘盛唐开放法治画卷。", rewards: { packs: 2, dust: 60 } },
+  { id: "bond_song_justice", name: "大宋明镜", title: "铁面洗冤", members: ["C21", "C22", "C23", "C65"], desc: "包拯大开正门、宋慈洗冤重证、苏轼慎刑恤囚、李清照勇讼维权，照见两宋法治与人文之光。", rewards: { packs: 3, dust: 80 } },
+  { id: "bond_song_reform", name: "庆历熙宁", title: "变法双星", members: ["C48", "C49", "C50"], desc: "范仲淹启庆历新政，王安石与司马光展开新旧法理巅峰对话，激荡北宋百年变法风云。", rewards: { packs: 2, dust: 50 } },
+  { id: "bond_mingqing_code", name: "明清律巅", title: "律例集大成", members: ["C26", "C29", "C52", "C27"], desc: "朱元璋创六部分篇，张居正行考成法，雍正铁腕肃贪，薛允升著《读例存疑》承前启后。", rewards: { packs: 3, dust: 80 } },
+  { id: "bond_modern_law", name: "近代法治先驱", title: "会通中西", members: ["C31", "C33", "C32", "C54", "C56"], desc: "沈家本伍廷芳修律废酷刑，孙中山梁启超播宪政火种，王宠惠跻身海牙，开启中国现代法治大门。", rewards: { packs: 3, dust: 100 } },
+  { id: "bond_women_5", name: "巾帼初绽", title: "芳华五秀", femaleNeed: 5, desc: "收录任意 5 位历代杰出女性文化与法制人物，初览中华三千年巾帼气象。", rewards: { packs: 2, dust: 40 } },
+  { id: "bond_women_10", name: "巾帼芳华", title: "十姝映史", femaleNeed: 10, desc: "收录任意 10 位历代女性名家，见证从殷商祭礼到近代平权的璀璨女史长卷。", rewards: { packs: 2, dust: 70 } },
+  { id: "bond_women_15", name: "绝代群芳", title: "巾帼满谱", femaleNeed: 15, desc: "集齐全部 15 位历代巾帼名家（含武则天与十四位文化法制女杰），达成至臻典藏！", rewards: { packs: 3, dust: 120 } },
+];
