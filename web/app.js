@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v3.2.0";
-  const APP_BUILD = 25;
+  const APP_VERSION = "v4.0.0 正式版";
+  const APP_BUILD = 26;
   const IS_WEB = typeof location !== "undefined" && location.protocol !== "file:";
   let webReleaseInfo = { versionCode: APP_BUILD, versionName: APP_VERSION.replace(/^v/, ""), sha256: "" };
   if (IS_WEB && typeof fetch === "function") {
@@ -171,6 +171,12 @@
     welcomed: !!rawGacha.welcomed,
     claimedBonds: [...new Set(list(rawGacha.claimedBonds))],
   };
+
+  // 主观题掌握、收藏与草稿状态
+  const allSubjective = typeof SUBJECTIVE_QUESTIONS !== "undefined" ? SUBJECTIVE_QUESTIONS : [];
+  store.subMastered = [...new Set(list(store.subMastered))];
+  store.subFav = [...new Set(list(store.subFav))];
+  store.subDrafts = store.subDrafts && typeof store.subDrafts === "object" ? store.subDrafts : {};
 
   // 艾宾浩斯遗忘曲线（+1/+3/+7 天）与分朝代/分题型学情统计
   const SRS_INTERVALS = [1, 3, 7];
@@ -1666,7 +1672,7 @@
     const freshDone = freshAll.filter((i) => learned.has(QUESTIONS[i].id)).length;
     const examDesc = store.examDraft
       ? `有未交卷草稿 · 已答 ${Object.keys(store.examDraft.answers).length}/${store.examDraft.queue.length}`
-      : "法考 / 法硕 · 30 题 · 支持回看";
+      : "客观卷 + 126 道法硕法考主观题";
     const dueSrs = srsDueIds().length;
     const modes = [
       ["free", "自由模式", "任选朝代题库 · 题型题量自定"],
@@ -1735,6 +1741,7 @@
         </div>
         <nav class="menu" aria-label="选择玩法">
           <button class="campaign" data-act="levels">${icon("levels")}<span><strong>朝代闯关</strong><small>第 ${String(store.unlocked).padStart(2, "0")} 关 · ${ERAS[store.unlocked - 1].name} · ${runStatus(ERAS[store.unlocked - 1].id)}</small></span>${icon("arrow")}</button>
+          <button class="campaign sub-hero-btn" data-act="subjective">${icon("exam")}<span><strong>法硕·法考主观题</strong><small>简答 / 论述 / 材料分析 · ${allSubjective.length} 题（官方规范 + 前沿学说）· 已掌 ${store.subMastered.length}/${allSubjective.length}</small></span>${icon("arrow")}</button>
           ${modes.map(([key, name, desc], i) =>
             `<button class="tile" data-act="${key}" style="--i:${i}">${icon(key)}<strong>${name}</strong><small>${desc}</small></button>`).join("")}
         </nav>
@@ -1761,6 +1768,7 @@
     on("mailbox", () => renderMailbox());
     on("notices", () => renderAnnouncements());
     on("analytics", () => renderAnalytics());
+    on("subjective", () => renderSubjectiveHub());
     if (IS_WEB) {
       const wdlBtn = app.querySelector('[data-act="webdl"]');
       if (wdlBtn) wdlBtn.onclick = openWebDownloadModal;
@@ -2456,6 +2464,263 @@
     if (!q) window.scrollTo(0, 0);
   }
 
+  // ---------- 法硕·法考主观题专题系统（126 题 · 简答 / 论述 / 材料分析） ----------
+  const SUB_TYPE_LABEL = { short: "简答题", essay: "论述题", case: "材料分析题" };
+  const SUB_ERA_LABEL = {
+    xianqin: "先秦", qinhan: "秦汉", weijin: "魏晋南北朝", suitang: "隋唐",
+    songyuan: "宋元", mingqing: "明清", jindai: "近代", cross: "跨朝代专题"
+  };
+  const subFilter = { exam: "all", type: "all", era: "all", status: "all", query: "" };
+  let subActiveId = null;
+  let subShowAnswer = false;
+  let subMockQueue = null;
+  let subMockIdx = 0;
+
+  function filteredSubjective() {
+    const kw = (subFilter.query || "").trim().toLowerCase();
+    return allSubjective.filter((q) => {
+      if (subFilter.exam === "fashuo" && !String(q.exam || "").includes("法硕")) return false;
+      if (subFilter.exam === "fakao" && !String(q.exam || "").includes("法考")) return false;
+      if (subFilter.type !== "all" && q.type !== subFilter.type) return false;
+      if (subFilter.era !== "all" && q.era !== subFilter.era) return false;
+      const isM = store.subMastered.includes(q.id);
+      const isF = store.subFav.includes(q.id);
+      if (subFilter.status === "mastered" && !isM) return false;
+      if (subFilter.status === "todo" && isM) return false;
+      if (subFilter.status === "fav" && !isF) return false;
+      if (kw) {
+        const hay = `${q.id} ${q.title} ${q.material || ""} ${q.officialAnswer || ""} ${q.academicView || ""} ${q.source || ""}`.toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+  }
+
+  function startSubjectiveMock(mode) {
+    const shorts = shuffle(allSubjective.filter((q) => q.type === "short"));
+    const essays = shuffle(allSubjective.filter((q) => q.type === "essay"));
+    const cases = shuffle(allSubjective.filter((q) => q.type === "case"));
+    const picked = mode === "fakao"
+      ? [...cases.slice(0, 2), ...essays.slice(0, 2)]
+      : [...shorts.slice(0, 2), ...cases.slice(0, 1), ...essays.slice(0, 1)];
+    if (!picked.length) return;
+    subMockQueue = picked.map((x) => x.id);
+    subMockIdx = 0;
+    subActiveId = subMockQueue[0];
+    subShowAnswer = false;
+    renderSubjectiveDetail();
+  }
+
+  function renderSubjectiveHub(preserveScroll = false) {
+    const keepY = preserveScroll ? window.scrollY : 0;
+    stopTimer();
+    game = null;
+    subMockQueue = null;
+    fb().setScene("home");
+
+    const listQ = filteredSubjective();
+    const shortCnt = allSubjective.filter((x) => x.type === "short").length;
+    const essayCnt = allSubjective.filter((x) => x.type === "essay").length;
+    const caseCnt = allSubjective.filter((x) => x.type === "case").length;
+
+    app.innerHTML = topbar("法硕·法考主观题") + `
+      <section class="folio sub-hub">
+        <div class="sub-hero-card">
+          <div>
+            <h3>法硕 · 法考主观题权威宝典</h3>
+            <p>共收录 <b>${allSubjective.length}</b> 道高频必考主观题（简答 ${shortCnt} · 论述 ${essayCnt} · 材料分析 ${caseCnt}），每题均配备官方采分要点、背景剖析、逻辑串联与海内外前沿学说。</p>
+          </div>
+          <div class="sub-hero-stats">
+            <span>已掌握 <b>${store.subMastered.length}/${allSubjective.length}</b></span>
+            <span>重点收藏 <b>${store.subFav.length}</b></span>
+          </div>
+        </div>
+
+        <div class="sub-mock-row">
+          <button type="button" class="btn" data-sub-mock="fashuo">抽取法硕主观模拟卷（2简答+1材料+1论述）</button>
+          <button type="button" class="btn secondary" data-sub-mock="fakao">抽取法考主观模拟卷（2材料+2论述）</button>
+        </div>
+
+        <div class="lore-search-wrap">
+          <input type="search" id="sub-search-input" placeholder="检索考点、法典、人物或学者（如：儒家化、滋贺秀三、十恶、礼法之争）…" value="${esc(subFilter.query)}" />
+          ${subFilter.query ? `<button type="button" class="lore-clear" data-sub-clear="1">清空</button>` : ""}
+        </div>
+
+        <div class="filter-bar">
+          ${[["all", "全部方向"], ["fashuo", "法硕必考"], ["fakao", "法考主观"]].map(([k, lbl]) =>
+            `<button type="button" class="chip ${subFilter.exam === k ? "on" : ""}" data-sexam="${k}">${lbl}</button>`).join("")}
+          ${[["all", `全部题型 (${allSubjective.length})`], ["short", `简答题 (${shortCnt})`], ["essay", `论述题 (${essayCnt})`], ["case", `材料分析 (${caseCnt})`]].map(([k, lbl]) =>
+            `<button type="button" class="chip ${subFilter.type === k ? "on" : ""}" data-stype="${k}">${lbl}</button>`).join("")}
+        </div>
+        <div class="filter-bar">
+          <button type="button" class="chip ${subFilter.era === "all" ? "on" : ""}" data-sera="all">全朝代</button>
+          ${Object.entries(SUB_ERA_LABEL).map(([k, lbl]) =>
+            `<button type="button" class="chip ${subFilter.era === k ? "on" : ""}" data-sera="${k}">${lbl}</button>`).join("")}
+        </div>
+        <div class="filter-bar">
+          ${[["all", "全部状态"], ["todo", "未掌握"], ["mastered", "已掌握"], ["fav", "重点收藏"]].map(([k, lbl]) =>
+            `<button type="button" class="chip ${subFilter.status === k ? "on" : ""}" data-sstat="${k}">${lbl}</button>`).join("")}
+        </div>
+
+        <div class="sub-count-line">当前筛选共 <b>${listQ.length}</b> 道主观题（点击进入考场自测与五维权威解析）</div>
+
+        <div class="sub-list">
+          ${listQ.length ? listQ.map((q) => {
+            const isM = store.subMastered.includes(q.id);
+            const isF = store.subFav.includes(q.id);
+            return `
+              <button type="button" class="sub-item ${isM ? "mastered" : ""}" data-sub-open="${q.id}">
+                <div class="sub-item-top">
+                  <span class="sub-type-tag t-${q.type}">${SUB_TYPE_LABEL[q.type] || q.type}</span>
+                  <span class="lore-era-pill">${SUB_ERA_LABEL[q.era] || q.era}</span>
+                  <span class="lore-era-pill">${esc(q.exam || "法硕 / 法考")}</span>
+                  <span class="sub-stars">${"★".repeat(q.importance || 5)}</span>
+                  ${isM ? '<span class="fc-done-pill">✓ 已掌握</span>' : ""}
+                  ${isF ? '<span class="sub-fav-mark">★ 收藏</span>' : ""}
+                </div>
+                <div class="sub-item-title">${esc(q.id)} · ${esc(q.title)}</div>
+                ${q.source ? `<div class="sub-item-src">出处/依据：${esc(q.source)}</div>` : ""}
+              </button>`;
+          }).join("") : `<p class="notice">当前筛选条件下暂无主观题，请尝试放宽筛选或清空关键词。</p>`}
+        </div>
+      </section>`;
+
+    bindPrefs();
+    app.querySelector(".back").onclick = renderHome;
+    app.querySelectorAll("[data-sub-mock]").forEach((b) => { b.onclick = () => startSubjectiveMock(b.dataset.subMock); });
+    app.querySelectorAll("[data-sexam]").forEach((b) => { b.onclick = () => { subFilter.exam = b.dataset.sexam; renderSubjectiveHub(false); }; });
+    app.querySelectorAll("[data-stype]").forEach((b) => { b.onclick = () => { subFilter.type = b.dataset.stype; renderSubjectiveHub(false); }; });
+    app.querySelectorAll("[data-sera]").forEach((b) => { b.onclick = () => { subFilter.era = b.dataset.sera; renderSubjectiveHub(false); }; });
+    app.querySelectorAll("[data-sstat]").forEach((b) => { b.onclick = () => { subFilter.status = b.dataset.sstat; renderSubjectiveHub(false); }; });
+    const inp = app.querySelector("#sub-search-input");
+    if (inp) {
+      inp.oninput = () => {
+        subFilter.query = inp.value;
+        renderSubjectiveHub(false);
+        const ni = app.querySelector("#sub-search-input");
+        if (ni) { ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); }
+      };
+    }
+    const clr = app.querySelector("[data-sub-clear]");
+    if (clr) clr.onclick = () => { subFilter.query = ""; renderSubjectiveHub(false); };
+    app.querySelectorAll("[data-sub-open]").forEach((b) => {
+      b.onclick = () => {
+        subActiveId = b.dataset.subOpen;
+        subShowAnswer = false;
+        renderSubjectiveDetail();
+      };
+    });
+    window.scrollTo(0, keepY);
+  }
+
+  function renderSubjectiveDetail() {
+    stopTimer();
+    game = null;
+    const pool = subMockQueue ? subMockQueue.map((id) => allSubjective.find((x) => x.id === id)).filter(Boolean) : filteredSubjective();
+    const q = allSubjective.find((x) => x.id === subActiveId) || pool[0];
+    if (!q) { renderSubjectiveHub(false); return; }
+    const curIdx = pool.findIndex((x) => x.id === q.id);
+    const isM = store.subMastered.includes(q.id);
+    const isF = store.subFav.includes(q.id);
+    const draftVal = store.subDrafts[q.id] || "";
+
+    app.innerHTML = topbar(subMockQueue ? `主观模拟卷 (${curIdx + 1}/${pool.length})` : `${SUB_TYPE_LABEL[q.type]} · ${q.id}`, "← 返回题单") + `
+      <section class="folio sub-detail">
+        <div class="sub-item-top" style="margin-bottom:8px">
+          <span class="sub-type-tag t-${q.type}">${SUB_TYPE_LABEL[q.type]}</span>
+          <span class="lore-era-pill">${SUB_ERA_LABEL[q.era] || q.era}</span>
+          <span class="lore-era-pill">${esc(q.exam || "法硕 / 法考")}</span>
+          <span class="sub-stars">重要度 ${"★".repeat(q.importance || 5)}</span>
+          <button type="button" class="qtool ${isF ? "on" : ""}" data-sub-fav="1" style="margin-left:auto">${isF ? "★ 已收藏" : "☆ 收藏"}</button>
+        </div>
+
+        ${q.material ? `<blockquote class="material sub-material"><strong>【案情 / 史料】</strong><br/>${esc(q.material).replace(/\n/g, "<br/>")}${q.source ? `<div class="sub-src-foot">—— ${esc(q.source)}</div>` : ""}</blockquote>` : ""}
+
+        <h3 class="sub-q-title">${esc(q.title)}</h3>
+        ${!q.material && q.source ? `<div class="sub-item-src" style="margin-bottom:10px">典籍依据：${esc(q.source)}</div>` : ""}
+
+        <div class="sub-draft-box">
+          <label for="sub-draft-input"><b>考场自测草稿箱</b><small>（可先列提纲与采分关键词，自动本地保存）</small></label>
+          <textarea id="sub-draft-input" rows="4" placeholder="在此写下你的答题框架、分点要点或法理关键词，再展开官方答案核对…">${esc(draftVal)}</textarea>
+        </div>
+
+        <div class="sub-act-row">
+          <button type="button" class="btn" data-toggle-sub-ans="1">${subShowAnswer ? "收起标准答案与解析 ▲" : "展开官方标准答案与前沿解析 ▼"}</button>
+          <button type="button" class="btn ${isM ? "secondary" : ""}" data-sub-master="1">${isM ? "✓ 已掌握（点此取消）" : "标记为已掌握 ✓"}</button>
+        </div>
+
+        ${subShowAnswer ? `
+          <div class="sub-answer-sheet">
+            <section class="sub-ans-block official">
+              <h4>一、官方规范标准答案（考场采分要点）</h4>
+              <div class="sub-ans-text">${esc(q.officialAnswer).replace(/\n/g, "<br/>")}</div>
+            </section>
+            <section class="sub-ans-block bg">
+              <h4>二、历史与制度背景</h4>
+              <div class="sub-ans-text">${esc(q.background).replace(/\n/g, "<br/>")}</div>
+            </section>
+            <section class="sub-ans-block logic">
+              <h4>三、前后朝代逻辑串联与考点迁移</h4>
+              <div class="sub-ans-text">${esc(q.logicChain).replace(/\n/g, "<br/>")}</div>
+            </section>
+            <section class="sub-ans-block academic">
+              <h4>四、海内外前沿学术见解与学说</h4>
+              <div class="sub-ans-text">${esc(q.academicView).replace(/\n/g, "<br/>")}</div>
+            </section>
+            <section class="sub-ans-block tips">
+              <h4>五、考场答题规范与避坑提示</h4>
+              <div class="sub-ans-text">${esc(q.examTips).replace(/\n/g, "<br/>")}</div>
+            </section>
+          </div>` : ""}
+
+        <div class="fc-actions" style="margin-top:16px">
+          <button type="button" class="btn secondary" data-sub-prev="1" ${curIdx <= 0 ? "disabled" : ""}>← 上一题</button>
+          <button type="button" class="btn secondary" data-sub-list="1">题单目录</button>
+          <button type="button" class="btn secondary" data-sub-next="1" ${curIdx < 0 || curIdx >= pool.length - 1 ? "disabled" : ""}>下一题 →</button>
+        </div>
+      </section>`;
+
+    bindPrefs();
+    app.querySelector(".back").onclick = () => renderSubjectiveHub(false);
+    app.querySelector("[data-sub-list]").onclick = () => renderSubjectiveHub(false);
+    const ta = app.querySelector("#sub-draft-input");
+    if (ta) {
+      ta.oninput = () => { store.subDrafts[q.id] = ta.value; save(); };
+    }
+    app.querySelector("[data-toggle-sub-ans]").onclick = () => {
+      subShowAnswer = !subShowAnswer;
+      fb().cue("page");
+      renderSubjectiveDetail();
+    };
+    app.querySelector("[data-sub-fav]").onclick = () => {
+      if (store.subFav.includes(q.id)) store.subFav = store.subFav.filter((x) => x !== q.id);
+      else store.subFav.push(q.id);
+      save();
+      fb().cue("bookmark");
+      renderSubjectiveDetail();
+    };
+    app.querySelector("[data-sub-master]").onclick = () => {
+      if (store.subMastered.includes(q.id)) {
+        store.subMastered = store.subMastered.filter((x) => x !== q.id);
+      } else {
+        store.subMastered.push(q.id);
+        store.gacha.progress++;
+        if (store.gacha.progress >= PACK_EVERY) {
+          store.gacha.progress -= PACK_EVERY;
+          grantPacks("all", 1, null, "攻克主观题奖励");
+        }
+        fb().cue("correct");
+      }
+      save();
+      renderSubjectiveDetail();
+    };
+    const prevB = app.querySelector("[data-sub-prev]");
+    if (prevB && curIdx > 0) prevB.onclick = () => { subActiveId = pool[curIdx - 1].id; subShowAnswer = false; renderSubjectiveDetail(); };
+    const nextB = app.querySelector("[data-sub-next]");
+    if (nextB && curIdx >= 0 && curIdx < pool.length - 1) nextB.onclick = () => { subActiveId = pool[curIdx + 1].id; subShowAnswer = false; renderSubjectiveDetail(); };
+    window.scrollTo(0, 0);
+  }
+
   // ---------- 印鉴录 ----------
   function renderHonors() {
     stopTimer();
@@ -2644,6 +2909,11 @@
       ${draftHtml}
       <div class="notice">模拟卷由题库按考试风格组卷，<b>不是历年真题</b>。答题中支持随时通过<b>答题卡</b>回看改答、标记存疑，离开时自动暂存进度；交卷后每答对 5 题同样获赠群英卡包。</div>
       <div class="modes">
+        <button class="mode-card green" data-open-sub="1">
+          <h3>法硕 · 法考主观题专题（${allSubjective.length} 题）</h3>
+          <p>专为法律硕士联考与法考主观题打造：含 <strong>简答题、论述题、材料分析题</strong>，每题均配备「官方规范踩分答案 + 历史背景 + 逻辑串联 + 海内外前沿学术学说 + 考场避坑指南」，支持隐藏答案草稿自测与模拟主观抽卷。</p>
+          <p>已掌握：${store.subMastered.length} / ${allSubjective.length} 题 · 重点收藏：${store.subFav.length} 题 →</p>
+        </button>
         ${Object.entries(EXAMS).map(([k, c]) => `
           <button class="mode-card ${k === "fakao" ? "" : "gold"}" data-exam="${k}">
             <h3>${c.name}</h3><p>${c.desc}</p><p>最高分：${store.best[k]} / ${c.single + c.multi * 2}</p>
@@ -2657,6 +2927,8 @@
       if (qList.length) startGame({ mode: "practice", practiceType: "srs", queue: qList });
     };
     const resBtn = app.querySelector("[data-resume-exam]");
+    const openSubBtn = app.querySelector("[data-open-sub]");
+    if (openSubBtn) openSubBtn.onclick = () => renderSubjectiveHub();
     if (resBtn) {
       resBtn.onclick = () => {
         const d = store.examDraft;
