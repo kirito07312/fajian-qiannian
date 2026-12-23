@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v2.0.0";
+  const APP_VERSION = "v2.1.0";
   const STORE_KEY = "fazhi-quiz-v1";
   const THEME_KEY = "fazhi-theme-v1";
   const FONT_KEY = "fazhi-font-v1";
@@ -518,7 +518,7 @@
         </div>
         <div class="set-group">
           <h4>本机存档迁移 <small>网页与 APK 互通</small></h4>
-          <p>含 420 题掌握记录、16 枚印鉴、35 张群英卡牌星级、错题与收藏。</p>
+          <p>含 420 题掌握记录、16 枚印鉴、${CARDS.length} 张群英卡牌星级、错题与收藏。</p>
           <textarea class="code-box" id="backup-code" placeholder="点击下方“导出并复制”生成，或粘贴 FZQN1:... 存档码后点击“导入覆盖”"></textarea>
           <div class="status-msg" id="backup-msg"></div>
           <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">

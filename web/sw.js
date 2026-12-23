@@ -1,4 +1,4 @@
-const CACHE = "fazhi-quiz-v14";
+const CACHE = "fazhi-quiz-v15";
 const MUSIC_CACHE = "fazhi-music-v1";
 const ASSETS = [
   "./",
@@ -25,6 +25,11 @@ const ASSETS = [
   "./portraits/C21.jpg", "./portraits/C22.jpg", "./portraits/C23.jpg", "./portraits/C24.jpg", "./portraits/C25.jpg",
   "./portraits/C26.jpg", "./portraits/C27.jpg", "./portraits/C28.jpg", "./portraits/C29.jpg", "./portraits/C30.jpg",
   "./portraits/C31.jpg", "./portraits/C32.jpg", "./portraits/C33.jpg", "./portraits/C34.jpg", "./portraits/C35.jpg",
+  "./portraits/C36.jpg", "./portraits/C37.jpg", "./portraits/C38.jpg", "./portraits/C39.jpg", "./portraits/C40.jpg",
+  "./portraits/C41.jpg", "./portraits/C42.jpg", "./portraits/C43.jpg", "./portraits/C44.jpg", "./portraits/C45.jpg",
+  "./portraits/C46.jpg", "./portraits/C47.jpg", "./portraits/C48.jpg", "./portraits/C49.jpg", "./portraits/C50.jpg",
+  "./portraits/C51.jpg", "./portraits/C52.jpg", "./portraits/C53.jpg", "./portraits/C54.jpg", "./portraits/C55.jpg",
+  "./portraits/C56.jpg",
 ];
 
 self.addEventListener("install", (e) => {
