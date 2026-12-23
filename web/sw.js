@@ -1,4 +1,4 @@
-const CACHE = "fazhi-quiz-v13";
+const CACHE = "fazhi-quiz-v14";
 const MUSIC_CACHE = "fazhi-music-v1";
 const ASSETS = [
   "./",
@@ -18,13 +18,13 @@ const ASSETS = [
   "./icon.svg",
   "./icon-192.png",
   "./icon-512.png",
-  "./portraits/C01.jpg", "./portraits/C02.jpg", "./portraits/C03.jpg", "./portraits/C04.jpg",
-  "./portraits/C05.jpg", "./portraits/C06.jpg", "./portraits/C07.jpg", "./portraits/C08.jpg",
-  "./portraits/C09.jpg", "./portraits/C11.jpg", "./portraits/C12.jpg", "./portraits/C15.jpg",
-  "./portraits/C16.jpg", "./portraits/C17.jpg", "./portraits/C18.jpg", "./portraits/C19.jpg",
-  "./portraits/C21.jpg", "./portraits/C22.jpg", "./portraits/C23.jpg", "./portraits/C26.jpg",
-  "./portraits/C27.jpg", "./portraits/C29.jpg", "./portraits/C30.jpg", "./portraits/C31.jpg",
-  "./portraits/C32.jpg", "./portraits/C33.jpg", "./portraits/C34.jpg", "./portraits/C35.jpg",
+  "./portraits/C01.jpg", "./portraits/C02.jpg", "./portraits/C03.jpg", "./portraits/C04.jpg", "./portraits/C05.jpg",
+  "./portraits/C06.jpg", "./portraits/C07.jpg", "./portraits/C08.jpg", "./portraits/C09.jpg", "./portraits/C10.jpg",
+  "./portraits/C11.jpg", "./portraits/C12.jpg", "./portraits/C13.jpg", "./portraits/C14.jpg", "./portraits/C15.jpg",
+  "./portraits/C16.jpg", "./portraits/C17.jpg", "./portraits/C18.jpg", "./portraits/C19.jpg", "./portraits/C20.jpg",
+  "./portraits/C21.jpg", "./portraits/C22.jpg", "./portraits/C23.jpg", "./portraits/C24.jpg", "./portraits/C25.jpg",
+  "./portraits/C26.jpg", "./portraits/C27.jpg", "./portraits/C28.jpg", "./portraits/C29.jpg", "./portraits/C30.jpg",
+  "./portraits/C31.jpg", "./portraits/C32.jpg", "./portraits/C33.jpg", "./portraits/C34.jpg", "./portraits/C35.jpg",
 ];
 
 self.addEventListener("install", (e) => {
