@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v3.0.0";
+  const APP_VERSION = "v3.1.0";
   const STORE_KEY = "fazhi-quiz-v1";
   const THEME_KEY = "fazhi-theme-v1";
   const FONT_KEY = "fazhi-font-v1";
@@ -1589,6 +1589,23 @@
     window.scrollTo(0, 0);
   }
 
+  // 首页「每日法语签」传世法理箴言库
+  const DAILY_MAXIMS = [
+    { text: "法者，天下之程式也，万事之仪表也。", from: "《管子·明法解》" },
+    { text: "法不阿贵，绳不挠曲。", from: "《韩非子·有度》" },
+    { text: "法者，天子所与天下公共也。", from: "张释之 · 《史记》" },
+    { text: "德礼为政教之本，刑罚为政教之用。", from: "《唐律疏议·名例》" },
+    { text: "死者不可再生，用法务在宽简。", from: "唐太宗 · 《贞观政要》" },
+    { text: "狱事莫重于大辟，大辟莫重于初情，初情莫重于检验。", from: "宋慈 · 《洗冤集录》" },
+    { text: "天下之事，不难于立法，而难于法之必行。", from: "张居正 · 明万历朝" },
+    { text: "有治法而后有治人。", from: "黄宗羲 · 《明夷待访录》" },
+    { text: "参考古今，博稽中外，折衷至当。", from: "沈家本 · 清末修律" },
+    { text: "生当作人杰，死亦为鬼雄。", from: "李清照 · 宋代词宗" },
+    { text: "拼将十万头颅血，须把乾坤力挽回。", from: "秋瑾 · 鉴湖女侠" },
+    { text: "宪法者，国民自由之保障书也。", from: "宋教仁 · 近代宪政" },
+  ];
+  let maximIdx = (new Date().getDate() + new Date().getMonth()) % DAILY_MAXIMS.length;
+
   // ---------- 首页 ----------
   function renderHome() {
     stopTimer();
@@ -1661,6 +1678,11 @@
           ${modes.map(([key, name, desc], i) =>
             `<button class="tile" data-act="${key}" style="--i:${i}">${icon(key)}<strong>${name}</strong><small>${desc}</small></button>`).join("")}
         </nav>
+        <button type="button" class="maxim-strip" data-next-maxim="1" title="点击换一句传世法理箴言">
+          <span class="maxim-seal">日签</span>
+          <span class="maxim-body">“${esc(DAILY_MAXIMS[maximIdx].text)}”<small>—— ${esc(DAILY_MAXIMS[maximIdx].from)}</small></span>
+          <span class="maxim-flip">换签 ↻</span>
+        </button>
         <div class="records"><button class="album" data-act="honors">成就 <b>${known.size}/${honors().length}</b> ›</button><span>群英 <b>${ownedCardCount()}/${CARDS.length}</b></span><span>限时 <b>${store.best.timed}</b></span></div>
       </div>`;
     bindPrefs();
@@ -1679,6 +1701,19 @@
     on("mailbox", () => renderMailbox());
     on("notices", () => renderAnnouncements());
     on("analytics", () => renderAnalytics());
+    const maxBtn = app.querySelector("[data-next-maxim]");
+    if (maxBtn) {
+      maxBtn.onclick = () => {
+        maximIdx = (maximIdx + 1) % DAILY_MAXIMS.length;
+        const m = DAILY_MAXIMS[maximIdx];
+        const body = maxBtn.querySelector(".maxim-body");
+        if (body) body.innerHTML = `“${esc(m.text)}”<small>—— ${esc(m.from)}</small>`;
+        maxBtn.classList.remove("flipping");
+        void maxBtn.offsetWidth;
+        maxBtn.classList.add("flipping");
+        fb().cue("page");
+      };
+    }
     window.scrollTo(0, 0);
   }
 
@@ -2938,9 +2973,9 @@
       <div class="hud">${left}<span class="combo">${game.combo >= 2 && !isExam ? `连对 ×${game.combo}` : ""}</span>${right}</div>
       ${progress}
       ${!isExam ? `<div class="pack-meter"><span>再答对 <b>${packLeft}</b> 题获赠 ${game.mode === "level" ? eraOf(game.eraId).name + "卡包" : "群英卡包"}</span><span>已有卡包 <b>${totalPacks()}</b></span></div>` : ""}
-      <div class="qcard card-enter">
+      <div class="qcard card-enter ${!isExam && game.combo >= 3 ? "streak-hot" : ""}">
         <div class="era-tag">
-          <span>${esc(eraOf(q.era).name)} · ${TYPE_NAME[q.type]}${multi ? "（选出所有正确项）" : ""}</span>
+          <span>${esc(eraOf(q.era).name)} · ${TYPE_NAME[q.type]}${multi ? "（选出所有正确项）" : ""}${!isExam && game.combo >= 3 ? ` <span class="streak-pill">✦ 连对 ×${game.combo}</span>` : ""}</span>
           <div class="q-tools">
             ${flagged ? '<span class="flag-pill">已标存疑</span>' : ""}
             ${allowHint ? `<button class="qtool" data-qhint="1" data-silent="1" title="查看典籍出处或排除一项错误选项">锦囊</button>` : ""}
