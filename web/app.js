@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v1.10.0";
+  const APP_VERSION = "v1.11.0";
   const STORE_KEY = "fazhi-quiz-v1";
   const THEME_KEY = "fazhi-theme-v1";
   const FONT_KEY = "fazhi-font-v1";
@@ -21,10 +21,11 @@
 
   const app = document.getElementById("app");
   const fb = () => window.FZ_FEEDBACK || {
-    prefs: { bgm: false, sfx: false, haptic: false, bgmVol: 0.72, sfxVol: 0.85, trackLock: "auto" },
+    prefs: { bgm: false, sfx: false, haptic: false, bgmVol: 0.72, sfxVol: 0.85, trackLock: "auto", bgmStyle: "auto" },
     TRACKS: {},
+    OST_TRACKS: {},
     cue: () => {}, playSfx: () => {}, vibrate: () => {}, spawnSparks: () => {},
-    toggle: () => false, setScene: () => {}, setUrgent: () => {}, setVolume: () => {}, setTrackLock: () => {}, currentTrack: () => "home",
+    toggle: () => false, setScene: () => {}, setUrgent: () => {}, setVolume: () => {}, setTrackLock: () => {}, setBgmStyle: () => {}, currentTrack: () => "ost:songyuan-sonata", currentTrackLabel: () => "书院雅韵",
   };
 
   // ---------- 主题（跟随系统 / 浅色宣纸 / 暖玉护眼 / 深色墨纸）与字号 ----------
@@ -470,11 +471,19 @@
   function openSettingsModal() {
     const p = fb().prefs;
     const tracks = fb().TRACKS || {};
-    const curKey = fb().currentTrack ? fb().currentTrack() : "home";
-    const curName = tracks[curKey] ? tracks[curKey].name : "书院雅韵";
-    const trackOpts = `<option value="auto" ${p.trackLock === "auto" ? "selected" : ""}>随朝代 / 模式自动切曲（推荐）</option>` +
-      Object.entries(tracks).map(([k, t]) =>
-        `<option value="${k}" ${p.trackLock === k ? "selected" : ""}>${esc(t.name)} — ${esc(t.desc)}</option>`).join("");
+    const ostTracks = fb().OST_TRACKS || {};
+    const curName = fb().currentTrackLabel ? fb().currentTrackLabel() : "书院雅韵";
+    const bgmStyle = p.bgmStyle || "auto";
+    const symOpts = Object.entries(ostTracks).filter(([, t]) => t.kind === "symphony")
+      .map(([k, t]) => `<option value="ost:${k}" ${p.trackLock === "ost:" + k ? "selected" : ""}>${esc(t.name)} — ${esc(t.desc)}</option>`).join("");
+    const sonOpts = Object.entries(ostTracks).filter(([, t]) => t.kind === "sonata")
+      .map(([k, t]) => `<option value="ost:${k}" ${p.trackLock === "ost:" + k ? "selected" : ""}>${esc(t.name)} — ${esc(t.desc)}</option>`).join("");
+    const synthOpts = Object.entries(tracks)
+      .map(([k, t]) => `<option value="${k}" ${p.trackLock === k ? "selected" : ""}>${esc(t.name)} — ${esc(t.desc)}</option>`).join("");
+    const trackOpts = `<option value="auto" ${p.trackLock === "auto" ? "selected" : ""}>随朝代 / 场景自动切换乐章（推荐）</option>` +
+      `<optgroup label="中西合璧 · 交响曲（48 kHz 立体声）">${symOpts}</optgroup>` +
+      `<optgroup label="中西合璧 · 奏鸣曲（48 kHz 立体声）">${sonOpts}</optgroup>` +
+      `<optgroup label="纯离线古风乐器合成（零流量）">${synthOpts}</optgroup>`;
 
     const mask = showModal({
       title: `舒适设置与存档 · ${APP_VERSION}`,
@@ -498,7 +507,11 @@
           </div>
         </div>
         <div class="set-group">
-          <h4>乐律与音量 <small id="now-playing">当前：${esc(curName)}</small></h4>
+          <h4>原声乐律与音量 <small id="now-playing">当前：${esc(curName)}</small></h4>
+          <div class="seg-row four" style="margin-bottom:10px">
+            ${[["auto", "智能乐章"], ["symphony", "交响曲"], ["sonata", "奏鸣曲"], ["synth", "离线古风"]].map(([k, lbl]) =>
+              `<button class="seg-btn ${bgmStyle === k ? "on" : ""}" data-set-bgmstyle="${k}">${lbl}</button>`).join("")}
+          </div>
           <select class="track-select" id="track-lock" aria-label="选择背景曲目">${trackOpts}</select>
           <div class="vol-row"><span>乐律音量</span><input type="range" id="bgm-vol" min="0" max="100" value="${Math.round((p.bgmVol ?? 0.72) * 100)}" /><span id="bgm-vol-v">${Math.round((p.bgmVol ?? 0.72) * 100)}%</span></div>
           <div class="vol-row"><span>音效音量</span><input type="range" id="sfx-vol" min="0" max="100" value="${Math.round((p.sfxVol ?? 0.85) * 100)}" /><span id="sfx-vol-v">${Math.round((p.sfxVol ?? 0.85) * 100)}%</span></div>
@@ -534,10 +547,19 @@
       autoBtn.textContent = autoNext ? "已开启" : "关闭";
     };
     const sel = mask.querySelector("#track-lock");
+    const refreshNowPlaying = () => {
+      mask.querySelector("#now-playing").textContent = "当前：" + (fb().currentTrackLabel ? fb().currentTrackLabel() : "书院雅韵");
+    };
+    mask.querySelectorAll("[data-set-bgmstyle]").forEach((b) => {
+      b.onclick = () => {
+        if (fb().setBgmStyle) fb().setBgmStyle(b.dataset.setBgmstyle);
+        mask.querySelectorAll("[data-set-bgmstyle]").forEach((x) => x.classList.toggle("on", x === b));
+        refreshNowPlaying();
+      };
+    });
     sel.onchange = () => {
       fb().setTrackLock(sel.value);
-      const nk = fb().currentTrack ? fb().currentTrack() : "home";
-      mask.querySelector("#now-playing").textContent = "当前：" + (tracks[nk] ? tracks[nk].name : "书院雅韵");
+      refreshNowPlaying();
     };
     const bgmSlider = mask.querySelector("#bgm-vol");
     bgmSlider.oninput = () => {
@@ -1180,11 +1202,15 @@
     if (ERAS.findIndex((e) => e.id === eraId) >= store.unlocked) return;
     stopTimer();
     game = null;
-    fb().setScene(eraId);
+    fb().setScene(eraId, "sonata");
     const era = eraOf(eraId), r = store.runs[eraId], theme = SCENES[eraId];
     const resume = r && r.pending.length > 0;
     const total = allIn(eraId).length;
-    const trackInfo = (fb().TRACKS || {})[eraId];
+    const ostSym = (fb().OST_TRACKS || {})[eraId + "-symphony"];
+    const ostSon = (fb().OST_TRACKS || {})[eraId + "-sonata"];
+    const trackInfo = ostSym && ostSon
+      ? { name: `${ostSym.name.split(" · ")[1] || ostSym.name} / ${ostSon.name.split(" · ")[1] || ostSon.name}`, desc: "48kHz 中西合璧交响与奏鸣双乐章" }
+      : (fb().TRACKS || {})[eraId];
     const eraCards = CARDS.filter((c) => c.era === eraId).map((c) => c.name).join("、");
     app.innerHTML = topbar("朝代闯关") + `
       <section class="prologue" style="--tone:${theme.ink}">
@@ -1455,10 +1481,10 @@
       order: [], sel: new Set(), records: [], badges: [],
       answers: {}, flagged: new Set(), examOrders: {},
     }, opts);
-    if (game.mode === "level") fb().setScene(game.eraId);
-    else if (game.mode === "timed") fb().setScene("timed");
-    else if (game.mode === "exam") fb().setScene("exam");
-    else fb().setScene("home");
+    if (game.mode === "level") fb().setScene(game.eraId, "symphony");
+    else if (game.mode === "timed") fb().setScene("timed", "symphony");
+    else if (game.mode === "exam") fb().setScene("exam", "sonata");
+    else fb().setScene("home", "sonata");
 
     game.start = performance.now() - (game.mode === "exam" ? game.elapsed * 1000 : 0);
     game.pausedAt = (background || game.userPaused) ? performance.now() : null;

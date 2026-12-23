@@ -1,4 +1,5 @@
-const CACHE = "fazhi-quiz-v12";
+const CACHE = "fazhi-quiz-v13";
+const MUSIC_CACHE = "fazhi-music-v1";
 const ASSETS = [
   "./",
   "./index.html",
@@ -42,6 +43,21 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.includes("/music/") && url.pathname.endsWith(".mp3")) {
+    // 48 kHz 交响/奏鸣曲按需流式缓存，不阻塞首屏安装
+    if (e.request.headers.has("range")) {
+      e.respondWith(fetch(e.request));
+      return;
+    }
+    e.respondWith(caches.open(MUSIC_CACHE).then(async (mc) => {
+      const hit = await mc.match(e.request, { ignoreSearch: true });
+      if (hit) return hit;
+      const res = await fetch(e.request);
+      if (res && res.status === 200) mc.put(e.request, res.clone()).catch(() => {});
+      return res;
+    }));
+    return;
+  }
   e.respondWith(caches.open(CACHE).then(async cache => {
     const hit = await cache.match(e.request, {ignoreSearch: true});
     return hit || fetch(e.request);
