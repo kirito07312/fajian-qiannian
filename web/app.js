@@ -1,0 +1,2382 @@
+(() => {
+  "use strict";
+
+  const APP_VERSION = "v1.10.0";
+  const STORE_KEY = "fazhi-quiz-v1";
+  const THEME_KEY = "fazhi-theme-v1";
+  const FONT_KEY = "fazhi-font-v1";
+  const AUTONEXT_KEY = "fazhi-autonext-v1";
+  const TIMED_SECONDS = 90;
+  const RANDOM_COUNT = 10;
+  const PRACTICE_COUNT = 10;
+  const DAILY_GOAL = 20;
+  const PACK_EVERY = 5;
+
+  const KEYS = ["A", "B", "C", "D"];
+  const TYPE_NAME = { single: "单选", multi: "多选", judge: "判断", material: "材料", fresh: "新题" };
+  const EXAMS = {
+    fakao: { name: "法考风格模拟卷", tag: "fakao", single: 20, multi: 10, desc: "仿国家统一法律职业资格考试“中国法律史”：单选 20 题（每题 1 分，含材料题）、多选 10 题（每题 2 分，错选、漏选均不得分）。支持答题卡回看与中断续考。" },
+    kaoyan: { name: "法硕风格模拟卷", tag: "kaoyan", single: 20, multi: 10, desc: "仿法律硕士联考“中国法制史”：单选 20 题（每题 1 分，含材料题）、多选 10 题（每题 2 分，多选、少选、错选均不得分）。支持答题卡回看与中断续考。" },
+  };
+
+  const app = document.getElementById("app");
+  const fb = () => window.FZ_FEEDBACK || {
+    prefs: { bgm: false, sfx: false, haptic: false, bgmVol: 0.72, sfxVol: 0.85, trackLock: "auto" },
+    TRACKS: {},
+    cue: () => {}, playSfx: () => {}, vibrate: () => {}, spawnSparks: () => {},
+    toggle: () => false, setScene: () => {}, setUrgent: () => {}, setVolume: () => {}, setTrackLock: () => {}, currentTrack: () => "home",
+  };
+
+  // ---------- 主题（跟随系统 / 浅色宣纸 / 暖玉护眼 / 深色墨纸）与字号 ----------
+  let themePref = "auto";
+  let fontPref = "md";
+  let autoNext = false;
+  try {
+    const t = localStorage.getItem(THEME_KEY);
+    if (["auto", "light", "warm", "dark"].includes(t)) themePref = t;
+    const f = localStorage.getItem(FONT_KEY);
+    if (["sm", "md", "lg", "xl"].includes(f)) fontPref = f;
+    autoNext = localStorage.getItem(AUTONEXT_KEY) === "1";
+  } catch (_) {}
+
+  const darkMQ = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : { matches: false };
+  function applyTheme() {
+    const resolved = themePref === "auto" ? (darkMQ.matches ? "dark" : "light") : themePref;
+    document.documentElement.dataset.theme = resolved;
+    document.documentElement.dataset.fs = fontPref;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", resolved === "dark" ? "#151b1a" : resolved === "warm" ? "#2b231b" : "#161d1c");
+  }
+  function setTheme(next) {
+    if (!["auto", "light", "warm", "dark"].includes(next)) return;
+    themePref = next;
+    try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
+    applyTheme();
+  }
+  function setFont(next) {
+    if (!["sm", "md", "lg", "xl"].includes(next)) return;
+    fontPref = next;
+    try { localStorage.setItem(FONT_KEY, next); } catch (_) {}
+    applyTheme();
+  }
+  function setAutoNext(on) {
+    autoNext = !!on;
+    try { localStorage.setItem(AUTONEXT_KEY, autoNext ? "1" : "0"); } catch (_) {}
+  }
+  if (darkMQ.addEventListener) darkMQ.addEventListener("change", applyTheme);
+  applyTheme();
+
+  // ---------- 规范化题库 ----------
+  QUESTIONS.forEach((q) => {
+    if (!q.type) q.type = Array.isArray(q.answer) ? "multi" : "single";
+    if (q.type === "multi" && Array.isArray(q.answer)) q.answer = q.answer.slice().sort((a, b) => a - b);
+    if (!q.tags) q.tags = [];
+  });
+
+  // ---------- 存档 ----------
+  const todayStr = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  const yesterdayStr = () => {
+    const d = new Date(Date.now() - 86400000);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+
+  const defaultStore = () => ({
+    unlocked: 1, stars: {}, best: { random: 0, timed: 0, fakao: 0, kaoyan: 0 },
+    wrong: {}, totalAnswered: 0, totalCorrect: 0,
+  });
+  let store;
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+    store = Object.assign(defaultStore(), saved);
+    store.best = Object.assign(defaultStore().best, saved.best || {});
+  } catch (e) { store = defaultStore(); }
+
+  const positions = new Map(QUESTIONS.map((q, i) => [q.id, i]));
+  const allIds = () => QUESTIONS.map((_, i) => i);
+  const idsWhere = (fn) => QUESTIONS.map((q, i) => (fn(q) ? i : -1)).filter((i) => i >= 0);
+  const idsOfEra = (eraId) => idsWhere((q) => q.era === eraId);
+  const freshIds = () => idsWhere((q) => q.id.startsWith("A"));
+  const list = (x) => Array.isArray(x) ? x : [];
+  const valid = (v, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(v) && v >= 0 && v <= max ? v : 0;
+
+  const wrong = {};
+  for (const [key, count] of Object.entries(store.wrong || {})) {
+    const id = /^\d+$/.test(key) ? "L" + key.padStart(3, "0") : key;
+    if (positions.has(id) && Number.isSafeInteger(count) && count > 0) wrong[id] = count;
+  }
+  store.wrong = wrong;
+  store.unlocked = valid(store.unlocked, ERAS.length) || 1;
+  store.totalAnswered = valid(store.totalAnswered);
+  store.totalCorrect = valid(store.totalCorrect, store.totalAnswered);
+  const stars = {};
+  for (const era of ERAS) stars[era.id] = valid((store.stars || {})[era.id], 3);
+  store.stars = stars;
+  for (const k of Object.keys(store.best)) store.best[k] = valid(store.best[k]);
+
+  // 重点收藏夹
+  const bookmarks = new Set(list(store.bookmarks).filter((id) => positions.has(id)));
+  store.bookmarks = Array.from(bookmarks);
+
+  // 每日打卡
+  function ensureDaily() {
+    const td = todayStr();
+    const d = store.daily && typeof store.daily === "object" ? store.daily : {};
+    if (d.date !== td) {
+      const keepStreak = d.date === yesterdayStr() && valid(d.count) > 0 ? valid(d.streak) : (d.date === td ? valid(d.streak) : 0);
+      store.daily = { date: td, count: 0, streak: keepStreak, claimed: false };
+    } else {
+      store.daily = { date: td, count: valid(d.count), streak: valid(d.streak), claimed: !!d.claimed };
+    }
+    return store.daily;
+  }
+  ensureDaily();
+
+  // 法史群英谱 · 集换式卡牌状态
+  const cardById = new Map((typeof CARDS !== "undefined" ? CARDS : []).map((c) => [c.id, c]));
+  const rawGacha = store.gacha && typeof store.gacha === "object" ? store.gacha : {};
+  const packKeys = ["all", ...ERAS.map((e) => e.id)];
+  const packs = {};
+  for (const k of packKeys) packs[k] = valid((rawGacha.packs || {})[k]);
+  const ownedCards = {};
+  for (const [cid, cnt] of Object.entries(rawGacha.cards || {})) {
+    if (cardById.has(cid) && Number.isSafeInteger(cnt) && cnt > 0) ownedCards[cid] = cnt;
+  }
+  store.gacha = {
+    packs,
+    cards: ownedCards,
+    dust: valid(rawGacha.dust),
+    pity: valid(rawGacha.pity, 9),
+    progress: valid(rawGacha.progress, PACK_EVERY - 1),
+    welcomed: !!rawGacha.welcomed,
+  };
+  if (!store.gacha.welcomed) {
+    // 首次升级 v1.8.0 赠送迎新卡包（老玩家按历史答对数加赠，最多 10 包，新玩家送 1 包）
+    const welcomeGift = Math.min(10, Math.max(1, Math.floor(store.totalCorrect / 10) + 1));
+    store.gacha.packs.all += welcomeGift;
+    store.gacha.welcomed = true;
+  }
+
+  function cardStars(count) {
+    if (!count || count <= 0) return 0;
+    let s = 0;
+    for (let i = 0; i < CARD_STAR_THRESHOLDS.length; i++) {
+      if (count >= CARD_STAR_THRESHOLDS[i]) s = i + 1;
+    }
+    return s;
+  }
+  function cardNextNeed(count) {
+    const s = cardStars(count);
+    if (s >= 5) return 0;
+    return CARD_STAR_THRESHOLDS[s] - count;
+  }
+  function totalPacks() {
+    return Object.values(store.gacha.packs).reduce((a, b) => a + b, 0);
+  }
+  function ownedCardCount() {
+    return Object.keys(store.gacha.cards).length;
+  }
+  function totalCardStars() {
+    return Object.values(store.gacha.cards).reduce((s, cnt) => s + cardStars(cnt), 0);
+  }
+  function packName(key) {
+    if (key === "all") return "群英卡包";
+    return eraOf(key).name + "卡包";
+  }
+
+  function sanitizeDraft(d) {
+    if (!d || !EXAMS[d.examKey] || !Array.isArray(d.queue) || !d.queue.length) return null;
+    const queue = d.queue.filter((id) => positions.has(id));
+    if (queue.length !== d.queue.length) return null;
+    const answers = {};
+    for (const [k, v] of Object.entries(d.answers || {})) {
+      const idx = Number(k);
+      if (Number.isInteger(idx) && idx >= 0 && idx < queue.length && Array.isArray(v) && v.length) {
+        const q = QUESTIONS[positions.get(queue[idx])];
+        const clean = [...new Set(v.filter((n) => Number.isInteger(n) && n >= 0 && n < q.options.length))].sort((a, b) => a - b);
+        if (clean.length) answers[idx] = clean;
+      }
+    }
+    const flagged = [...new Set(list(d.flagged).filter((n) => Number.isInteger(n) && n >= 0 && n < queue.length))];
+    const orders = {};
+    for (const [k, arr] of Object.entries(d.orders || {})) {
+      const idx = Number(k);
+      if (Number.isInteger(idx) && idx >= 0 && idx < queue.length && Array.isArray(arr)) {
+        const q = QUESTIONS[positions.get(queue[idx])];
+        if (arr.length === q.options.length && new Set(arr).size === arr.length && arr.every((n) => Number.isInteger(n) && n >= 0 && n < arr.length)) {
+          orders[idx] = arr;
+        }
+      }
+    }
+    return {
+      examKey: d.examKey, queue, answers, flagged, orders,
+      idx: Math.min(queue.length - 1, valid(d.idx, queue.length - 1)),
+      elapsed: valid(d.elapsed),
+    };
+  }
+  store.examDraft = sanitizeDraft(store.examDraft);
+
+  const save = () => {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
+    catch (_) { document.body.classList.add("unsaved"); }
+  };
+
+  function grantPacks(packKey, count, g, reason = "") {
+    if (!count || count <= 0) return;
+    const key = store.gacha.packs[packKey] != null ? packKey : "all";
+    store.gacha.packs[key] += count;
+    if (g) g.packsWon = (g.packsWon || 0) + count;
+    if (reason) showRewardToast(reason, `+${count} ${packName(key)}`);
+  }
+
+  function recordDailyProgress(g, notify = true) {
+    const d = ensureDaily();
+    if (d.count === 0) d.streak = Math.max(1, d.streak + 1);
+    d.count++;
+    if (d.count >= DAILY_GOAL && !d.claimed) {
+      d.claimed = true;
+      grantPacks("all", 2, g, notify ? "今日 20 题打卡达成！" : "");
+    }
+  }
+
+  function tally(record, mode, g, notifyPack = true) {
+    const q = QUESTIONS[record.qi];
+    const id = q.id;
+    store.totalAnswered++;
+    recordDailyProgress(g, notifyPack);
+    if (record.right) {
+      store.totalCorrect++;
+      if (!learned.has(id)) { learned.add(id); store.learned.push(id); }
+      if (mode === "review") { store.repaired++; delete store.wrong[id]; }
+      store.gacha.progress++;
+      if (store.gacha.progress >= PACK_EVERY) {
+        store.gacha.progress -= PACK_EVERY;
+        const pKey = mode === "level" && g && g.eraId ? g.eraId : "all";
+        grantPacks(pKey, 1, g, notifyPack ? `累计答对 ${PACK_EVERY} 题奖励` : "");
+      }
+    } else {
+      store.wrong[id] = (store.wrong[id] || 0) + 1;
+    }
+  }
+
+  // ---------- 工具 ----------
+  const shuffle = (arr) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const eraOf = (id) => ERAS.find((e) => e.id === id) || { name: id };
+  const starText = (n, total = 3) => "★".repeat(n) + "☆".repeat(Math.max(0, total - n));
+  const answerText = (q) => Array.isArray(q.answer)
+    ? q.answer.map((i) => q.options[i]).join("；") : q.options[q.answer];
+  const isCorrect = (q, sel) => {
+    if (q.type === "multi") {
+      const s = Array.from(sel).sort((a, b) => a - b);
+      return s.length === q.answer.length && s.every((v, i) => v === q.answer[i]);
+    }
+    const v = sel instanceof Set ? Array.from(sel)[0] : Array.isArray(sel) ? sel[0] : sel;
+    return v === q.answer;
+  };
+  const countType = (t) => QUESTIONS.filter((q) => q.type === t).length;
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fmtTime = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+
+  const rankOf = (acc) => {
+    if (acc >= 95) return { title: "一代法家", msg: "律令格式了然于胸，堪比商鞅、沈家本。" };
+    if (acc >= 80) return { title: "刑部尚书", msg: "法制源流洞若观火，可执掌天下刑名。" };
+    if (acc >= 60) return { title: "大理寺卿", msg: "根基扎实，再温习几遍便可登堂入室。" };
+    if (acc >= 40) return { title: "县衙主簿", msg: "略通律意，建议翻翻错题本。" };
+    return { title: "刑名学徒", msg: "法海无涯，从《法经》读起吧。" };
+  };
+
+  // ---------- 定时器与弹层管理 ----------
+  let game = null;
+  let timerId = null;
+  let autoNextTimer = null;
+  let pendingTimers = [];
+  let activeModal = null;
+  const wrongFilter = { tab: "wrong", era: "all", type: "all", hideAns: false, query: "" };
+  const cardFilter = { era: "all", rarity: "all", owned: "all" };
+  let activePull = null; // { packKey, results: [...] }
+
+  const later = (fn, ms) => {
+    const id = setTimeout(() => {
+      pendingTimers = pendingTimers.filter((t) => t !== id);
+      fn();
+    }, ms);
+    pendingTimers.push(id);
+    return id;
+  };
+  const clearAutoNext = () => {
+    if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
+  };
+  const clearPending = () => {
+    clearAutoNext();
+    pendingTimers.forEach((id) => clearTimeout(id));
+    pendingTimers = [];
+  };
+  const closeModal = () => {
+    if (activeModal) {
+      activeModal.remove();
+      activeModal = null;
+    }
+  };
+  const stopTimer = () => {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    clearPending();
+    closeModal();
+    document.querySelectorAll(".pause-veil,.spark,.float-score").forEach((el) => el.remove());
+    fb().setUrgent(false);
+    if (fb().cancel) fb().cancel();
+  };
+
+  // ---------- 应用内水墨弹窗 ----------
+  function showModal({ title, bodyHtml, actions = [] }) {
+    closeModal();
+    const mask = document.createElement("div");
+    mask.className = "modal-mask";
+    mask.setAttribute("role", "dialog");
+    mask.setAttribute("aria-modal", "true");
+    mask.innerHTML = `
+      <div class="modal-box">
+        <div class="modal-head">
+          <h3>${esc(title)}</h3>
+          <button class="modal-close" type="button" aria-label="关闭">×</button>
+        </div>
+        <div class="modal-body">${bodyHtml}</div>
+        ${actions.length ? `<div class="modal-actions">${actions.map((a, i) =>
+          `<button class="btn ${a.secondary ? "secondary" : ""}" data-mi="${i}">${esc(a.label)}</button>`).join("")}</div>` : ""}
+      </div>`;
+    mask.onclick = (e) => { if (e.target === mask) closeModal(); };
+    mask.querySelector(".modal-close").onclick = closeModal;
+    actions.forEach((a, i) => {
+      const btn = mask.querySelector(`[data-mi="${i}"]`);
+      if (btn) btn.onclick = () => {
+        if (a.keepOpen) a.onClick && a.onClick(mask);
+        else { closeModal(); a.onClick && a.onClick(); }
+      };
+    });
+    document.body.appendChild(mask);
+    activeModal = mask;
+    return mask;
+  }
+
+  function showConfirm({ title, message, confirmText = "确定", cancelText = "取消", onConfirm }) {
+    showModal({
+      title,
+      bodyHtml: `<p>${esc(message)}</p>`,
+      actions: [
+        { label: cancelText, secondary: true },
+        { label: confirmText, onClick: onConfirm },
+      ],
+    });
+  }
+
+  // ---------- 存档导出/导入校验码 ----------
+  function hashText(str) {
+    let h = 5381;
+    for (let i = 0; i < str.length; i++) h = ((h << 5) + h) ^ str.charCodeAt(i);
+    return (h >>> 0).toString(36).padStart(7, "0");
+  }
+  function encodeBackup() {
+    const payload = JSON.stringify({ v: 1, store, theme: themePref, font: fontPref, autoNext });
+    const bytes = new TextEncoder().encode(payload);
+    let bin = "";
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    const b64 = btoa(bin);
+    return `FZQN1:${hashText(b64)}:${b64}`;
+  }
+  function decodeBackup(raw) {
+    const s = String(raw || "").trim().replace(/\s+/g, "");
+    const m = /^FZQN1:([0-9a-z]{7}):([A-Za-z0-9+/=]+)$/.exec(s);
+    if (!m) throw new Error("存档码格式不正确（应以 FZQN1: 开头）");
+    if (hashText(m[2]) !== m[1]) throw new Error("存档码校验未通过，可能粘贴不完整");
+    const bin = atob(m[2]);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const obj = JSON.parse(new TextDecoder().decode(bytes));
+    if (!obj || obj.v !== 1 || typeof obj.store !== "object") throw new Error("存档内容无效");
+    return obj;
+  }
+
+  // ---------- 成就与卡包悬浮 Toast ----------
+  function showToast(seal, title, text, sfxKind = "badge") {
+    if (sfxKind) fb().cue(sfxKind);
+    document.querySelectorAll(".badge-toast").forEach((el) => el.remove());
+    const toast = document.createElement("div");
+    toast.className = "badge-toast";
+    toast.setAttribute("role", "status");
+    toast.innerHTML = `<i>${esc(seal)}</i><div><strong>${esc(title)}</strong><span>${esc(text)}</span></div>`;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 2700);
+  }
+  function showBadgeToast(names) {
+    if (!names || !names.length) return;
+    const first = honors().find((h) => h.name === names[0]);
+    showToast(first ? first.seal : "印", "新获印鉴（赠 1 卡包）", names.join(" · "), "badge");
+  }
+  function showRewardToast(title, detail) {
+    showToast("包", title, detail, "bonus");
+  }
+
+  // ---------- 顶栏图标与设置抽屉 ----------
+  const glyphs = {
+    bgm: "M9 17V5l11-2v12M9 8l11-2M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0m11-2a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+    sfx: "M3 9h4l6-5v16l-6-5H3zM16 8q4 4 0 8m3-11q6 7 0 14",
+    haptic: "M7 4h10v16H7zM3.5 7v10M20.5 7v10M11 17h2",
+    settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z",
+    levels: "M2 19h20L15 6l-4 7-3-5zM12 11l3 2 2-3M15 6V2h6l-2 2 2 2z",
+    random: "M3 7l14-4 4 14-14 4zM8 10h.6m6-2h.6M12 12h.6m-2.6 4h.6m5.4-2h.6",
+    timed: "M9 2h6M12 2v3M18 7l2-2M12 9v5l3-2M20 13a8 8 0 1 1-16 0 8 8 0 1 1 16 0",
+    exam: "M14 4H4v17h15v-9M8 8h3m-3 9h8m-6-4 1-3 8-8 2.5 2.5-8 8z",
+    types: "M3 4h7v7H3zM14 14h7v7h-7zM17.5 2.5l4.5 4.5-4.5 4.5L13 7zM3 14h7v7H3z",
+    wrong: "M4 4h16v16H4zM8 4v16M12 9l5 5m0-5-5 5",
+    fresh: "M12 2q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10zM4 2v4M2 4h4",
+    lock: "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3",
+    arrow: "M3 12h17m-7-7 7 7-7 7",
+  };
+  function icon(name) {
+    return '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="' + glyphs[name] + '"/></svg>';
+  }
+  function prefControls(extraClass = "") {
+    const p = fb().prefs;
+    return `<div class="pref-bar ${extraClass}">
+      ${[["bgm", "背景音乐"], ["sfx", "交互音效"], ["haptic", "触控震感"]].map(([k, label]) =>
+        `<button class="pref-btn ${p[k] ? "on" : "off"}" data-pref="${k}" title="${label}" aria-label="${label}">${icon(k)}</button>`).join("")}
+      <button class="pref-btn" data-open-settings="1" title="设置（护眼主题、字号、曲目与存档）" aria-label="设置">${icon("settings")}</button>
+    </div>`;
+  }
+  function bindPrefs() {
+    app.querySelectorAll("[data-pref]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(!!fb().prefs[btn.dataset.pref]));
+      btn.onclick = () => {
+        const on = fb().toggle(btn.dataset.pref);
+        btn.setAttribute("aria-pressed", String(on));
+        btn.classList.toggle("on", on);
+        btn.classList.toggle("off", !on);
+      };
+    });
+    const setBtn = app.querySelector("[data-open-settings]");
+    if (setBtn) setBtn.onclick = openSettingsModal;
+  }
+
+  function openSettingsModal() {
+    const p = fb().prefs;
+    const tracks = fb().TRACKS || {};
+    const curKey = fb().currentTrack ? fb().currentTrack() : "home";
+    const curName = tracks[curKey] ? tracks[curKey].name : "书院雅韵";
+    const trackOpts = `<option value="auto" ${p.trackLock === "auto" ? "selected" : ""}>随朝代 / 模式自动切曲（推荐）</option>` +
+      Object.entries(tracks).map(([k, t]) =>
+        `<option value="${k}" ${p.trackLock === k ? "selected" : ""}>${esc(t.name)} — ${esc(t.desc)}</option>`).join("");
+
+    const mask = showModal({
+      title: `舒适设置与存档 · ${APP_VERSION}`,
+      bodyHtml: `
+        <div class="set-group">
+          <h4>纸面护眼主题 <small>支持暖玉羊皮纸与深色墨纸</small></h4>
+          <div class="seg-row four">
+            ${[["auto", "跟随系统"], ["light", "浅色宣纸"], ["warm", "暖玉护眼"], ["dark", "深色墨纸"]].map(([k, lbl]) =>
+              `<button class="seg-btn ${themePref === k ? "on" : ""}" data-set-theme="${k}">${lbl}</button>`).join("")}
+          </div>
+        </div>
+        <div class="set-group">
+          <h4>阅读字号与答题节奏 <small>通勤大字 / 丝滑连刷</small></h4>
+          <div class="seg-row four" style="margin-bottom:10px">
+            ${[["sm", "紧凑"], ["md", "标准"], ["lg", "大字"], ["xl", "特大"]].map(([k, lbl]) =>
+              `<button class="seg-btn ${fontPref === k ? "on" : ""}" data-set-font="${k}">${lbl}</button>`).join("")}
+          </div>
+          <div class="toggle-row">
+            <div><b>答对自动切题（1.8 秒）</b><small>答错永远停留看解析；答对时点解析框可暂停自动切换</small></div>
+            <button class="switch-btn ${autoNext ? "on" : ""}" id="btn-autonext">${autoNext ? "已开启" : "关闭"}</button>
+          </div>
+        </div>
+        <div class="set-group">
+          <h4>乐律与音量 <small id="now-playing">当前：${esc(curName)}</small></h4>
+          <select class="track-select" id="track-lock" aria-label="选择背景曲目">${trackOpts}</select>
+          <div class="vol-row"><span>乐律音量</span><input type="range" id="bgm-vol" min="0" max="100" value="${Math.round((p.bgmVol ?? 0.72) * 100)}" /><span id="bgm-vol-v">${Math.round((p.bgmVol ?? 0.72) * 100)}%</span></div>
+          <div class="vol-row"><span>音效音量</span><input type="range" id="sfx-vol" min="0" max="100" value="${Math.round((p.sfxVol ?? 0.85) * 100)}" /><span id="sfx-vol-v">${Math.round((p.sfxVol ?? 0.85) * 100)}%</span></div>
+        </div>
+        <div class="set-group">
+          <h4>本机存档迁移 <small>网页与 APK 互通</small></h4>
+          <p>含 420 题掌握记录、16 枚印鉴、35 张群英卡牌星级、错题与收藏。</p>
+          <textarea class="code-box" id="backup-code" placeholder="点击下方“导出并复制”生成，或粘贴 FZQN1:... 存档码后点击“导入覆盖”"></textarea>
+          <div class="status-msg" id="backup-msg"></div>
+          <div class="modal-actions" style="justify-content:flex-start;margin-top:8px">
+            <button class="btn secondary" id="btn-export">导出并复制</button>
+            <button class="btn" id="btn-import">导入覆盖</button>
+          </div>
+        </div>`,
+    });
+
+    mask.querySelectorAll("[data-set-theme]").forEach((b) => {
+      b.onclick = () => {
+        setTheme(b.dataset.setTheme);
+        mask.querySelectorAll("[data-set-theme]").forEach((x) => x.classList.toggle("on", x === b));
+      };
+    });
+    mask.querySelectorAll("[data-set-font]").forEach((b) => {
+      b.onclick = () => {
+        setFont(b.dataset.setFont);
+        mask.querySelectorAll("[data-set-font]").forEach((x) => x.classList.toggle("on", x === b));
+      };
+    });
+    const autoBtn = mask.querySelector("#btn-autonext");
+    autoBtn.onclick = () => {
+      setAutoNext(!autoNext);
+      autoBtn.classList.toggle("on", autoNext);
+      autoBtn.textContent = autoNext ? "已开启" : "关闭";
+    };
+    const sel = mask.querySelector("#track-lock");
+    sel.onchange = () => {
+      fb().setTrackLock(sel.value);
+      const nk = fb().currentTrack ? fb().currentTrack() : "home";
+      mask.querySelector("#now-playing").textContent = "当前：" + (tracks[nk] ? tracks[nk].name : "书院雅韵");
+    };
+    const bgmSlider = mask.querySelector("#bgm-vol");
+    bgmSlider.oninput = () => {
+      mask.querySelector("#bgm-vol-v").textContent = bgmSlider.value + "%";
+      fb().setVolume("bgm", Number(bgmSlider.value) / 100);
+    };
+    const sfxSlider = mask.querySelector("#sfx-vol");
+    sfxSlider.oninput = () => {
+      mask.querySelector("#sfx-vol-v").textContent = sfxSlider.value + "%";
+      fb().setVolume("sfx", Number(sfxSlider.value) / 100);
+    };
+    sfxSlider.onchange = () => fb().playSfx("star");
+
+    const box = mask.querySelector("#backup-code");
+    const msg = mask.querySelector("#backup-msg");
+    mask.querySelector("#btn-export").onclick = async () => {
+      const code = encodeBackup();
+      box.value = code;
+      box.select();
+      msg.className = "status-msg";
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(code);
+          msg.textContent = "✓ 存档码已复制到剪贴板，请妥善保存。";
+        } else {
+          document.execCommand("copy");
+          msg.textContent = "✓ 存档码已生成并选中，可长按复制保存。";
+        }
+      } catch (_) {
+        msg.textContent = "✓ 存档码已生成在上方文本框，请手动全选复制。";
+      }
+    };
+    mask.querySelector("#btn-import").onclick = () => {
+      msg.className = "status-msg";
+      try {
+        const parsed = decodeBackup(box.value);
+        showConfirm({
+          title: "确认导入存档",
+          message: "导入将用存档码内的记录覆盖当前设备进度并立即刷新界面，是否继续？",
+          confirmText: "确认覆盖",
+          onConfirm: () => {
+            try {
+              localStorage.setItem(STORE_KEY, JSON.stringify(parsed.store));
+              if (["auto", "light", "warm", "dark"].includes(parsed.theme)) localStorage.setItem(THEME_KEY, parsed.theme);
+              if (["sm", "md", "lg", "xl"].includes(parsed.font)) localStorage.setItem(FONT_KEY, parsed.font);
+              if (typeof parsed.autoNext === "boolean") localStorage.setItem(AUTONEXT_KEY, parsed.autoNext ? "1" : "0");
+              location.reload();
+            } catch (_) {
+              showModal({ title: "导入失败", bodyHtml: "<p>本机存储不可用，无法写入存档。</p>" });
+            }
+          },
+        });
+      } catch (err) {
+        msg.className = "status-msg err";
+        msg.textContent = "✘ " + (err.message || "存档码无法识别");
+      }
+    };
+  }
+
+  const topbar = (title, backText = "← 返回") =>
+    `<div class="topbar"><button class="back">${backText}</button><span class="title">${esc(title)}</span>${prefControls()}</div>`;
+
+  // 答后年代与制度脉络条
+  const sequences = [
+    [["L000", "N1", "N2"], ["前536年 郑铸刑书", "前513年 晋铸刑鼎"]],
+    [["L090", "L113", "N10", "N13", "N18", "L087", "A22"], ["汉 具律第六", "魏 刑名居首", "晋 增法例", "北齐 合为名例"]],
+    [["L086", "L114", "N14", "N15"], ["北齐 重罪十条", "隋 十恶", "唐 沿用十恶"]],
+    [["L138", "N19", "N20"], ["手足 10日", "他物 20日", "刃及汤火 30日", "折骨等 50日"]],
+    [["L132", "L174", "N25", "N26"], ["唐 大中统类", "后周 显德刑统", "宋 宋刑统"]],
+    [["L264", "N40", "N42"], ["1908 钦定宪法大纲", "1911 十九信条", "1912 临时约法", "1914 民国约法"]],
+    [["A07", "A08"], ["司圜收教·上罪 3年", "中罪 2年", "下罪 1年（能改放出）"]],
+    [["A17", "A18", "A19", "A20", "A21"], ["文帝改肉刑 黥→髡钳 / 劓→笞300 / 左趾→笞500 / 右趾→弃市", "景帝元年 减为200/300", "景帝中六年 减为100/200并定箠令"]],
+    [["A45", "A46", "A47", "A48"], ["拷囚不过三度 · 总数不过200", "两拷间隔须满20日", "移司合并计次", "满限不承取保释放"]],
+    [["A55", "A56", "A57", "A58"], ["世祖《至元新格》", "仁宗《风宪宏纲》", "英宗《大元通制》", "顺帝《至正条格》"]],
+    [["A63", "A64", "A65", "A66", "A67"], ["未发自首 免罪追赃", "轻罪已发 自首重罪免重罪", "遣人代首 / 容隐首告视同自首", "自首不尽 仅坐不尽"]],
+  ];
+  function timeline(q) {
+    const entry = sequences.find(([ids]) => ids.includes(q.id));
+    if (!entry) return "";
+    return '<ol class="sequence">' + entry[1].map((step, i) =>
+      '<li style="animation-delay:' + i * 90 + 'ms">' + esc(step) + '</li>').join("") + '</ol>';
+  }
+
+  // ---------- 全卷进度与印鉴初始化 ----------
+  const allIn = (era) => idsOfEra(era).map((i) => QUESTIONS[i].id);
+  const oldRuns = store.runs || {};
+  store.runs = {};
+  if (!store.fullEdition) {
+    store.legacy = { stars: store.stars, unlocked: store.unlocked };
+    store.fullEdition = 1;
+    store.stars = {};
+    store.unlocked = 1;
+  }
+  for (const { id } of ERAS) {
+    const r = oldRuns[id];
+    if (!r) continue;
+    const bank = allIn(id);
+    const done = bank.filter((k) => list(r.done).includes(k));
+    const missed = bank.filter((k) => list(r.missed).includes(k));
+    const todo = bank.filter((k) => !done.includes(k));
+    const pending = [...new Set(list(r.pending).filter((k) => todo.includes(k)))];
+    pending.push(...todo.filter((k) => !pending.includes(k)));
+    pending.sort((a, b) => Number(missed.includes(a)) - Number(missed.includes(b)));
+    store.runs[id] = {
+      pending, done, missed,
+      attempts: Math.max(valid(r.attempts), done.length + missed.length),
+      score: valid(r.score), combo: valid(r.combo), maxCombo: valid(r.maxCombo),
+      phaseNotified: !!r.phaseNotified,
+    };
+  }
+
+  const learned = new Set(list(store.learned).filter((id) => positions.has(id)));
+  store.longest = valid(store.longest);
+  store.repaired = valid(store.repaired);
+  for (const run of Object.values(store.runs)) {
+    run.done.forEach((id) => learned.add(id));
+    store.longest = Math.max(store.longest, run.maxCombo);
+  }
+  store.learned = Array.from(learned);
+  const eraBooks = ERAS.map((e) => allIn(e.id));
+  const bookNames = ["礼出周原", "简牍留痕", "律学新章", "疏议传世", "格例汇编", "六部成典", "变法图强"];
+
+  function honors() {
+    const rows = [
+      ["初", "初次落印", "累计答对", store.totalCorrect, 1],
+      ["连", "一气呵成", "单局连续答对（模拟卷除外）", store.longest, 10],
+      ["改", "知错能改", "在错题重练中订正", store.repaired, 5],
+      ["阅", "开卷有益", "答对不同材料题", QUESTIONS.filter((q) => q.material && learned.has(q.id)).length, 12],
+      ["百", "百题有据", "答对不同题目", learned.size, 100],
+      ["速", "争分夺秒", "限时竞速最高分", store.best.timed, 1000],
+      ["试", "明法登科", "法考模拟卷最高分", store.best.fakao, 36],
+      ["研", "研精覃思", "法硕模拟卷最高分", store.best.kaoyan, 36],
+      ...ERAS.map((e, i) => [e.seal, bookNames[i], e.name + " · 答对不同题目", eraBooks[i].filter((id) => learned.has(id)).length, eraBooks[i].length]),
+      ["鉴", "法鉴千年", "全题库逐题答对", learned.size, QUESTIONS.length],
+    ];
+    return rows.map(([seal, name, label, n, max]) => ({ seal, name, label, n: Math.min(n, max), max, won: n >= max }));
+  }
+  const earned = () => honors().filter((h) => h.won).map((h) => h.name);
+  const known = new Set(earned());
+  function collect(g, notify = true) {
+    store.longest = Math.max(store.longest, g.maxCombo);
+    const fresh = earned().filter((name) => !known.has(name));
+    fresh.forEach((name) => known.add(name));
+    g.badges.push(...fresh);
+    if (fresh.length) {
+      grantPacks("all", fresh.length, g, "");
+      if (notify) showBadgeToast(fresh);
+    }
+    return fresh;
+  }
+  const badgeLine = (names) => names.length ? `<p class="badge-line">新获印鉴　${names.join(" · ")}</p>` : "";
+  const cite = (q) => q.source ? `<small class="source">据 ${esc(q.source)}</small>` : "";
+  const stem = (q) => esc(q.q).replace(/不正确|不属于|不符合|错误的是|不包括|不适用/g, "<em>$&</em>");
+
+  const previous = store.orders || {};
+  store.orders = {};
+  for (const q of QUESTIONS) {
+    const a = list(previous[q.id]);
+    if (a.length === q.options.length && new Set(a).size === a.length &&
+        a.every((i) => Number.isInteger(i) && i >= 0 && i < a.length)) store.orders[q.id] = a;
+  }
+  function nextOrder(q) {
+    const last = store.orders[q.id];
+    const order = shuffle(q.options.map((_, i) => i));
+    if (last) {
+      const answers = [].concat(q.answer);
+      const changed = order.some((v, i) => answers.includes(v) !== answers.includes(last[i]));
+      if (!changed && answers.length < order.length) {
+        const a = order.findIndex((v) => answers.includes(v));
+        const b = order.findIndex((v) => !answers.includes(v));
+        [order[a], order[b]] = [order[b], order[a]];
+      } else if (order.every((v, i) => v === last[i])) order.push(order.shift());
+    }
+    store.orders[q.id] = order;
+    return order;
+  }
+
+  function pickFreshQueue() {
+    const all = freshIds();
+    const unseen = shuffle(all.filter((i) => !learned.has(QUESTIONS[i].id)));
+    const seen = shuffle(all.filter((i) => learned.has(QUESTIONS[i].id)));
+    return unseen.concat(seen).slice(0, PRACTICE_COUNT);
+  }
+
+  // ---------- 集换式人物卡牌抽卡核心 ----------
+  function cardEmblemSvg(name) {
+    return `<svg viewBox="-34 -34 68 68" aria-hidden="true">${CARD_EMBLEMS[name] || CARD_EMBLEMS.scroll}</svg>`;
+  }
+
+  function rollOneCard(packKey) {
+    const pool = packKey === "all" ? CARDS : CARDS.filter((c) => c.era === packKey);
+    const raritiesPresent = [...new Set(pool.map((c) => c.rarity))];
+    let chosenRarity;
+    if (store.gacha.pity >= 9) {
+      const high = raritiesPresent.filter((r) => r === "UR" || r === "SSR");
+      if (high.length === 2) chosenRarity = Math.random() < 0.24 ? "UR" : "SSR";
+      else if (high.length === 1) chosenRarity = high[0];
+    }
+    if (!chosenRarity) {
+      const weighted = raritiesPresent.map((r) => [r, CARD_RARITIES[r].weight]);
+      const sum = weighted.reduce((a, [, w]) => a + w, 0);
+      let roll = Math.random() * sum;
+      chosenRarity = weighted[0][0];
+      for (const [r, w] of weighted) {
+        roll -= w;
+        if (roll <= 0) { chosenRarity = r; break; }
+      }
+    }
+    const candidates = pool.filter((c) => c.rarity === chosenRarity);
+    const card = candidates[Math.floor(Math.random() * candidates.length)];
+
+    if (card.rarity === "SSR" || card.rarity === "UR") store.gacha.pity = 0;
+    else store.gacha.pity++;
+
+    const prevCount = store.gacha.cards[card.id] || 0;
+    const prevStars = cardStars(prevCount);
+    let dustGained = 0;
+    let newStars = prevStars;
+    if (prevStars >= 5) {
+      dustGained = CARD_DUST_REFUND[card.rarity];
+      store.gacha.dust += dustGained;
+    } else {
+      const nextCount = prevCount + 1;
+      store.gacha.cards[card.id] = nextCount;
+      newStars = cardStars(nextCount);
+    }
+    return {
+      card,
+      isNew: prevCount === 0,
+      prevStars,
+      newStars,
+      starredUp: prevCount > 0 && newStars > prevStars,
+      dustGained,
+      flipped: false,
+    };
+  }
+
+  function openPacks(packKey, count) {
+    const avail = store.gacha.packs[packKey] || 0;
+    const n = Math.min(count, avail);
+    if (n <= 0) return;
+    store.gacha.packs[packKey] -= n;
+    const results = [];
+    for (let i = 0; i < n; i++) results.push(rollOneCard(packKey));
+    save();
+    activePull = { packKey, results };
+    fb().cue("pack_open");
+    renderCards(true);
+  }
+
+  function openPortraitLightbox(card) {
+    const src = cardPortraitSrc(card.id);
+    if (!src) return;
+    const mask = document.createElement("div");
+    mask.className = "lightbox-mask";
+    mask.innerHTML = `<div class="lightbox-card"><img src="${src}" alt="${esc(card.name)}立绘" /><p>${esc(card.name)} · ${esc(card.epithet)}</p><small>点击任意处关闭赏析</small></div>`;
+    mask.onclick = () => mask.remove();
+    document.body.appendChild(mask);
+  }
+
+  function openCardBio(card) {
+    const rar = CARD_RARITIES[card.rarity];
+    const cnt = store.gacha.cards[card.id] || 0;
+    const st = cardStars(cnt);
+    const owned = cnt > 0;
+    const need = cardNextNeed(cnt);
+    const craftCost = CARD_DUST_COST[card.rarity];
+    const canCraft = !owned && store.gacha.dust >= craftCost;
+    const eraIdx = ERAS.findIndex((e) => e.id === card.era);
+    const unlockedEra = eraIdx >= 0 && eraIdx < store.unlocked;
+    const artSrc = cardPortraitSrc(card.id);
+
+    const actions = [];
+    if (!owned) {
+      actions.push({
+        label: canCraft ? `消耗 ${craftCost} 星尘合成` : `需 ${craftCost} 星尘（现有 ${store.gacha.dust}）`,
+        keepOpen: false,
+        onClick: canCraft ? () => {
+          store.gacha.dust -= craftCost;
+          store.gacha.cards[card.id] = 1;
+          save();
+          fb().cue(card.rarity === "UR" ? "gacha_ur" : card.rarity === "SSR" ? "gacha_ssr" : "badge");
+          renderCards(true);
+          openCardBio(card);
+        } : undefined,
+      });
+    } else if (unlockedEra) {
+      actions.push({ label: `挑战${eraOf(card.era).name}卷 →`, onClick: () => startLevel(card.era) });
+    }
+    actions.push({ label: "关闭", secondary: true });
+
+    const heroVisual = owned && artSrc
+      ? `<button class="bio-portrait-btn" data-zoom-art="1" title="点击查看大图"><img src="${artSrc}" alt="${esc(card.name)}" /><span>点击赏析大图</span></button>`
+      : `<div class="hc-art">${cardEmblemSvg(card.emblem)}</div>`;
+
+    const mask = showModal({
+      title: owned ? `人物列传 · ${card.name}` : `未收录人物 · ${eraOf(card.era).name}`,
+      bodyHtml: `
+        <div class="bio-hero ${owned && artSrc ? "has-art" : ""}" style="--cbg:${owned ? rar.bg : "var(--muted-bg)"};--ccol:${owned ? rar.color : "var(--rule)"};--cacc:${owned ? rar.accent : "var(--soft)"}">
+          ${heroVisual}
+          <div class="bio-meta">
+            <div><span class="hc-rar" style="background:${rar.color}">${rar.code} · ${rar.label}</span></div>
+            <h4>${owned ? esc(card.name) : "？？？"}</h4>
+            <div class="sub">${esc(eraOf(card.era).name)} · ${owned ? esc(card.years) : "开启卡包解锁"}</div>
+            <div class="hc-stars">${owned ? starText(st, 5) : "☆☆☆☆☆"}${st >= 5 ? " · 传世满星" : ""}</div>
+          </div>
+        </div>
+        ${owned ? `
+          <blockquote class="bio-quote">“${esc(card.quote)}”</blockquote>
+          <div class="bio-deeds">法制功绩：${esc(card.deeds)}</div>
+          <p class="bio-text">${esc(card.bio)}</p>
+          <div class="bio-prog">累计获得：<b>${cnt}</b> 张 · ${st >= 5 ? "已达 5★ 满星觉醒，再次抽到将自动转化为 " + CARD_DUST_REFUND[card.rarity] + " 法典星尘。" : `距离 ${st + 1}★ 还需 ${need} 张同名卡。`}</div>
+        ` : `
+          <p class="bio-text">开启「群英卡包」或「${esc(eraOf(card.era).name)}卡包」均有机会获得此位历史人物；也可通过满星重复卡牌转化「法典星尘」，集齐 <b>${craftCost}</b> 星尘即可定向合成解锁。</p>
+        `}`,
+      actions,
+    });
+    const zBtn = mask.querySelector("[data-zoom-art]");
+    if (zBtn) zBtn.onclick = () => openPortraitLightbox(card);
+    if (!owned && !canCraft) {
+      const b = mask.querySelector('[data-mi="0"]');
+      if (b) b.disabled = true;
+    }
+  }
+
+  function renderCards(preserveScroll = false) {
+    const keepY = preserveScroll ? window.scrollY : 0;
+    stopTimer();
+    game = null;
+    fb().setScene("home");
+
+    const tp = totalPacks();
+    const pityLeft = 10 - store.gacha.pity;
+    const shelfKeys = ["all", ...ERAS.map((e) => e.id).filter((id) => store.gacha.packs[id] > 0)];
+
+    const pullHtml = activePull ? (() => {
+      const single = activePull.results.length === 1;
+      const hasUnflipped = activePull.results.some((r) => !r.flipped);
+      const availMore = store.gacha.packs[activePull.packKey] || 0;
+      return `
+        <section class="pull-stage">
+          <h3>${esc(packName(activePull.packKey))} · 启封</h3>
+          <p class="sub">${hasUnflipped ? "点击卡牌逐张翻转揭晓，翻转后再点可细读人物列传" : "点击任意人物卡可阅读详细历史法制列传"}</p>
+          <div class="pull-grid ${single ? "single" : ""}">
+            ${activePull.results.map((r, i) => {
+              const rar = CARD_RARITIES[r.card.rarity];
+              const badge = r.isNew ? '<span class="hc-tag new">NEW!</span>'
+                : r.starredUp ? `<span class="hc-tag up">升星 ★${r.newStars}</span>`
+                : r.dustGained ? `<span class="hc-tag">+${r.dustGained} 星尘</span>`
+                : `<span class="hc-tag">持有 ×${store.gacha.cards[r.card.id]}</span>`;
+              const artSrc = cardPortraitSrc(r.card.id);
+              return `
+                <div class="hcard ${artSrc ? "has-art" : ""} ${r.flipped ? "flipped" : ""}" data-pull-i="${i}" data-rarity="${r.card.rarity}" style="--cbg:${rar.bg};--ccol:${rar.color};--cacc:${rar.accent}">
+                  <div class="hcard-inner">
+                    <div class="hcard-face hcard-back">
+                      <i>${eraOf(r.card.era).seal}</i>
+                      <span>${r.card.rarity === "UR" ? "传世金光 · 点击翻开" : r.card.rarity === "SSR" ? "绝品朱华 · 点击翻开" : "点击翻开"}</span>
+                    </div>
+                    <div class="hcard-face hcard-front">
+                      ${artSrc ? `<img class="hc-img" src="${artSrc}" alt="${esc(r.card.name)}" /><div class="hc-scrim"></div>` : ""}
+                      <div class="hc-top"><span class="hc-rar">${rar.code} ${rar.label}</span><span class="hc-era">${eraOf(r.card.era).name}</span></div>
+                      ${artSrc ? `
+                        <div class="hc-foot">
+                          <div class="hc-name">${esc(r.card.name)}</div>
+                          <div class="hc-epi">${esc(r.card.epithet)}</div>
+                          <div class="hc-stars">${starText(r.newStars, 5)}</div>
+                          <div>${badge}</div>
+                        </div>` : `
+                        <div class="hc-art">${cardEmblemSvg(r.card.emblem)}</div>
+                        <div>
+                          <div class="hc-name">${esc(r.card.name)}</div>
+                          <div class="hc-epi">${esc(r.card.epithet)}</div>
+                        </div>
+                        <div class="hc-stars">${starText(r.newStars, 5)}</div>
+                        <div>${badge}</div>`}
+                    </div>
+                  </div>
+                </div>`;
+            }).join("")}
+          </div>
+          <div class="btn-row" style="margin-top:0">
+            ${hasUnflipped ? `<button class="btn" data-flip-all="1">一键全翻</button>` : ""}
+            ${availMore > 0 ? `<button class="btn secondary" data-pull-again="1">再开 1 包（剩 ${availMore}）</button>` : ""}
+            <button class="btn secondary" data-close-pull="1">收起回图鉴</button>
+          </div>
+        </section>`;
+    })() : "";
+
+    const filteredCards = CARDS.filter((c) => {
+      if (cardFilter.era !== "all" && c.era !== cardFilter.era) return false;
+      if (cardFilter.rarity !== "all" && c.rarity !== cardFilter.rarity) return false;
+      const owned = (store.gacha.cards[c.id] || 0) > 0;
+      if (cardFilter.owned === "yes" && !owned) return false;
+      if (cardFilter.owned === "no" && owned) return false;
+      return true;
+    });
+
+    app.innerHTML = `
+      ${topbar("法史群英谱")}
+      <section class="cards-banner">
+        <div>
+          <h3>法史群英谱</h3>
+          <p>每答对 ${PACK_EVERY} 题得 1 卡包（距下一包还差 <b>${PACK_EVERY - store.gacha.progress}</b> 题）· 闯关通关与打卡再赠专属包</p>
+        </div>
+        <div class="cards-meta">
+          <span>图鉴 <b>${ownedCardCount()} / ${CARDS.length}</b></span>
+          <span>总星级 <b>${totalCardStars()} / ${CARDS.length * 5}</b></span>
+          <span>星尘 <b>${store.gacha.dust}</b></span>
+          <span>保底 SSR+ <b>${pityLeft} 抽内</b></span>
+        </div>
+      </section>
+      ${pullHtml}
+      <div class="pack-shelf">
+        ${shelfKeys.map((k) => {
+          const cnt = store.gacha.packs[k] || 0;
+          return `<div class="pack-item ${cnt > 0 ? "has" : ""}">
+            <div class="pack-seal"></div>
+            <strong>${esc(packName(k))}</strong>
+            <small>${cnt > 0 ? `待开启 ${cnt} 包` : k === "all" ? "答对 5 题即得" : "对应朝代闯关获赠"}</small>
+            <div class="pack-actions">
+              <button data-open-pack="${k}" data-open-n="1" ${cnt < 1 ? "disabled" : ""}>单抽</button>
+              <button class="multi5" data-open-pack="${k}" data-open-n="5" ${cnt < 5 ? "disabled" : ""}>五连</button>
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
+      <div class="filter-bar">
+        <button class="chip ${cardFilter.era === "all" ? "on" : ""}" data-cera="all">全朝代 (${CARDS.length})</button>
+        ${ERAS.map((e) => `<button class="chip ${cardFilter.era === e.id ? "on" : ""}" data-cera="${e.id}">${e.name}</button>`).join("")}
+      </div>
+      <div class="filter-bar" style="margin-bottom:14px">
+        ${[["all", "全部稀有度"], ["UR", "UR 传世"], ["SSR", "SSR 绝品"], ["SR", "SR 珍品"], ["R", "R 凡品"]].map(([k, lbl]) =>
+          `<button class="chip ${cardFilter.rarity === k ? "on" : ""}" data-crar="${k}">${lbl}</button>`).join("")}
+        ${[["all", "全部"], ["yes", "已收录"], ["no", "未收录"]].map(([k, lbl]) =>
+          `<button class="chip ${cardFilter.owned === k ? "on" : ""}" data-cown="${k}">${lbl}</button>`).join("")}
+      </div>
+      <div class="codex-grid">
+        ${filteredCards.map((c) => {
+          const rar = CARD_RARITIES[c.rarity];
+          const cnt = store.gacha.cards[c.id] || 0;
+          const st = cardStars(cnt);
+          const artSrc = cardPortraitSrc(c.id);
+          return `<button class="ccard ${artSrc ? "has-art" : ""} ${cnt ? "" : "locked"}" data-cid="${c.id}" data-rarity="${c.rarity}" style="--cbg:${rar.bg};--ccol:${rar.color};--cacc:${rar.accent}">
+            ${artSrc ? `<img class="hc-img" src="${artSrc}" alt="${cnt ? esc(c.name) : "未收录剪影"}" loading="lazy" /><div class="hc-scrim"></div>` : ""}
+            <div class="hc-top"><span class="hc-rar">${rar.code}</span><span class="hc-era">${eraOf(c.era).name}</span></div>
+            ${artSrc ? `
+              <div class="hc-foot">
+                <div class="hc-name">${cnt ? esc(c.name) : "？？？"}</div>
+                <div class="hc-stars">${cnt ? starText(st, 5) : "未收录"}</div>
+              </div>` : `
+              <div class="hc-art">${cardEmblemSvg(c.emblem)}</div>
+              <div class="hc-name">${cnt ? esc(c.name) : "？？？"}</div>
+              <div class="hc-stars">${cnt ? starText(st, 5) : "未收录"}</div>`}
+          </button>`;
+        }).join("")}
+      </div>`;
+
+    bindPrefs();
+    app.querySelector(".back").onclick = () => { activePull = null; renderHome(); };
+    app.querySelectorAll("[data-open-pack]").forEach((b) => {
+      b.onclick = () => openPacks(b.dataset.openPack, Number(b.dataset.openN));
+    });
+    app.querySelectorAll("[data-pull-i]").forEach((el) => {
+      el.onclick = () => {
+        const item = activePull && activePull.results[Number(el.dataset.pullI)];
+        if (!item) return;
+        if (!item.flipped) {
+          item.flipped = true;
+          el.classList.add("flipped");
+          fb().cue(item.card.rarity === "UR" ? "gacha_ur" : item.card.rarity === "SSR" ? "gacha_ssr" : "card_flip");
+          if (activePull.results.every((x) => x.flipped)) {
+            const btn = app.querySelector("[data-flip-all]");
+            if (btn) btn.remove();
+          }
+        } else {
+          openCardBio(item.card);
+        }
+      };
+    });
+    const flipAllBtn = app.querySelector("[data-flip-all]");
+    if (flipAllBtn) {
+      flipAllBtn.onclick = () => {
+        if (!activePull) return;
+        let topRar = "R";
+        activePull.results.forEach((r) => {
+          r.flipped = true;
+          if (r.card.rarity === "UR") topRar = "UR";
+          else if (r.card.rarity === "SSR" && topRar !== "UR") topRar = "SSR";
+        });
+        fb().cue(topRar === "UR" ? "gacha_ur" : topRar === "SSR" ? "gacha_ssr" : "card_flip");
+        renderCards(true);
+      };
+    }
+    const pullAgain = app.querySelector("[data-pull-again]");
+    if (pullAgain) pullAgain.onclick = () => openPacks(activePull.packKey, 1);
+    const closePull = app.querySelector("[data-close-pull]");
+    if (closePull) closePull.onclick = () => { activePull = null; renderCards(false); };
+
+    app.querySelectorAll("[data-cera]").forEach((b) => { b.onclick = () => { cardFilter.era = b.dataset.cera; renderCards(false); }; });
+    app.querySelectorAll("[data-crar]").forEach((b) => { b.onclick = () => { cardFilter.rarity = b.dataset.crar; renderCards(false); }; });
+    app.querySelectorAll("[data-cown]").forEach((b) => { b.onclick = () => { cardFilter.owned = b.dataset.cown; renderCards(false); }; });
+    app.querySelectorAll("[data-cid]").forEach((b) => {
+      b.onclick = () => { const c = cardById.get(b.dataset.cid); if (c) openCardBio(c); };
+    });
+    window.scrollTo(0, keepY);
+  }
+
+  // ---------- 首页 ----------
+  function renderHome() {
+    stopTimer();
+    game = null;
+    fb().setScene("home");
+    const d = ensureDaily();
+    const dailyPct = Math.min(100, Math.round((d.count / DAILY_GOAL) * 100));
+    const tp = totalPacks();
+    const acc = store.totalAnswered ? Math.round((store.totalCorrect / store.totalAnswered) * 100) : 0;
+    const totalStars = Object.values(store.stars).reduce((s, n) => s + n, 0);
+    const freshAll = freshIds();
+    const freshDone = freshAll.filter((i) => learned.has(QUESTIONS[i].id)).length;
+    const examDesc = store.examDraft
+      ? `有未交卷草稿 · 已答 ${Object.keys(store.examDraft.answers).length}/${store.examDraft.queue.length}`
+      : "法考 / 法硕 · 30 题 · 支持回看";
+    const modes = [
+      ["random", "随机挑战", "抽取 10 题 · 连对加分"],
+      ["timed", "限时竞速", "90 秒 · 连对与难题加时"],
+      ["exam", "模拟考试", examDesc],
+      ["types", "题型专练", "四类题型 · 自选练习"],
+      ["fresh", "新题专练", `已掌握 ${freshDone} / ${freshAll.length} · 优先抽新`],
+      ["wrong", "错题与收藏", `${Object.keys(store.wrong).length} 错题 · ${bookmarks.size} 收藏`],
+    ];
+    app.innerHTML = `
+      <div class="cover">
+        <section class="hero">
+          ${document.getElementById("landscape").innerHTML}
+          <div class="mast"><span>中国法制史 · ${APP_VERSION}</span>${prefControls("home-prefs")}</div>
+          <h1 aria-label="法鉴千年"><span>法鉴</span><span>千年</span></h1>
+        </section>
+        <div class="stats-bar">
+          <span><b>${QUESTIONS.length}</b>题库</span>
+          <span><b>${store.totalAnswered}</b>已答</span>
+          <span><b>${acc}%</b>正确率</span>
+          <span><b>${totalStars}<small> / ${ERAS.length * 3}</small></b>星级</span>
+        </div>
+        <div class="daily-strip">
+          <div class="daily-left">
+            <div class="daily-ring" style="--p:${dailyPct}"><span>${Math.min(d.count, DAILY_GOAL)}</span></div>
+            <div>
+              <b>今日打卡 ${d.count} / ${DAILY_GOAL} 题${d.streak ? ` · 连续 ${d.streak} 天` : ""}</b>
+              <small>${d.claimed ? "今日目标已达成（+2 卡包已发放）" : `达成即赠 2 包群英卡 · 再答对 ${PACK_EVERY - store.gacha.progress} 题得卡包`}</small>
+            </div>
+          </div>
+          <button class="pack-pill ${tp > 0 ? "" : "empty-pack"}" data-act="cards">
+            ${tp > 0 ? '<i class="dot"></i>' : ""}法史群英谱 · ${tp > 0 ? `待开 ${tp} 包` : `${ownedCardCount()}/${CARDS.length}`} ›
+          </button>
+        </div>
+        <nav class="menu" aria-label="选择玩法">
+          <button class="campaign" data-act="levels">${icon("levels")}<span><strong>朝代闯关</strong><small>第 ${String(store.unlocked).padStart(2, "0")} 关 · ${ERAS[store.unlocked - 1].name} · ${runStatus(ERAS[store.unlocked - 1].id)}</small></span>${icon("arrow")}</button>
+          ${modes.map(([key, name, desc], i) =>
+            `<button class="tile" data-act="${key}" style="--i:${i}">${icon(key)}<strong>${name}</strong><small>${desc}</small></button>`).join("")}
+        </nav>
+        <div class="records"><button class="album" data-act="honors">成就 <b>${known.size}/${honors().length}</b> ›</button><span>群英 <b>${ownedCardCount()}/${CARDS.length}</b></span><span>限时 <b>${store.best.timed}</b></span></div>
+      </div>`;
+    bindPrefs();
+    const on = (act, fn) => { app.querySelector(`[data-act="${act}"]`).onclick = fn; };
+    on("fresh", () => startGame({ mode: "practice", practiceType: "fresh", queue: pickFreshQueue() }));
+    on("levels", renderLevels);
+    on("random", () => startGame({ mode: "random", queue: shuffle(allIds()).slice(0, RANDOM_COUNT) }));
+    on("timed", () => startGame({ mode: "timed", queue: shuffle(allIds()) }));
+    on("exam", renderExamMenu);
+    on("types", renderTypeMenu);
+    on("wrong", () => renderWrongBook(false));
+    on("honors", renderHonors);
+    on("cards", () => { activePull = null; renderCards(false); });
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- 印鉴录 ----------
+  function renderHonors() {
+    stopTimer();
+    game = null;
+    fb().setScene("home");
+    const rows = honors();
+    app.innerHTML = topbar("成就") + `
+      <section class="folio">
+        <header><h2>印鉴录</h2><span>已集 <b>${known.size}</b> / ${rows.length}</span></header>
+        <p>每解锁 1 枚印鉴另赠 1 包群英卡。按题目数收集时同题只计一次，模拟卷交卷后计入。<br>本机保存，可在右上角“设置”导出存档码备份。</p>
+        ${rows.map((h, i) => `
+          ${i === 8 ? "<h3>七卷通览</h3>" : ""}
+          <article class="imprint ${h.won ? "won" : ""}">
+            <i aria-hidden="true">${h.seal}</i>
+            <div><h4>${h.name}</h4><p>${h.label}</p>
+            <div class="track"><div style="width:${h.n / h.max * 100}%"></div></div></div>
+            <span>${h.won ? "已获" : h.n + " / " + h.max}</span>
+          </article>`).join("")}
+      </section>`;
+    bindPrefs();
+    app.querySelector(".back").onclick = renderHome;
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- 关卡地图 ----------
+  function renderLevels() {
+    game = null;
+    stopTimer();
+    fb().setScene("home");
+    app.innerHTML = `
+      ${topbar("朝代闯关")}
+      <p class="level-intro">全题答对解锁下一卷。每答对 5 题及全卷通关均赠对应朝代专属卡包，各卷自带专属乐律。</p>
+      <div class="levels">
+        ${ERAS.map((era, i) => {
+          const locked = i >= store.unlocked;
+          return `
+            <button style="--tone:${SCENES[era.id].ink}" class="level ${locked ? "locked" : ""}" data-era="${era.id}" ${locked ? "disabled" : ""}>
+              <span class="lseal">${locked ? icon("lock") : era.seal}</span>
+              <span class="info">
+                <h3>第${"一二三四五六七八九十"[i]}关 · ${era.name}</h3>
+                <small>${SCENES[era.id].title} · ${runStatus(era.id)}</small>
+              </span>
+              <span class="stars">${starText(store.stars[era.id] || 0)}</span>
+            </button>`;
+        }).join("")}
+      </div>
+      ${store.legacy && store.legacy.unlocked > 1 ? `<p class="legacy">旧版十题挑战 · 曾解锁至第 ${valid(store.legacy.unlocked, 7)} 关 · 共 ${ERAS.reduce((n, e) => n + valid((store.legacy.stars || {})[e.id], 3), 0)} 星。全卷进度独立计算。</p>` : ""}`;
+    bindPrefs();
+    app.querySelector(".back").onclick = renderHome;
+    app.querySelectorAll(".level:not(.locked)").forEach((btn) => {
+      btn.onclick = () => startLevel(btn.dataset.era);
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function runStatus(id) {
+    const run = store.runs[id], total = allIn(id).length;
+    if (!run) return "全卷 " + total + " 题";
+    if (!run.pending.length) return "已通关 · " + total + " 题";
+    return "已掌握 " + run.done.length + " / " + total;
+  }
+
+  function startLevel(eraId) {
+    if (ERAS.findIndex((e) => e.id === eraId) >= store.unlocked) return;
+    stopTimer();
+    game = null;
+    fb().setScene(eraId);
+    const era = eraOf(eraId), r = store.runs[eraId], theme = SCENES[eraId];
+    const resume = r && r.pending.length > 0;
+    const total = allIn(eraId).length;
+    const trackInfo = (fb().TRACKS || {})[eraId];
+    const eraCards = CARDS.filter((c) => c.era === eraId).map((c) => c.name).join("、");
+    app.innerHTML = topbar("朝代闯关") + `
+      <section class="prologue" style="--tone:${theme.ink}">
+        <div class="print">${panorama(eraId)}
+          <div class="caption"><small>第 ${String(ERAS.indexOf(era) + 1).padStart(2, "0")} 卷</small>
+          <h2>${era.name}</h2><b>${theme.title}</b></div>
+        </div>
+        <div class="words"><p>${theme.quote.length > 13 ? theme.quote.replace("，", "，<br>") : theme.quote}</p><cite>${theme.by}</cite></div>
+        <div class="mission"><b>${runStatus(eraId)}</b>
+          <p>${resume ? "还需答对 " + r.pending.length + " 题，已自动保存进度。" : "先答完全部题目，再集中补答错题。每题都答对一次即可通关。"}${trackInfo ? `<br/>本卷配乐：${esc(trackInfo.name)}（${esc(trackInfo.desc)}）` : ""}<br/>本卷可获「${era.name}卡包」：含 ${esc(eraCards)}</p>
+          <button class="btn begin">${resume ? "继续答题" : r ? "重考全卷" : "开始答题"}　→</button>
+          <small>按首答正确率评星 · 三星赠 3 包 · 两星赠 2 包 · 一星赠 1 包</small>
+        </div>
+      </section>`;
+    bindPrefs();
+    app.querySelector(".back").onclick = renderLevels;
+    app.querySelector(".begin").onclick = () => {
+      const run = resume ? r : { pending: shuffle(allIn(eraId)), done: [], missed: [], attempts: 0, score: 0, combo: 0, maxCombo: 0, phaseNotified: false };
+      store.runs[eraId] = run;
+      startGame({
+        mode: "level", eraId, run, total, queue: run.pending.map((k) => positions.get(k)),
+        correct: run.done.length, answered: run.attempts, score: run.score, combo: run.combo, maxCombo: run.maxCombo,
+      });
+    };
+    fb().playSfx("open", ERAS.indexOf(era) + 1);
+    window.scrollTo(0, 0);
+  }
+
+  function gradeRun(r) {
+    const ratio = (r.done.length - r.missed.length) / r.done.length;
+    return ratio >= 0.9 ? 3 : ratio >= 0.75 ? 2 : 1;
+  }
+
+  function recordLevel(g, q, right) {
+    const r = g.run;
+    r.pending.shift();
+    r.attempts++;
+    if (right) r.done.push(q.id);
+    else {
+      if (!r.missed.includes(q.id)) r.missed.push(q.id);
+      r.pending.push(q.id);
+      g.queue.push(positions.get(q.id));
+    }
+    Object.assign(r, { score: g.score, combo: g.combo, maxCombo: g.maxCombo });
+    if (!r.pending.length && r.done.length === g.total) {
+      const st = gradeRun(r);
+      store.stars[g.eraId] = Math.max(store.stars[g.eraId] || 0, st);
+      const index = ERAS.findIndex((e) => e.id === g.eraId);
+      store.unlocked = Math.max(store.unlocked, Math.min(ERAS.length, index + 2));
+      grantPacks(g.eraId, st, g, "");
+    }
+  }
+
+  function countLabel(g) {
+    const r = g.run;
+    const left = r.pending.filter((id) => !r.missed.includes(id)).length;
+    return left ? "首轮 " + (g.total - left + 1) + " / " + g.total : "补答 · 剩 " + r.pending.length + " 题";
+  }
+
+  // ---------- 模拟考试 ----------
+  function buildExam(key) {
+    const cfg = EXAMS[key];
+    const pick = (types, n) => {
+      const tagged = shuffle(idsWhere((q) => types.includes(q.type) && q.tags.includes(cfg.tag)));
+      const rest = shuffle(idsWhere((q) => types.includes(q.type) && !q.tags.includes(cfg.tag)));
+      return tagged.concat(rest).slice(0, n);
+    };
+    return pick(["single", "material"], cfg.single).concat(pick(["multi"], cfg.multi));
+  }
+
+  function persistExamDraft() {
+    if (!game || game.mode !== "exam") return;
+    store.examDraft = {
+      examKey: game.examKey,
+      queue: game.queue.map((qi) => QUESTIONS[qi].id),
+      answers: game.answers,
+      flagged: Array.from(game.flagged),
+      orders: game.examOrders,
+      idx: game.idx,
+      elapsed: game.elapsed,
+    };
+    save();
+  }
+
+  function renderExamMenu() {
+    stopTimer();
+    game = null;
+    fb().setScene("home");
+    const draft = store.examDraft;
+    const draftHtml = draft ? `
+      <div class="draft-card">
+        <h3>未交卷的模拟考试 · ${esc(EXAMS[draft.examKey].name)}</h3>
+        <p>已答 ${Object.keys(draft.answers).length} / ${draft.queue.length} 题${draft.flagged.length ? ` · 存疑 ${draft.flagged.length} 题` : ""} · 用时 ${fmtTime(draft.elapsed)}</p>
+        <div class="btn-row">
+          <button class="btn" data-resume-exam="1">继续作答 →</button>
+          <button class="btn secondary" data-discard-exam="1">放弃草稿</button>
+        </div>
+      </div>` : "";
+    app.innerHTML = `
+      ${topbar("模拟考试")}
+      ${draftHtml}
+      <div class="notice">模拟卷由题库按考试风格组卷，<b>不是历年真题</b>。答题中支持随时通过<b>答题卡</b>回看改答、标记存疑，离开时自动暂存进度；交卷后每答对 5 题同样获赠群英卡包。</div>
+      <div class="modes">
+        ${Object.entries(EXAMS).map(([k, c]) => `
+          <button class="mode-card ${k === "fakao" ? "" : "gold"}" data-exam="${k}">
+            <h3>${c.name}</h3><p>${c.desc}</p><p>最高分：${store.best[k]} / ${c.single + c.multi * 2}</p>
+          </button>`).join("")}
+      </div>`;
+    bindPrefs();
+    app.querySelector(".back").onclick = renderHome;
+    const resBtn = app.querySelector("[data-resume-exam]");
+    if (resBtn) {
+      resBtn.onclick = () => {
+        const d = store.examDraft;
+        if (!d) return;
+        startGame({
+          mode: "exam", examKey: d.examKey,
+          queue: d.queue.map((id) => positions.get(id)),
+          answers: Object.assign({}, d.answers),
+          flagged: new Set(d.flagged),
+          examOrders: Object.assign({}, d.orders),
+          idx: d.idx, elapsed: d.elapsed,
+        });
+      };
+    }
+    const disBtn = app.querySelector("[data-discard-exam]");
+    if (disBtn) {
+      disBtn.onclick = () => showConfirm({
+        title: "放弃未交卷草稿",
+        message: "确定清空当前未交卷的模拟考草稿吗？未交卷记录不会计入错题本和统计。",
+        confirmText: "确定放弃",
+        onConfirm: () => { store.examDraft = null; save(); renderExamMenu(); },
+      });
+    }
+    app.querySelectorAll("[data-exam]").forEach((b) => {
+      b.onclick = () => {
+        const beginNew = () => {
+          store.examDraft = null;
+          save();
+          startGame({ mode: "exam", examKey: b.dataset.exam, queue: buildExam(b.dataset.exam) });
+        };
+        if (store.examDraft) {
+          showConfirm({
+            title: "开始新模拟卷",
+            message: "开始新试卷将覆盖当前未交卷的草稿，是否继续？",
+            confirmText: "开始新卷",
+            onConfirm: beginNew,
+          });
+        } else beginNew();
+      };
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function openExamSheet() {
+    if (!game || game.mode !== "exam") return;
+    const total = game.queue.length;
+    const answeredCount = Object.keys(game.answers).length;
+    const cells = Array.from({ length: total }, (_, i) => {
+      const done = !!(game.answers[i] && game.answers[i].length);
+      const flagged = game.flagged.has(i);
+      const cur = i === game.idx;
+      return `<button class="sheet-cell ${done ? "done" : ""} ${cur ? "cur" : ""} ${flagged ? "flagged" : ""}" data-jump="${i}">${i + 1}</button>`;
+    }).join("");
+    const mask = showModal({
+      title: `答题卡（已答 ${answeredCount} / ${total}）`,
+      bodyHtml: `
+        <div class="sheet-legend">
+          <span><i style="background:var(--opt-right-bg);border:1px solid var(--green)"></i>已答</span>
+          <span><i style="background:var(--surface);border:1px solid var(--rule)"></i>未答</span>
+          <span><i style="background:var(--amber);border-radius:50%"></i>存疑（${game.flagged.size}）</span>
+        </div>
+        <div class="sheet-grid">${cells}</div>`,
+      actions: [
+        { label: "继续答题", secondary: true },
+        { label: "立即交卷", onClick: confirmExamSubmit },
+      ],
+    });
+    mask.querySelectorAll("[data-jump]").forEach((btn) => {
+      btn.onclick = () => {
+        const target = Number(btn.dataset.jump);
+        closeModal();
+        if (target !== game.idx) {
+          game.idx = target;
+          fb().cue("page");
+          persistExamDraft();
+          renderQuestion();
+        }
+      };
+    });
+  }
+
+  function confirmExamSubmit() {
+    if (!game || game.mode !== "exam") return;
+    const total = game.queue.length;
+    const answeredCount = Object.keys(game.answers).length;
+    const missing = total - answeredCount;
+    const flags = game.flagged.size;
+    if (missing === 0 && flags === 0) { submitExamNow(); return; }
+    const parts = [];
+    if (missing > 0) parts.push(`还有 ${missing} 道题尚未作答`);
+    if (flags > 0) parts.push(`有 ${flags} 道题标记了“存疑”`);
+    showConfirm({
+      title: "确认交卷",
+      message: `${parts.join("，")}。确定现在交卷并统计成绩吗？`,
+      confirmText: "确认交卷",
+      cancelText: "回去检查",
+      onConfirm: submitExamNow,
+    });
+  }
+
+  function submitExamNow() {
+    if (!game || game.mode !== "exam") return;
+    game.records = game.queue.map((qi, i) => {
+      const q = QUESTIONS[qi];
+      const sel = game.answers[i] || [];
+      const right = sel.length > 0 && isCorrect(q, sel);
+      return { qi, sel, right };
+    });
+    game.answered = game.records.length;
+    game.correct = game.records.filter((r) => r.right).length;
+    store.examDraft = null;
+    save();
+    finishGame();
+  }
+
+  // ---------- 题型专练 ----------
+  function renderTypeMenu() {
+    stopTimer();
+    game = null;
+    fb().setScene("home");
+    const items = [
+      ["single", "单选题", "四选一，考查基础知识点。"],
+      ["multi", "多选题", "选出全部正确项，错选、漏选均不得分。"],
+      ["judge", "判断题", "判断陈述是否正确，专治易混点。"],
+      ["material", "材料分析题", "阅读史料原文或案例，结合所学作答。"],
+    ];
+    app.innerHTML = `
+      ${topbar("题型专练")}
+      <div class="modes">
+        ${items.map(([t, n, d], i) => `
+          <button class="mode-card ${["", "gold", "green", "blue"][i]}" data-type="${t}">
+            <h3>${n}</h3><p>${d}</p><p>共 ${countType(t)} 题，每次随机 ${PRACTICE_COUNT} 题。</p>
+          </button>`).join("")}
+      </div>`;
+    bindPrefs();
+    app.querySelector(".back").onclick = renderHome;
+    app.querySelectorAll("[data-type]").forEach((b) => {
+      b.onclick = () => {
+        const ids = idsWhere((q) => q.type === b.dataset.type);
+        if (!ids.length) {
+          showModal({ title: "提示", bodyHtml: "<p>该题型暂无题目。</p>", actions: [{ label: "知道了" }] });
+          return;
+        }
+        startGame({ mode: "practice", practiceType: b.dataset.type, queue: shuffle(ids).slice(0, PRACTICE_COUNT) });
+      };
+    });
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- 开始游戏 ----------
+  function startGame(opts) {
+    stopTimer();
+    game = Object.assign({
+      idx: 0, score: 0, combo: 0, maxCombo: 0, correct: 0, answered: 0,
+      timeLeft: TIMED_SECONDS, elapsed: 0, penalty: 0, bonus: 0, packsWon: 0,
+      answeredThis: false, userPaused: false, hintUsed: false,
+      order: [], sel: new Set(), records: [], badges: [],
+      answers: {}, flagged: new Set(), examOrders: {},
+    }, opts);
+    if (game.mode === "level") fb().setScene(game.eraId);
+    else if (game.mode === "timed") fb().setScene("timed");
+    else if (game.mode === "exam") fb().setScene("exam");
+    else fb().setScene("home");
+
+    game.start = performance.now() - (game.mode === "exam" ? game.elapsed * 1000 : 0);
+    game.pausedAt = (background || game.userPaused) ? performance.now() : null;
+    if (["timed", "exam"].includes(game.mode)) timerId = setInterval(syncClock, 100);
+    if (game.mode === "exam") persistExamDraft();
+    renderQuestion();
+  }
+
+  let background = document.hidden;
+  let nativePaused = false;
+  function isClockFrozen() {
+    return background || (game && game.userPaused);
+  }
+  function syncClock() {
+    if (!game || isClockFrozen()) return;
+    const seconds = Math.floor((performance.now() - game.start) / 1000);
+    if (game.mode === "timed") {
+      const left = Math.max(0, Math.min(TIMED_SECONDS + 30, TIMED_SECONDS - seconds - (game.penalty || 0) + (game.bonus || 0)));
+      if (left === game.timeLeft) return;
+      game.timeLeft = left;
+      fb().setUrgent(left > 0 && left <= 10);
+      updateTimer();
+      if (!left) finishGame();
+      else if (left <= 10 && !game.answeredThis) fb().cue("tick");
+    } else if (game.mode === "exam" && seconds !== game.elapsed) {
+      game.elapsed = seconds;
+      const label = app.querySelector(".time-left");
+      if (label) label.textContent = fmtTime(seconds);
+    }
+  }
+  function visibility() {
+    const hidden = nativePaused || document.hidden;
+    if (background === hidden) return;
+    const wasFrozen = isClockFrozen();
+    background = hidden;
+    const nowFrozen = isClockFrozen();
+    if (fb().pause) fb().pause(nowFrozen);
+    if (!game) return;
+    if (!wasFrozen && nowFrozen) game.pausedAt = performance.now();
+    else if (wasFrozen && !nowFrozen && game.pausedAt != null) {
+      game.start += performance.now() - game.pausedAt;
+      game.pausedAt = null;
+      syncClock();
+    }
+    if (hidden && game.mode === "exam") persistExamDraft();
+  }
+  function toggleTimedPause(on) {
+    if (!game || game.mode !== "timed") return;
+    if (game.userPaused === on) return;
+    const wasFrozen = isClockFrozen();
+    game.userPaused = on;
+    const nowFrozen = isClockFrozen();
+    if (fb().pause) fb().pause(nowFrozen);
+    if (!wasFrozen && nowFrozen) {
+      game.pausedAt = performance.now();
+      fb().playSfx("pause");
+      const veil = document.createElement("div");
+      veil.className = "pause-veil";
+      veil.innerHTML = `
+        <div class="pause-box">
+          <h3>竞速已暂停</h3>
+          <p>剩余时间 <b>${game.timeLeft} 秒</b> · 题面已隐藏，恢复后继续计时。</p>
+          <div class="btn-row">
+            <button class="btn" data-resume-timed="1">继续竞速</button>
+            <button class="btn secondary" data-quit-timed="1">退出本局</button>
+          </div>
+        </div>`;
+      veil.querySelector("[data-resume-timed]").onclick = () => toggleTimedPause(false);
+      veil.querySelector("[data-quit-timed]").onclick = () => { toggleTimedPause(false); renderHome(); };
+      document.body.appendChild(veil);
+    } else if (wasFrozen && !nowFrozen) {
+      document.querySelectorAll(".pause-veil").forEach((el) => el.remove());
+      if (game.pausedAt != null) {
+        game.start += performance.now() - game.pausedAt;
+        game.pausedAt = null;
+      }
+      syncClock();
+    }
+  }
+
+  window.fzPause = (value) => { nativePaused = value; visibility(); };
+  document.addEventListener("visibilitychange", visibility);
+  window.fzBack = () => {
+    const lb = document.querySelector(".lightbox-mask");
+    if (lb) { lb.remove(); return true; }
+    if (activeModal) { closeModal(); return true; }
+    if (game && game.userPaused) { toggleTimedPause(false); return true; }
+    if (app.querySelector(".hero")) return false;
+    const back = app.querySelector(".back");
+    if (back) back.click(); else renderHome();
+    return true;
+  };
+
+  function updateTimer() {
+    const barWrap = app.querySelector(".progress.timer");
+    const bar = app.querySelector(".progress.timer > div");
+    const label = app.querySelector(".time-left");
+    const t = Math.max(0, game.timeLeft);
+    if (bar) bar.style.width = Math.min(100, (t / TIMED_SECONDS) * 100) + "%";
+    if (label) {
+      label.textContent = t + " 秒";
+      label.classList.toggle("urgent", t <= 10);
+    }
+    if (barWrap) barWrap.classList.toggle("urgent", t <= 10);
+  }
+
+  // ---------- 闯关：首轮结束进入补答过渡卡片 ----------
+  function renderPhaseTransition() {
+    if (!game || !game.run) return;
+    const r = game.run;
+    r.phaseNotified = true;
+    save();
+    fb().cue("phase");
+    const modeName = `闯关 · ${eraOf(game.eraId).name}`;
+    app.innerHTML = `
+      ${topbar(modeName, "← 暂离")}
+      ${ribbon(game.eraId)}
+      <div class="progress"><div style="width:${(r.done.length / game.total) * 100}%"></div></div>
+      <section class="phase-card">
+        <h3>首轮 ${game.total} 题已完成</h3>
+        <p>本卷首答已掌握 <b>${r.done.length}</b> 题，还剩 <b>${r.pending.length}</b> 道曾答错的题目。<br/>接下来集中补答清零即可通关解锁下一卷并赢取专属卡包。</p>
+        <button class="btn begin">开始补答（${r.pending.length} 题）→</button>
+      </section>`;
+    bindPrefs();
+    app.querySelector(".back").onclick = renderLevels;
+    app.querySelector(".begin").onclick = () => renderQuestion();
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- 题目渲染 ----------
+  function renderQuestion() {
+    if (!game) return;
+    clearAutoNext();
+    if (game.run) {
+      const r = game.run;
+      const unseenLeft = r.pending.filter((id) => !r.missed.includes(id)).length;
+      if (unseenLeft === 0 && r.pending.length > 0 && !r.phaseNotified && r.attempts >= game.total) {
+        renderPhaseTransition();
+        return;
+      }
+    }
+    if (game.mode === "timed" && game.idx >= game.queue.length) game.queue = game.queue.concat(shuffle(allIds()));
+    const qi = game.queue[game.idx];
+    const q = QUESTIONS[qi];
+    window.scrollTo(0, 0);
+    game.moving = false;
+    game.answeredThis = false;
+    game.hintUsed = false;
+
+    const isExam = game.mode === "exam";
+    const multi = q.type === "multi";
+    if (isExam) {
+      if (!game.examOrders[game.idx]) {
+        game.examOrders[game.idx] = nextOrder(q);
+        persistExamDraft();
+      }
+      game.order = game.examOrders[game.idx];
+      game.sel = new Set(game.answers[game.idx] || []);
+    } else {
+      game.sel = new Set();
+      game.order = nextOrder(q);
+      save();
+    }
+
+    const modeName = {
+      level: `闯关 · ${eraOf(game.eraId).name}`, random: "随机挑战", timed: "限时竞速", review: "错题重练",
+      fav: "重点收藏重练", exam: game.examKey ? EXAMS[game.examKey].name : "", practice: `专练 · ${TYPE_NAME[game.practiceType] || ""}`,
+    }[game.mode] || "专项练习";
+
+    let left;
+    if (game.mode === "level") left = `<span class="coverage">${countLabel(game)}</span>`;
+    else if (game.mode === "timed") left = `<span>剩余 <b class="time-left ${game.timeLeft <= 10 ? "urgent" : ""}">${game.timeLeft} 秒</b></span>`;
+    else if (isExam) left = `<span>第 ${game.idx + 1} / ${game.queue.length} 题 · 用时 <b class="time-left">${fmtTime(game.elapsed)}</b></span>`;
+    else left = `<span>第 ${game.idx + 1} / ${game.queue.length} 题</span>`;
+
+    const progressPct = game.mode === "timed"
+      ? Math.min(100, (game.timeLeft / TIMED_SECONDS) * 100)
+      : game.run
+        ? (game.run.done.length / game.total) * 100
+        : isExam
+          ? (Object.keys(game.answers).length / game.queue.length) * 100
+          : ((game.idx + 1) / game.queue.length) * 100;
+
+    const progress = game.mode === "timed"
+      ? `<div class="progress timer ${game.timeLeft <= 10 ? "urgent" : ""}"><div style="width:${progressPct}%"></div></div>`
+      : `<div class="progress"><div style="width:${progressPct}%"></div></div>`;
+
+    let right = "";
+    if (game.mode === "timed") {
+      right = `<div class="hud-right"><span>得分 <span class="score">${game.score}</span></span><button class="hud-btn" data-act="pause-timed" data-silent="1">暂停</button></div>`;
+    } else if (isExam) {
+      right = `<span class="coverage">已答 ${Object.keys(game.answers).length} / ${game.queue.length}</span>`;
+    } else {
+      right = `<span>得分 <span class="score">${game.score}</span></span>`;
+    }
+
+    const flagged = isExam && game.flagged.has(game.idx);
+    const isLastExam = isExam && game.idx === game.queue.length - 1;
+    const isFav = bookmarks.has(q.id);
+    const allowHint = !isExam && game.mode !== "timed" && (q.source || q.options.length > 2);
+    const packLeft = PACK_EVERY - store.gacha.progress;
+
+    app.innerHTML = `
+      ${topbar(modeName, game.run || isExam ? "← 暂离" : "← 退出")}
+      ${game.run ? ribbon(game.eraId) : ""}
+      <div class="hud">${left}<span class="combo">${game.combo >= 2 && !isExam ? `连对 ×${game.combo}` : ""}</span>${right}</div>
+      ${progress}
+      ${!isExam ? `<div class="pack-meter"><span>再答对 <b>${packLeft}</b> 题获赠 ${game.mode === "level" ? eraOf(game.eraId).name + "卡包" : "群英卡包"}</span><span>已有卡包 <b>${totalPacks()}</b></span></div>` : ""}
+      <div class="qcard card-enter">
+        <div class="era-tag">
+          <span>${esc(eraOf(q.era).name)} · ${TYPE_NAME[q.type]}${multi ? "（选出所有正确项）" : ""}</span>
+          <div class="q-tools">
+            ${flagged ? '<span class="flag-pill">已标存疑</span>' : ""}
+            ${allowHint ? `<button class="qtool" data-qhint="1" data-silent="1" title="查看典籍出处或排除一项错误选项">锦囊</button>` : ""}
+            <button class="qtool ${isFav ? "on" : ""}" data-qfav="1" data-silent="1" title="加入或移出重点收藏夹">${isFav ? "★ 已藏" : "☆ 收藏"}</button>
+          </div>
+        </div>
+        <div id="hint-slot"></div>
+        ${q.material && game.mode !== "timed" && !isExam ? reenact(q) : ""}
+        ${q.material ? `<blockquote class="material">${esc(q.material)}</blockquote>` : ""}
+        <h2>${stem(q)}</h2>
+        <div class="options${multi ? " many" : ""}">
+          ${game.order.map((oi, pos) => {
+            const chosen = isExam && game.sel.has(oi);
+            return `
+              <button class="opt ${chosen ? "selected" : ""}" data-oi="${oi}" ${multi || isExam ? `aria-pressed="${chosen}"` : ""}>
+                <span class="key">${q.type === "judge" ? (oi === 0 ? "✔" : "✘") : KEYS[pos]}</span><span class="choice">${esc(q.options[oi])}</span>
+              </button>`;
+          }).join("")}
+        </div>
+        ${!isExam && multi ? `<div class="sticky-bar"><button class="btn submit-btn" disabled>提交答案</button></div>` : ""}
+        ${isExam ? `
+          <div class="sticky-bar exam-bar">
+            <button class="ebtn" data-exam-prev="1" ${game.idx === 0 ? "disabled" : ""}>← 上一题</button>
+            <button class="ebtn ${flagged ? "active" : ""}" data-exam-flag="1">${flagged ? "★ 已存疑" : "☆ 存疑"}</button>
+            <button class="ebtn" data-exam-sheet="1">答题卡</button>
+            ${isLastExam
+              ? `<button class="ebtn primary" data-exam-submit="1">交卷 (${Object.keys(game.answers).length}/${game.queue.length})</button>`
+              : `<button class="ebtn primary" data-exam-next="1">下一题 →</button>`}
+          </div>` : ""}
+        <div class="feedback" role="status"></div>
+      </div>
+      <p class="hint">键盘：1–4 或 A–D 选择${multi ? "（多选可多次选择）" : ""}，回车${isExam ? "下一题 / 交卷" : multi ? "提交 / 下一题" : "进入下一题"}${!isExam && game.mode !== "timed" ? " · 揭晓后可左滑切题" : ""}</p>`;
+
+    bindPrefs();
+    app.querySelector(".back").onclick = () => {
+      if (game.run) { renderLevels(); return; }
+      if (isExam) { persistExamDraft(); renderExamMenu(); return; }
+      showConfirm({
+        title: "退出本局",
+        message: "确定退出本局吗？已答的题目会保留学习记录与卡包进度。",
+        confirmText: "确定退出",
+        onConfirm: renderHome,
+      });
+    };
+
+    const favBtn = app.querySelector("[data-qfav]");
+    if (favBtn) {
+      favBtn.onclick = () => {
+        if (bookmarks.has(q.id)) bookmarks.delete(q.id);
+        else bookmarks.add(q.id);
+        store.bookmarks = Array.from(bookmarks);
+        save();
+        const nowFav = bookmarks.has(q.id);
+        favBtn.classList.toggle("on", nowFav);
+        favBtn.textContent = nowFav ? "★ 已藏" : "☆ 收藏";
+        fb().cue("bookmark");
+      };
+    }
+
+    const hintBtn = app.querySelector("[data-qhint]");
+    if (hintBtn) {
+      hintBtn.onclick = () => {
+        if (game.hintUsed || game.answeredThis) return;
+        game.hintUsed = true;
+        hintBtn.disabled = true;
+        hintBtn.textContent = "已用锦囊";
+        fb().cue("hint");
+        const answers = new Set([q.answer].flat());
+        const wrongOpts = game.order.filter((oi) => !answers.has(oi));
+        const hints = [];
+        if (q.source) hints.push(`典籍线索：据《${q.source.replace(/^《|》$/g, "")}》`);
+        if (wrongOpts.length >= 1 && q.options.length > 2) {
+          const drop = wrongOpts[Math.floor(Math.random() * wrongOpts.length)];
+          const btn = app.querySelector(`.opt[data-oi="${drop}"]`);
+          if (btn) {
+            btn.classList.add("eliminated");
+            btn.disabled = true;
+            if (game.sel.has(drop)) {
+              game.sel.delete(drop);
+              btn.classList.remove("selected");
+              const sbEl = app.querySelector(".submit-btn");
+              if (sbEl) sbEl.disabled = game.sel.size === 0;
+            }
+          }
+          hints.push("已为你划除 1 项明显干扰项");
+        }
+        if (!hints.length) hints.push(`所属朝代：${eraOf(q.era).name}`);
+        app.querySelector("#hint-slot").innerHTML = `<div class="hint-box">💡 锦囊：${esc(hints.join("；"))}</div>`;
+      };
+    }
+
+    const pauseBtn = app.querySelector('[data-act="pause-timed"]');
+    if (pauseBtn) pauseBtn.onclick = () => toggleTimedPause(true);
+
+    if (isExam) {
+      app.querySelector("[data-exam-prev]").onclick = () => {
+        if (game.idx > 0) { game.idx--; fb().cue("page"); persistExamDraft(); renderQuestion(); }
+      };
+      app.querySelector("[data-exam-flag]").onclick = () => {
+        if (game.flagged.has(game.idx)) game.flagged.delete(game.idx);
+        else game.flagged.add(game.idx);
+        persistExamDraft();
+        renderQuestion();
+      };
+      app.querySelector("[data-exam-sheet]").onclick = openExamSheet;
+      const nextBtn = app.querySelector("[data-exam-next]");
+      if (nextBtn) nextBtn.onclick = () => {
+        if (game.idx < game.queue.length - 1) { game.idx++; fb().cue("page"); persistExamDraft(); renderQuestion(); }
+      };
+      const subBtn = app.querySelector("[data-exam-submit]");
+      if (subBtn) subBtn.onclick = confirmExamSubmit;
+    }
+
+    app.querySelectorAll(".opt").forEach((btn) => {
+      btn.onclick = () => {
+        const oi = Number(btn.dataset.oi);
+        if (isExam) {
+          const hadAnswer = !!(game.answers[game.idx] && game.answers[game.idx].length);
+          if (multi) {
+            const added = !game.sel.has(oi);
+            if (added) game.sel.add(oi); else game.sel.delete(oi);
+            if (!added) fb().playSfx("deselect");
+            btn.setAttribute("aria-pressed", String(btn.classList.toggle("selected", added)));
+            if (game.sel.size) game.answers[game.idx] = Array.from(game.sel).sort((a, b) => a - b);
+            else delete game.answers[game.idx];
+          } else {
+            game.sel = new Set([oi]);
+            game.answers[game.idx] = [oi];
+            app.querySelectorAll(".opt").forEach((b) => {
+              const on = Number(b.dataset.oi) === oi;
+              b.classList.toggle("selected", on);
+              b.setAttribute("aria-pressed", String(on));
+            });
+          }
+          persistExamDraft();
+          const cov = app.querySelector(".hud .coverage");
+          if (cov) cov.textContent = `已答 ${Object.keys(game.answers).length} / ${game.queue.length}`;
+          const bar = app.querySelector(".progress > div");
+          if (bar) bar.style.width = (Object.keys(game.answers).length / game.queue.length) * 100 + "%";
+          const sub = app.querySelector("[data-exam-submit]");
+          if (sub) sub.textContent = `交卷 (${Object.keys(game.answers).length}/${game.queue.length})`;
+          if (!multi && !hadAnswer && game.idx < game.queue.length - 1) {
+            later(() => {
+              if (!game || game.mode !== "exam") return;
+              game.idx++;
+              persistExamDraft();
+              renderQuestion();
+            }, reduced() ? 0 : 185);
+          }
+          return;
+        }
+        if (multi) {
+          if (game.answeredThis) return;
+          const added = !game.sel.has(oi);
+          if (added) game.sel.add(oi); else game.sel.delete(oi);
+          if (!added) fb().playSfx("deselect");
+          btn.setAttribute("aria-pressed", String(btn.classList.toggle("selected", added)));
+          app.querySelector(".submit-btn").disabled = game.sel.size === 0;
+        } else {
+          answer(oi);
+        }
+      };
+    });
+
+    const sb = app.querySelector(".submit-btn");
+    if (sb) sb.onclick = () => answer(game.sel);
+  }
+
+  function floatText(text, kind = "") {
+    if (reduced()) return;
+    const el = document.createElement("div");
+    el.className = "float-score" + (kind ? " " + kind : "");
+    el.textContent = text;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 950);
+  }
+
+  function answer(sel) {
+    if (!game || game.answeredThis || isClockFrozen() || game.mode === "exam") return;
+    syncClock();
+    if (!game) return;
+    game.answeredThis = true;
+    const qi = game.queue[game.idx];
+    const q = QUESTIONS[qi];
+    const right = isCorrect(q, sel);
+    const selSet = sel instanceof Set ? sel : new Set([sel]);
+
+    game.answered++;
+    const record = { qi, sel: Array.from(selSet), right };
+    if (!game.run) game.records.push(record);
+    if (right) game.correct++;
+
+    tally(record, game.mode, game, true);
+    if (right) {
+      game.combo++;
+      game.maxCombo = Math.max(game.maxCombo, game.combo);
+      record.gain = (q.type === "multi" || q.type === "material" ? 150 : 100) + Math.min(100, (game.combo - 1) * 20);
+      game.score += record.gain;
+    } else game.combo = 0;
+    if (game.run) recordLevel(game, q, right);
+    const gained = collect(game, true);
+    save();
+
+    app.querySelectorAll(".opt").forEach((btn) => {
+      btn.disabled = true;
+      const v = Number(btn.dataset.oi);
+      if (selSet.has(v)) btn.classList.add("pending");
+    });
+    const sb = app.querySelector(".submit-btn");
+    if (sb) sb.disabled = true;
+    const hb = app.querySelector("[data-qhint]");
+    if (hb) hb.disabled = true;
+
+    const reveal = () => {
+      if (!game) return;
+      const correctSet = new Set(Array.isArray(q.answer) ? q.answer : [q.answer]);
+      let firstCorrectBtn = null;
+      app.querySelectorAll(".opt").forEach((btn) => {
+        const v = Number(btn.dataset.oi);
+        btn.classList.remove("selected", "pending", "eliminated");
+        if (correctSet.has(v)) {
+          btn.classList.add("correct");
+          if (!selSet.has(v)) btn.classList.add("omitted");
+          btn.setAttribute("aria-label", (selSet.has(v) ? "选对，" : q.type === "multi" ? "漏选，" : "正确答案，") + q.options[v]);
+          if (!firstCorrectBtn) firstCorrectBtn = btn;
+        } else if (selSet.has(v)) {
+          btn.classList.add("wrong");
+          btn.setAttribute("aria-label", "错选，" + q.options[v]);
+        }
+      });
+      const submitBtn = app.querySelector(".submit-btn");
+      if (submitBtn) submitBtn.parentElement.remove();
+
+      const qcard = app.querySelector(".qcard");
+      if (qcard) qcard.classList.add(right ? "flash-right" : "flash-wrong");
+
+      if (right) {
+        const gain = record.gain;
+        fb().cue("correct", game.combo);
+        fb().spawnSparks(firstCorrectBtn);
+        if (game.run && game.run.done.length % 10 === 0) {
+          fb().playSfx("star");
+          grantPacks(game.eraId, 1, game, `已掌握 ${game.run.done.length} 题里程碑`);
+          save();
+        }
+        floatText(game.combo >= 3 ? `连对 ×${game.combo} · +${gain}` : `+${gain}`);
+        if (game.mode === "timed") {
+          let extraSec = 0;
+          if (q.type === "multi" || q.type === "material") extraSec += 2;
+          if (game.combo > 0 && game.combo % 5 === 0) extraSec += 3;
+          if (extraSec > 0) {
+            game.bonus = (game.bonus || 0) + extraSec;
+            syncClock();
+            if (!game) return;
+            fb().cue("bonus");
+            floatText(`+${extraSec} 秒`, "bonus");
+          }
+        }
+      } else {
+        fb().cue("wrong");
+        if (game.mode === "timed") {
+          game.penalty = (game.penalty || 0) + 5;
+          syncClock();
+          if (!game) return;
+          floatText("-5 秒", "neg");
+        }
+      }
+
+      const meter = app.querySelector(".pack-meter");
+      if (meter) {
+        const packLeft = PACK_EVERY - store.gacha.progress;
+        meter.innerHTML = `<span>再答对 <b>${packLeft}</b> 题获赠 ${game.mode === "level" ? eraOf(game.eraId).name + "卡包" : "群英卡包"}</span><span>已有卡包 <b>${totalPacks()}</b></span>`;
+      }
+      const scoreEl = app.querySelector(".score");
+      if (scoreEl) {
+        scoreEl.textContent = game.score;
+        if (right) { scoreEl.classList.remove("bump"); void scoreEl.offsetWidth; scoreEl.classList.add("bump"); }
+      }
+      const comboEl = app.querySelector(".combo");
+      if (comboEl) comboEl.textContent = game.combo >= 2 ? `连对 ×${game.combo}` : "";
+      if (game.run) {
+        const n = game.run.done.length;
+        app.querySelector(".coverage").textContent = "已掌握 " + n + " / " + game.total;
+        app.querySelector(".progress > div").style.width = (n / game.total) * 100 + "%";
+      }
+
+      if (game.mode === "timed") {
+        if (game.timeLeft <= 0) { finishGame(); return; }
+        later(() => { if (game && game.mode === "timed" && game.timeLeft > 0) next(); }, right ? 400 : 1050);
+        return;
+      }
+
+      const isLast = game.idx >= game.queue.length - 1;
+      const milestone = game.run && right && !isLast && (game.run.done.length % 10 === 0);
+      const willAuto = autoNext && right && !isLast;
+      app.querySelector(".feedback").innerHTML = `
+        <div class="explain" id="exp-box">
+          <b>${right ? (game.run && game.run.missed.includes(q.id) ? "✓ 补答通过" : milestone ? "✓ 已掌握 " + game.run.done.length + " 题！（赠 1 朝代卡包）" : "✓ 答对了！") : game.run ? "答错了 · 本题将再次出现" : "✘ 答错了。"}</b>
+          正确答案：${esc(answerText(q))}<br/>${esc(q.explain)}${cite(q)}${badgeLine(gained)}${timeline(q)}
+          ${willAuto ? `<div class="auto-bar" id="auto-bar"><span>1.8s 后自动下一题 · 点此暂停细读</span><div class="auto-track"><i></i></div></div>` : ""}
+        </div>
+        <div class="sticky-bar"><button class="btn next-btn" disabled>${isLast ? "查看结果" : game.run && game.run.missed.includes(game.run.pending[0]) ? "继续补答 →" : "下一题 →"}</button></div>`;
+      const nb = app.querySelector(".next-btn");
+      nb.onclick = next;
+      later(() => { if (nb) nb.disabled = false; }, 165);
+
+      if (willAuto) {
+        const stopAuto = () => {
+          clearAutoNext();
+          const ab = app.querySelector("#auto-bar");
+          if (ab) ab.innerHTML = "<span>已暂停自动切题，可安心细读解析</span>";
+        };
+        const expBox = app.querySelector("#exp-box");
+        if (expBox) expBox.onclick = stopAuto;
+        autoNextTimer = setTimeout(() => {
+          autoNextTimer = null;
+          if (game && game.answeredThis && !game.moving && !activeModal) next();
+        }, 1850);
+      }
+    };
+
+    if (game.mode === "timed") reveal();
+    else later(reveal, reduced() ? 0 : 100);
+  }
+
+  function next() {
+    if (!game || game.moving || !game.answeredThis) return;
+    clearAutoNext();
+    game.moving = true;
+    const button = app.querySelector(".next-btn");
+    if (button) button.disabled = true;
+    if (game.mode !== "timed") fb().playSfx("page");
+    const go = () => {
+      if (!game) return;
+      if (game.run) game.queue.shift();
+      else game.idx++;
+      if (game.mode !== "timed" && game.idx >= game.queue.length) return finishGame();
+      renderQuestion();
+    };
+    const card = app.querySelector(".qcard");
+    if (card && game.mode !== "timed" && !reduced()) {
+      card.classList.add("card-leave");
+      later(go, 105);
+    } else {
+      go();
+    }
+  }
+
+  // ---------- 结算 ----------
+  function finishGame() {
+    if (!game) return;
+    stopTimer();
+    const g = game;
+    game = null;
+    fb().setScene("home");
+    const acc = g.run ? Math.round((g.total - g.run.missed.length) * 100 / g.total) : g.answered ? Math.round((g.correct / g.answered) * 100) : 0;
+    const rank = rankOf(acc);
+    let headline = "", extra = "", review = "", bigScore = g.score, earnedStars = 0, celebrated = false;
+    let actions = `<button class="btn" data-act="home">返回首页</button>`;
+
+    if (g.mode === "level") {
+      const eraIndex = ERAS.findIndex((e) => e.id === g.eraId);
+      const era = ERAS[eraIndex];
+      earnedStars = gradeRun(g.run);
+      celebrated = true;
+      headline = era.name + " · 全卷通关";
+      extra = ribbon(g.eraId) + `<div class="stars-big">${[0, 1, 2].map((i) =>
+        `<span class="star" data-si="${i}">${i < earnedStars ? "★" : "☆"}</span>`).join("")}</div>
+        <p class="msg">已掌握 ${g.total} 题 · 首答正确 ${g.total - g.run.missed.length} 题 · 补答 ${g.answered - g.total} 次</p>`;
+      if (g.run.missed.length) {
+        review = `<h3 class="review-title">本卷首答错题复盘（${g.run.missed.length} 题）</h3>` + g.run.missed.map((id) => {
+          const q = QUESTIONS[positions.get(id)];
+          return `<div class="wrong-item">
+            <div class="meta">${esc(eraOf(q.era).name)} · ${TYPE_NAME[q.type]}</div>
+            ${q.material ? `<blockquote class="material small">${esc(q.material)}</blockquote>` : ""}
+            <div class="q">${esc(q.q)}</div>
+            <div class="a">✔ 正确答案：${esc(answerText(q))}</div>
+            <div class="e">${esc(q.explain)}${cite(q)}</div>
+          </div>`;
+        }).join("");
+      }
+      actions = `
+        <button class="btn secondary" data-act="retry">再来一次</button>
+        ${eraIndex < ERAS.length - 1 ? `<button class="btn" data-act="next">下一关：${ERAS[eraIndex + 1].name}</button>` : ""}
+        <button class="btn secondary" data-act="levels">关卡地图</button>`;
+    } else if (g.mode === "random" || g.mode === "timed") {
+      const isBest = g.score > store.best[g.mode];
+      if (isBest) store.best[g.mode] = g.score;
+      celebrated = isBest && g.score > 0;
+      headline = celebrated ? "新纪录！" : (g.mode === "timed" ? "时间到！" : "挑战完成");
+      actions = `<button class="btn" data-act="again">再来一局</button><button class="btn secondary" data-act="home">返回首页</button>`;
+    } else if (g.mode === "exam") {
+      g.records.forEach((r) => tally(r, g.mode, g, false));
+      const cfg = EXAMS[g.examKey];
+      const full = cfg.single + cfg.multi * 2;
+      bigScore = g.records.reduce((s, r) => s + (r.right ? (QUESTIONS[r.qi].type === "multi" ? 2 : 1) : 0), 0);
+      const isBest = bigScore > store.best[g.examKey];
+      if (isBest) store.best[g.examKey] = bigScore;
+      celebrated = acc >= 60;
+      headline = `${cfg.name} · 交卷${isBest && bigScore > 0 ? "（新纪录）" : ""}`;
+      extra = `<p class="msg">满分 ${full} 分 · 用时 ${fmtTime(g.elapsed)} · 模拟卷非历年真题</p>`;
+      const wrongs = g.records.filter((r) => !r.right);
+      review = wrongs.length ? `<h3 class="review-title">错题复盘（${wrongs.length} 题）</h3>` + wrongs.map((r) => {
+        const q = QUESTIONS[r.qi];
+        return `<div class="wrong-item">
+          <div class="meta">${esc(eraOf(q.era).name)} · ${TYPE_NAME[q.type]}</div>
+          ${q.material ? `<blockquote class="material small">${esc(q.material)}</blockquote>` : ""}
+          <div class="q">${esc(q.q)}</div>
+          <div class="mine">✘ 你的答案：${esc(r.sel.length ? r.sel.map((i) => q.options[i]).join("；") : "（未作答）")}</div>
+          <div class="a">✔ 正确答案：${esc(answerText(q))}</div>
+          <div class="e">${esc(q.explain)}${cite(q)}</div>
+        </div>`;
+      }).join("") : `<p class="msg">全部正确，无可复盘！</p>`;
+      actions = `<button class="btn" data-act="exam-again">再考一套</button><button class="btn secondary" data-act="home">返回首页</button>`;
+    } else if (g.mode === "review" || g.mode === "fav") {
+      headline = g.mode === "fav" ? "收藏重练完成" : "错题重练完成";
+      celebrated = acc >= 60;
+      extra = g.mode === "review" ? `<p class="msg">答对的题目已移出错题本，剩余 ${Object.keys(store.wrong).length} 道。</p>` : "";
+      actions = `<button class="btn" data-act="wrong">返回错题与收藏</button><button class="btn secondary" data-act="home">返回首页</button>`;
+    } else if (g.mode === "practice") {
+      headline = `${TYPE_NAME[g.practiceType]}专练完成`;
+      celebrated = acc >= 60;
+      actions = `<button class="btn" data-act="practice-again">再练一组</button><button class="btn secondary" data-act="home">返回首页</button>`;
+    }
+
+    if ((g.mode === "timed" || g.mode === "random" || g.mode === "practice" || g.mode === "fav") && g.records.some((r) => !r.right)) {
+      review = `<h3 class="review-title">本局错题复盘</h3>` + g.records.filter((r) => !r.right).map((r) => {
+        const q = QUESTIONS[r.qi];
+        return `<div class="wrong-item">${q.material ? `<blockquote class="material small">${esc(q.material)}</blockquote>` : ""}
+          <div class="q">${esc(q.q)}</div><div class="mine">你的答案：${esc(r.sel.map((i) => q.options[i]).join("；"))}</div>
+          <div class="a">正确答案：${esc(answerText(q))}</div><div class="e">${esc(q.explain)}${cite(q)}</div></div>`;
+      }).join("");
+    }
+
+    collect(g, true);
+    save();
+
+    const badgeBtnHtml = g.badges.length
+      ? `<button class="badge-line badge-line-btn" data-act="honors">新获印鉴　${esc(g.badges.join(" · "))} <span>查看印鉴录 ›</span></button>`
+      : "";
+    const packRewardHtml = (g.packsWon || 0) > 0
+      ? `<div style="margin-top:10px"><button class="pack-pill" data-act="cards"><i class="dot"></i>本局获赠 +${g.packsWon} 卡包（共 ${totalPacks()} 包）· 立即启封 ›</button></div>`
+      : "";
+
+    app.innerHTML = `
+      <div class="mast"><span>本局结算</span>${prefControls("home-prefs")}</div>
+      <section class="result">
+        <h2 class="title">${esc(headline)}</h2>
+        ${extra}
+        ${badgeBtnHtml}
+        ${packRewardHtml}
+        <div class="rank-seal stamp-anim">${rank.title}</div>
+        <div class="big" data-target="${bigScore}">0</div>
+        <div class="grid">
+          <div><b>${g.correct}/${g.answered}</b><span>答对 / 作答</span></div>
+          <div><b>${acc}%</b><span>${g.run ? "首答正确率" : "正确率"}</span></div>
+          <div><b>${g.mode === "exam" ? fmtTime(g.elapsed) : g.maxCombo}</b><span>${g.mode === "exam" ? "用时" : "最高连对"}</span></div>
+        </div>
+        <p class="msg">${rank.msg}</p>
+        <div class="btn-row">${actions}</div>
+      </section>
+      ${review}`;
+    bindPrefs();
+
+    const bigEl = app.querySelector(".result .big");
+    if (bigEl && bigScore > 0) {
+      const start = performance.now();
+      const dur = reduced() ? 1 : 360;
+      const step = (now) => {
+        if (!bigEl.isConnected) return;
+        const p = Math.max(0, Math.min(1, (now - start) / dur));
+        bigEl.textContent = Math.round(bigScore * (1 - Math.pow(1 - p, 3)));
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    } else if (bigEl) {
+      bigEl.textContent = "0";
+    }
+
+    later(() => fb().cue("stamp"), 290);
+    if (earnedStars > 0) {
+      for (let i = 0; i < earnedStars; i++) {
+        later(() => {
+          const st = app.querySelector(`.stars-big .star[data-si="${i}"]`);
+          if (st) st.classList.add("lit");
+          fb().cue("star");
+        }, 420 + i * 190);
+      }
+    }
+    if (celebrated) {
+      later(() => fb().cue("win"), earnedStars > 0 ? 450 + earnedStars * 190 : 520);
+    }
+
+    const on = (act, fn) => { const b = app.querySelector(`[data-act="${act}"]`); if (b) b.onclick = fn; };
+    on("home", renderHome);
+    on("levels", renderLevels);
+    on("wrong", () => renderWrongBook(false));
+    on("honors", renderHonors);
+    on("cards", () => { activePull = null; renderCards(false); });
+    window.scrollTo(0, 0);
+    on("retry", () => startLevel(g.eraId));
+    on("next", () => startLevel(ERAS[ERAS.findIndex((e) => e.id === g.eraId) + 1].id));
+    on("again", () => {
+      const all = shuffle(allIds());
+      startGame({ mode: g.mode, queue: g.mode === "random" ? all.slice(0, RANDOM_COUNT) : all });
+    });
+    on("exam-again", () => startGame({ mode: "exam", examKey: g.examKey, queue: buildExam(g.examKey) }));
+    on("practice-again", () => startGame({
+      mode: "practice", practiceType: g.practiceType,
+      queue: g.practiceType === "fresh" ? pickFreshQueue() : shuffle(idsWhere((q) => q.type === g.practiceType)).slice(0, PRACTICE_COUNT),
+    }));
+  }
+
+  // ---------- 错题本与重点收藏夹（双标签 + 搜索 + 筛选 + 自测遮答案） ----------
+  function renderWrongBook(preserveScroll = false, focusSearch = false) {
+    const keepY = preserveScroll ? window.scrollY : 0;
+    stopTimer();
+    game = null;
+    fb().setScene("home");
+    const isFavTab = wrongFilter.tab === "fav";
+    const wrongIds = Object.keys(store.wrong).sort((a, b) => store.wrong[b] - store.wrong[a]).map((id) => positions.get(id));
+    const favIds = Array.from(bookmarks).map((id) => positions.get(id)).filter((i) => i != null);
+    const sourceIds = isFavTab ? favIds : wrongIds;
+    const kw = (wrongFilter.query || "").trim().toLowerCase();
+
+    const filtered = sourceIds.filter((i) => {
+      const q = QUESTIONS[i];
+      if (wrongFilter.era !== "all" && q.era !== wrongFilter.era) return false;
+      if (wrongFilter.type !== "all" && q.type !== wrongFilter.type) return false;
+      if (kw) {
+        const hay = `${q.q} ${q.material || ""} ${q.explain} ${q.source || ""} ${q.options.join(" ")}`.toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+
+    const eraChips = `<button class="chip ${wrongFilter.era === "all" ? "on" : ""}" data-fera="all">全部朝代 (${sourceIds.length})</button>` +
+      ERAS.map((e) => {
+        const cnt = sourceIds.filter((i) => QUESTIONS[i].era === e.id).length;
+        return cnt ? `<button class="chip ${wrongFilter.era === e.id ? "on" : ""}" data-fera="${e.id}">${e.name} (${cnt})</button>` : "";
+      }).join("");
+
+    const typeChips = `<button class="chip ${wrongFilter.type === "all" ? "on" : ""}" data-ftype="all">全部题型</button>` +
+      ["single", "multi", "judge", "material"].map((t) => {
+        const cnt = sourceIds.filter((i) => QUESTIONS[i].type === t).length;
+        return cnt ? `<button class="chip ${wrongFilter.type === t ? "on" : ""}" data-ftype="${t}">${TYPE_NAME[t]} (${cnt})</button>` : "";
+      }).join("") +
+      `<button class="chip ${wrongFilter.hideAns ? "on" : ""}" data-toggle-mask="1">${wrongFilter.hideAns ? "✓ 自测遮答案" : "自测遮答案"}</button>`;
+
+    app.innerHTML = `
+      ${topbar("错题与收藏")}
+      <div class="tab-bar">
+        <button class="tab-btn ${!isFavTab ? "on" : ""}" data-wtab="wrong">错题本 (${wrongIds.length})</button>
+        <button class="tab-btn ${isFavTab ? "on" : ""}" data-wtab="fav">重点收藏 (${favIds.length})</button>
+      </div>
+      ${sourceIds.length ? `
+        <div class="btn-row" style="margin:0 0 12px;justify-content:flex-start">
+          <button class="btn" data-act="practice" ${filtered.length ? "" : "disabled"}>专项重练（${Math.min(filtered.length, 20)} 题）</button>
+          <button class="btn secondary" data-act="clear">${isFavTab ? "清空收藏夹" : "清空错题本"}</button>
+        </div>
+        <input class="search-input" id="wb-search" type="search" value="${esc(wrongFilter.query)}" placeholder="搜索关键词（如：唐律、保辜、商鞅、大明律）…" />
+        <div class="filter-bar">${eraChips}</div>
+        <div class="filter-bar">${typeChips}</div>
+        ${filtered.length ? filtered.map((i) => {
+          const q = QUESTIONS[i];
+          return `<div class="wrong-item" data-qid="${q.id}">
+            <div class="wrong-head">
+              <div class="meta">${esc(eraOf(q.era).name)} · ${TYPE_NAME[q.type]}${!isFavTab ? ` · 答错 ${store.wrong[q.id]} 次` : " · 已收藏"}</div>
+              <button class="mini-remove" data-rm="${q.id}">${isFavTab ? "取消收藏" : "移出"}</button>
+            </div>
+            ${q.material ? `<blockquote class="material small">${esc(q.material)}</blockquote>` : ""}
+            <div class="q">${esc(q.q)}</div>
+            ${wrongFilter.hideAns ? `<button class="reveal-mask" data-unmask="1">点击揭晓答案与解析</button>` : ""}
+            <div class="wrong-ans" ${wrongFilter.hideAns ? 'style="display:none"' : ""}>
+              <div class="a">✔ ${esc(answerText(q))}</div>
+              <div class="e">${esc(q.explain)}${cite(q)}</div>
+            </div>
+          </div>`;
+        }).join("") : `<div class="empty">当前筛选条件下暂无题目。</div>`}
+      ` : `<div class="empty">${isFavTab ? "暂无收藏题目，答题时点击右上角“☆ 收藏”即可加入！" : "暂无错题，去闯关试试吧！"}</div>`}`;
+
+    bindPrefs();
+    app.querySelector(".back").onclick = renderHome;
+    app.querySelectorAll("[data-wtab]").forEach((b) => {
+      b.onclick = () => { wrongFilter.tab = b.dataset.wtab; wrongFilter.era = "all"; wrongFilter.type = "all"; renderWrongBook(false); };
+    });
+    const searchEl = app.querySelector("#wb-search");
+    if (searchEl) {
+      if (focusSearch) { searchEl.focus(); searchEl.setSelectionRange(searchEl.value.length, searchEl.value.length); }
+      searchEl.oninput = () => { wrongFilter.query = searchEl.value; renderWrongBook(false, true); };
+    }
+    const p = app.querySelector('[data-act="practice"]');
+    if (p) p.onclick = () => {
+      if (filtered.length) startGame({ mode: isFavTab ? "fav" : "review", queue: shuffle(filtered.slice(0, 20)) });
+    };
+    const c = app.querySelector('[data-act="clear"]');
+    if (c) c.onclick = () => showConfirm({
+      title: isFavTab ? "清空收藏夹" : "清空错题本",
+      message: `确定清空全部 ${sourceIds.length} 道${isFavTab ? "收藏题目" : "错题"}吗？此操作不可撤销。`,
+      confirmText: "确定清空",
+      onConfirm: () => {
+        if (isFavTab) { bookmarks.clear(); store.bookmarks = []; }
+        else store.wrong = {};
+        save();
+        renderWrongBook(false);
+      },
+    });
+    app.querySelectorAll("[data-fera]").forEach((b) => {
+      b.onclick = () => { wrongFilter.era = b.dataset.fera; renderWrongBook(false); };
+    });
+    app.querySelectorAll("[data-ftype]").forEach((b) => {
+      b.onclick = () => { wrongFilter.type = b.dataset.ftype; renderWrongBook(false); };
+    });
+    const mBtn = app.querySelector("[data-toggle-mask]");
+    if (mBtn) mBtn.onclick = () => { wrongFilter.hideAns = !wrongFilter.hideAns; renderWrongBook(true); };
+    app.querySelectorAll("[data-unmask]").forEach((b) => {
+      b.onclick = () => { const box = b.nextElementSibling; if (box) box.style.display = ""; b.remove(); };
+    });
+    app.querySelectorAll("[data-rm]").forEach((b) => {
+      b.onclick = () => {
+        if (isFavTab) { bookmarks.delete(b.dataset.rm); store.bookmarks = Array.from(bookmarks); }
+        else delete store.wrong[b.dataset.rm];
+        save();
+        renderWrongBook(true);
+      };
+    });
+    window.scrollTo(0, keepY);
+  }
+
+  // ---------- 触屏左滑切下一题 ----------
+  let touchStartX = 0, touchStartY = 0;
+  document.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener("touchend", (e) => {
+    if (!game || activeModal || game.userPaused || game.mode === "timed" || game.mode === "exam") return;
+    if (!game.answeredThis || game.moving || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (dx < -68 && Math.abs(dy) < 48) {
+      const nb = app.querySelector(".next-btn:not(:disabled)");
+      if (nb) nb.click();
+    }
+  }, { passive: true });
+
+  // ---------- 键盘快捷键 ----------
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (activeModal) { closeModal(); return; }
+      if (game && game.userPaused) { toggleTimedPause(false); return; }
+    }
+    if (activeModal) return;
+    if (!game && e.key === "Enter" && !e.repeat && e.target === document.body) {
+      const begin = app.querySelector(".begin");
+      if (begin) { e.preventDefault(); begin.click(); }
+    }
+    if (!game || game.userPaused) return;
+    if (e.repeat && /^(Enter| |[1-4a-d])$/i.test(e.key)) { e.preventDefault(); return; }
+    if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+    const k = e.key.toUpperCase();
+    let pos = ["1", "2", "3", "4"].indexOf(k);
+    if (pos < 0) pos = KEYS.indexOf(k);
+    if (pos >= 0 && (game.mode === "exam" || !game.answeredThis)) {
+      const btns = app.querySelectorAll(".opt:not(.eliminated)");
+      if (btns[pos]) btns[pos].click();
+    } else if (e.key === "Enter" || e.key === " ") {
+      if (e.target.closest && e.target.closest(".back,.pref-btn,.opt,.ebtn,.qtool")) return;
+      if (game.mode === "exam") {
+        const nextBtn = app.querySelector("[data-exam-next]");
+        const subBtn = app.querySelector("[data-exam-submit]");
+        if (nextBtn) { e.preventDefault(); nextBtn.click(); }
+        else if (subBtn) { e.preventDefault(); subBtn.click(); }
+        return;
+      }
+      const begin = app.querySelector(".phase-card .begin");
+      if (begin) { e.preventDefault(); begin.click(); return; }
+      const sb = app.querySelector(".submit-btn:not(:disabled)");
+      const nb = app.querySelector(".next-btn:not(:disabled)");
+      if (!game.answeredThis && sb) { e.preventDefault(); sb.click(); }
+      else if (game.answeredThis && nb) { e.preventDefault(); nb.click(); }
+    }
+  });
+
+  // ---------- PWA 离线支持与自动刷新更新 ----------
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    const workers = navigator.serviceWorker;
+    let refreshing = false;
+    let current = workers.controller;
+    workers.addEventListener("controllerchange", () => {
+      if (!current) { current = workers.controller; return; }
+      if (refreshing || !workers.controller) return;
+      refreshing = true;
+      location.reload();
+    });
+    window.addEventListener("load", async () => {
+      try {
+        const reg = await workers.register("sw.js", { updateViaCache: "none" });
+        const check = () => { if (!document.hidden && navigator.onLine) reg.update().catch(() => {}); };
+        document.addEventListener("visibilitychange", check);
+        window.addEventListener("online", check);
+        setInterval(check, 300000);
+      } catch (_) { /* local HTTP without service workers */ }
+    });
+  }
+
+  save();
+  renderHome();
+})();

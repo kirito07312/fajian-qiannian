@@ -1,0 +1,50 @@
+const CACHE = "fazhi-quiz-v12";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./style.css",
+  "./questions.js",
+  "./data/xianqin.js",
+  "./data/qinhan.js",
+  "./data/weijin.js",
+  "./data/suitang.js",
+  "./data/songyuan.js",
+  "./data/mingqing.js",
+  "./data/jindai.js",
+  "./data/cases.js", "./data/archives.js", "./audio.js",
+  "./scenes.js", "./cards.js", "./app.js",
+  "./manifest.webmanifest",
+  "./icon.svg",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./portraits/C01.jpg", "./portraits/C02.jpg", "./portraits/C03.jpg", "./portraits/C04.jpg",
+  "./portraits/C05.jpg", "./portraits/C06.jpg", "./portraits/C07.jpg", "./portraits/C08.jpg",
+  "./portraits/C09.jpg", "./portraits/C11.jpg", "./portraits/C12.jpg", "./portraits/C15.jpg",
+  "./portraits/C16.jpg", "./portraits/C17.jpg", "./portraits/C18.jpg", "./portraits/C19.jpg",
+  "./portraits/C21.jpg", "./portraits/C22.jpg", "./portraits/C23.jpg", "./portraits/C26.jpg",
+  "./portraits/C27.jpg", "./portraits/C29.jpg", "./portraits/C30.jpg", "./portraits/C31.jpg",
+  "./portraits/C32.jpg", "./portraits/C33.jpg", "./portraits/C34.jpg", "./portraits/C35.jpg",
+];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map(path => new Request(new URL(path, self.registration.scope), {cache:"reload"})))).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("fazhi-quiz-") && k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET") return;
+  const url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return;
+  e.respondWith(caches.open(CACHE).then(async cache => {
+    const hit = await cache.match(e.request, {ignoreSearch: true});
+    return hit || fetch(e.request);
+  }));
+});
+
