@@ -920,3 +920,54 @@ button:active:not(:disabled){transform:scale(.97)}
 .voice-btn.playing .v-wave i:nth-child(2){animation-delay:.18s}
 .voice-btn.playing .v-wave i:nth-child(3){animation-delay:.34s}
 @keyframes voiceBar{0%{height:3px}100%{height:13px}}
+
+/* 材料题 12 套动态情景卷轴（74/74 全覆盖） */
+.vignette.vignette-stage{display:flex;flex-direction:column;height:auto;padding:0;border-radius:8px 8px 0 0;border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-bottom:0;margin:0;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.vignette-stage .vg-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px 6px;background:color-mix(in srgb,currentColor 8%,var(--sky));border-bottom:1px dashed color-mix(in srgb,currentColor 20%,transparent)}
+.vg-title-wrap{display:flex;align-items:center;gap:7px;min-width:0}
+.vg-badge{font-size:10.5px;font-weight:800;letter-spacing:.08em;padding:2px 6px;border-radius:3px;background:currentColor;color:var(--sky);flex:0 0 auto}
+.vignette-stage figcaption{margin:0;font:800 14.5px var(--serif);letter-spacing:.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vg-right{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.vg-right small{font-size:11px;opacity:.76}
+.vg-replay{padding:2px 8px;border-radius:99px;border:1px solid color-mix(in srgb,currentColor 35%,transparent);background:rgba(255,255,255,.32);color:currentColor;font-size:11px;font-weight:700;cursor:pointer}
+.vg-replay:hover{background:currentColor;color:var(--sky)}
+.vg-canvas{width:100%;height:112px;overflow:hidden;position:relative}
+.vignette-stage .vista{width:100%;height:100%;margin:0;display:block}
+.vignette-stage .vg-cloud{animation:vgCloud 11s ease-in-out infinite alternate}
+.vignette-stage .vg-sun{animation:vgSun 5s ease-in-out infinite alternate}
+.vignette-stage .vg-lantern{transform-box:fill-box;transform-origin:top center;animation:vgSway 3.2s ease-in-out infinite alternate}
+.vignette-stage .vg-lantern.l2{animation-delay:-1.4s}
+.vignette-stage .vg-gavel{transform-box:fill-box;transform-origin:85% 90%;animation:vgGavel .95s cubic-bezier(.22,1.1,.36,1) .15s both}
+.vignette-stage .vg-wave{transform-box:fill-box;transform-origin:center;animation:vgWave 1.1s ease-out .52s both}
+.vignette-stage .vg-stamp{transform-box:fill-box;transform-origin:center;animation:vgStamp .65s cubic-bezier(.2,1.25,.4,1) .32s both}
+.vignette-stage .vg-scan{animation:vgScan 2.6s ease-in-out infinite}
+.vignette-stage .vg-beam{transform-box:fill-box;transform-origin:center 12%;animation:vgBalance 3.6s ease-in-out infinite}
+.vignette-stage .vg-scroll-drop{transform-box:fill-box;transform-origin:center;animation:vgScrollDrop .85s cubic-bezier(.16,1.12,.32,1) .15s both}
+.vignette-stage .vg-embers circle{animation:vgEmber 2.2s ease-out infinite}
+.vignette-stage .vg-embers circle:nth-child(2){animation-delay:.4s}
+.vignette-stage .vg-embers circle:nth-child(3){animation-delay:.85s}
+.vignette-stage .vg-embers circle:nth-child(4){animation-delay:1.25s}
+.vignette-stage .vg-embers circle:nth-child(5){animation-delay:1.6s}
+.vignette-stage .vg-lens{animation:vgLens 3.4s ease-in-out infinite alternate}
+.vignette-stage .vg-sail{animation:vgSail 5.2s ease-in-out infinite alternate}
+.vignette-stage .vg-bird{animation:vgBird 6s ease-in-out infinite alternate}
+.vignette-stage .vg-petals circle{animation:vgPetalFloat 3.4s ease-in-out infinite alternate}
+.vignette-stage .vg-petals circle:nth-child(even){animation-delay:-1.5s}
+@keyframes vgCloud{from{transform:translateX(-12px)}to{transform:translateX(14px)}}
+@keyframes vgSun{from{opacity:.7;transform:scale(.97)}to{opacity:.9;transform:scale(1.03)}}
+@keyframes vgSway{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+@keyframes vgGavel{0%{transform:rotate(28deg) translateY(-14px);opacity:0}45%{transform:rotate(26deg) translateY(-10px);opacity:1}72%{transform:rotate(-4deg) translateY(2px)}86%{transform:rotate(3deg)}100%{transform:rotate(0deg)}}
+@keyframes vgWave{0%{opacity:0;transform:scale(.4)}25%{opacity:.95}100%{opacity:0;transform:scale(2.8)}}
+@keyframes vgStamp{0%{opacity:0;transform:scale(2.4) rotate(-18deg)}65%{opacity:1;transform:scale(.92) rotate(2deg)}100%{opacity:1;transform:scale(1) rotate(0deg)}}
+@keyframes vgScan{0%{transform:translateX(-20px);opacity:0}20%{opacity:.45}80%{opacity:.45}100%{transform:translateX(132px);opacity:0}}
+@keyframes vgBalance{0%,100%{transform:rotate(-5deg)}45%{transform:rotate(4deg)}75%{transform:rotate(-1.5deg)}}
+@keyframes vgScrollDrop{0%{opacity:0;transform:translateY(-28px) scaleX(.35)}65%{opacity:1;transform:translateY(3px) scaleX(1.05)}100%{opacity:1;transform:translateY(0) scaleX(1)}}
+@keyframes vgEmber{0%{opacity:0;transform:translateY(8px) scale(.6)}25%{opacity:.95}100%{opacity:0;transform:translateY(-38px) scale(1.15)}}
+@keyframes vgLens{0%{transform:translate(226px,56px)}50%{transform:translate(248px,66px)}100%{transform:translate(212px,68px)}}
+@keyframes vgSail{from{transform:translateX(-16px)}to{transform:translateX(18px)}}
+@keyframes vgBird{from{transform:translate(-14px,4px)}to{transform:translate(24px,-6px)}}
+@keyframes vgPetalFloat{from{transform:translate(0,0) scale(.9)}to{transform:translate(8px,10px) scale(1.15)}}
+@media(max-width:540px){.vg-right small{display:none}.vg-canvas{height:96px}}
+@media(prefers-reduced-motion:reduce){
+  .vignette-stage *{animation:none !important}
+}

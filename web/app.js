@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v2.7.0";
+  const APP_VERSION = "v2.8.0";
   const STORE_KEY = "fazhi-quiz-v1";
   const THEME_KEY = "fazhi-theme-v1";
   const FONT_KEY = "fazhi-font-v1";
@@ -2606,6 +2606,18 @@
     const pauseBtn = app.querySelector('[data-act="pause-timed"]');
     if (pauseBtn) pauseBtn.onclick = () => toggleTimedPause(true);
 
+    const replayVg = app.querySelector("[data-replay-vg]");
+    if (replayVg) {
+      replayVg.onclick = () => {
+        const stage = replayVg.closest(".vignette-stage");
+        if (!stage) return;
+        const canvas = stage.querySelector(".vg-canvas");
+        if (!canvas) return;
+        const clone = canvas.cloneNode(true);
+        canvas.replaceWith(clone);
+        fb().cue("page");
+      };
+    }
     if (isExam) {
       app.querySelector("[data-exam-prev]").onclick = () => {
         if (game.idx > 0) { game.idx--; fb().cue("page"); persistExamDraft(); renderQuestion(); }
