@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v4.9.2 正式版";
-  const APP_BUILD = 37;
+  const APP_VERSION = "v4.9.3 正式版";
+  const APP_BUILD = 38;
   let skipGachaAnim = false;
   const lookupState = { query: "", era: "all", rarity: "all", gender: "all", owned: "all", view: "cutin" };
   const PAGEFX_KEY = "fazhi-pagefx-v1";
@@ -854,7 +854,7 @@
     const ERA_SHORT = { home: "序曲", xianqin: "先秦", qinhan: "秦汉", weijin: "魏晋", suitang: "隋唐", songyuan: "宋元", mingqing: "明清", jindai: "近代", timed: "竞速", exam: "考场" };
     const TABS = [
       { id: "theme",    label: "浪漫主题", sub: "8 首",  desc: "全新 48 kHz 浪漫主义交响套曲（含首页入门序曲与七朝时代主题，自动播放）" },
-      { id: "pop",      label: "现代流行", sub: "1 首",  desc: "鲜明区别于古典交响的 Neo-Pop 流行曲（严格仅手动点播，绝不自动播放）" },
+      { id: "pop",      label: "现代流行", sub: "4 首",  desc: "鲜明区别于古典交响的 4 首纯器乐流行伴奏（Neo-Pop / Funk / 都市迷幻 / 治愈风 · 仅手动点播）" },
       { id: "symphony", label: "自带交响", sub: "7 首",  desc: "原有七大朝代中西合璧交响曲（48 kHz 立体声全离线内置）" },
       { id: "sonata",   label: "自带奏鸣", sub: "7 首",  desc: "原有七大朝代舒缓室内奏鸣曲（适合静心精读与考场模拟）" },
       { id: "synth",    label: "离线古风", sub: "10 套", desc: "纯 Web Audio 古筝/古琴/琵琶/编钟实时合成（零流量兜底）" },
@@ -872,7 +872,7 @@
         .filter(([, t]) => t.kind === activeTab)
         .map(([k, t]) => ({
           lockKey: "ost:" + k,
-          tag: k === "pop-theme" ? "POP" : (k === "overture-main" ? "序曲" : (ERA_SHORT[t.era] || "乐章")),
+          tag: k === "pop-theme" ? "POP" : k === "pop-funk" ? "FUNK" : k === "pop-city" ? "迷幻" : k === "pop-healing" ? "治愈" : (k === "overture-main" ? "序曲" : (ERA_SHORT[t.era] || "乐章")),
           kind: t.kind,
           name: t.name.replace(/（.*?）/g, "").trim(),
           desc: t.desc,
@@ -882,7 +882,7 @@
     }
 
     const mask = showModal({
-      title: "法鉴原声乐厅 · 23 首立体声 & 10 套古风",
+      title: "法鉴原声乐厅 · 26 首立体声 & 10 套古风",
       bodyHtml: `
         <div class="mh-hall">
           <div class="mh-now-banner">
@@ -990,7 +990,7 @@
             <div class="mh-disc"></div>
             <div class="mh-mini-info">
               <strong>${esc(curName)}</strong>
-              <small><span>${isLocked ? "已锁定单曲" : "随朝代自动切换"}</span><span>· 含 8 首浪漫交响 + 自选流行曲</span></small>
+              <small><span>${isLocked ? "已锁定单曲" : "随朝代自动切换"}</span><span>· 含 8 首浪漫交响 + 4 首自选流行伴奏</span></small>
             </div>
             <span class="mh-mini-cta">♪ 选曲 ›</span>
           </button>
@@ -2263,7 +2263,7 @@
             ${icon("download")}
             <div>
               <b>下载安卓离线客户端 <em data-web-dl-ver="1">v${esc(webReleaseInfo.versionName)}</em></b>
-              <small>98 立绘 · 98 斩杀立绘 · 98 配音 · 23 首交响与自选流行曲</small>
+              <small>98 立绘 · 98 斩杀立绘 · 98 配音 · 26 首交响与自选流行伴奏</small>
             </div>
           </div>
           <div class="web-dl-acts">
