@@ -9,6 +9,7 @@
     haptic: true,
     bgmVol: 0.72,
     sfxVol: 0.85,
+    sfxStyle: "auto",  // "auto" 随界面主题切换 | "persona" 律动电子 | "guofeng" 新中式丝竹
     trackLock: "auto", // "auto" 随朝代/场景自动切曲，或锁定 "ost:<slug>" / 离线合成 key
     bgmStyle: "auto",  // "auto" 智能交响/奏鸣 | "symphony" 交响曲 | "sonata" 奏鸣曲 | "synth" 纯离线合成
   };
@@ -20,6 +21,7 @@
     prefs.sfxVol = Math.max(0, Math.min(1, Number.isFinite(prefs.sfxVol) ? prefs.sfxVol : defaultPrefs.sfxVol));
     if (typeof prefs.trackLock !== "string") prefs.trackLock = "auto";
     if (!["auto", "symphony", "sonata", "synth"].includes(prefs.bgmStyle)) prefs.bgmStyle = "auto";
+    if (!["auto", "persona", "guofeng"].includes(prefs.sfxStyle)) prefs.sfxStyle = "auto";
   } catch (e) {
     prefs = Object.assign({}, defaultPrefs);
   }
@@ -876,40 +878,219 @@
     }
   }
 
-  // ---------- 14 种交互音效 ----------
+  // ---------- 女神异闻录风格 / 现代律动合成器基元 ----------
+  const PERSONA_THEMES = new Set(["p5", "p3", "p4", "velvet", "p5x", "p3p"]);
+  function isPersonaSfx() {
+    if (prefs.sfxStyle === "persona") return true;
+    if (prefs.sfxStyle === "guofeng") return false;
+    const t = document.documentElement.dataset.theme || "";
+    return PERSONA_THEMES.has(t);
+  }
+
+  function playSnapClick(freq, gain, dest) {
+    const c = ensureCtx();
+    if (!c || !dest) return;
+    const now = c.currentTime;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(freq * 1.45, now);
+    o.frequency.exponentialRampToValueAtTime(freq, now + 0.022);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(gain, now + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+    o.connect(g); g.connect(dest);
+    o.start(now); o.stop(now + 0.05);
+  }
+
+  function playGlassSynth(freq, dur, gain, dest) {
+    const c = ensureCtx();
+    if (!c || !dest) return;
+    const now = c.currentTime;
+    const carrier = c.createOscillator();
+    const mod = c.createOscillator();
+    const modGain = c.createGain();
+    const g = c.createGain();
+    carrier.type = "sine";
+    mod.type = "sine";
+    carrier.frequency.setValueAtTime(freq, now);
+    mod.frequency.setValueAtTime(freq * 2.0, now);
+    modGain.gain.setValueAtTime(freq * 0.65, now);
+    modGain.gain.exponentialRampToValueAtTime(1, now + dur * 0.65);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(gain, now + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    mod.connect(modGain); modGain.connect(carrier.frequency);
+    carrier.connect(g); g.connect(dest);
+    carrier.start(now); mod.start(now);
+    carrier.stop(now + dur + 0.02); mod.stop(now + dur + 0.02);
+  }
+
+  function playAcidChord(freqs, dur, gain, dest, bright = 2600) {
+    const c = ensureCtx();
+    if (!c || !dest) return;
+    const now = c.currentTime;
+    const f = c.createBiquadFilter();
+    f.type = "lowpass";
+    f.frequency.setValueAtTime(bright * 1.6, now);
+    f.frequency.exponentialRampToValueAtTime(Math.max(420, bright * 0.45), now + dur);
+    f.Q.value = 1.6;
+    const mix = c.createGain();
+    mix.gain.setValueAtTime(0.0001, now);
+    mix.gain.linearRampToValueAtTime(gain, now + 0.009);
+    mix.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    f.connect(mix); mix.connect(dest);
+    freqs.forEach((hz, idx) => {
+      const o = c.createOscillator();
+      o.type = idx % 2 === 0 ? "sawtooth" : "triangle";
+      o.frequency.setValueAtTime(hz, now);
+      o.detune.setValueAtTime((idx - 1) * 4.5, now);
+      o.connect(f);
+      o.start(now); o.stop(now + dur + 0.02);
+    });
+  }
+
+  function playSlashWhoosh(dur, gain, dest, fStart = 550, fEnd = 3400) {
+    const c = ensureCtx();
+    if (!c || !dest || !noiseBuf) return;
+    const now = c.currentTime;
+    const src = c.createBufferSource();
+    src.buffer = noiseBuf;
+    const bp = c.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.Q.value = 2.4;
+    bp.frequency.setValueAtTime(fStart, now);
+    bp.frequency.exponentialRampToValueAtTime(fEnd, now + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(gain, now + dur * 0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    src.connect(bp); bp.connect(g); g.connect(dest);
+    src.start(now); src.stop(now + dur + 0.02);
+  }
+
+  // ---------- 24 种交互音效（智能适配新中式丝竹 / 女神异闻录律动双音色） ----------
   function playSfx(kind, combo = 1) {
     if (paused || !prefs.sfx) return;
     const c = ensureCtx();
     if (!c || !masterSfx) return;
+    const pStyle = isPersonaSfx();
 
     if (kind === "open") {
       const tones = [N.C4, N.D4, N.E4, N.G4, N.A4, N.D4, N.C5];
       const root = tones[combo - 1] || N.D4;
-      playPaper(0.18, masterSfx);
-      playChime(root, 0.85, 0.30, masterSfx);
-      delay(() => playGuzheng(root * 1.5, 0.75, 0.25, masterSfx, 1950), 95);
+      if (pStyle) {
+        playSlashWhoosh(0.16, 0.28, masterSfx, 480, 3200);
+        delay(() => playAcidChord([root, root * 1.25, root * 1.5, root * 1.875], 0.36, 0.24, masterSfx, 2800), 42);
+      } else {
+        playPaper(0.18, masterSfx);
+        playChime(root, 0.85, 0.30, masterSfx);
+        delay(() => playGuzheng(root * 1.5, 0.75, 0.25, masterSfx, 1950), 95);
+      }
     } else if (kind === "tap") {
-      drum(520, 240, 0.052, 0.20, masterSfx);
+      if (pStyle) {
+        playSnapClick(920, 0.24, masterSfx);
+        playGlassSynth(1320, 0.06, 0.08, masterSfx);
+      } else {
+        drum(520, 240, 0.052, 0.20, masterSfx);
+      }
+    } else if (kind === "tab") {
+      if (pStyle) {
+        playSnapClick(1180, 0.22, masterSfx);
+        delay(() => playGlassSynth(N.E5, 0.09, 0.11, masterSfx), 18);
+      } else {
+        drum(640, 310, 0.04, 0.16, masterSfx);
+        playChime(N.A4, 0.14, 0.11, masterSfx);
+      }
+    } else if (kind === "back") {
+      if (pStyle) {
+        playSlashWhoosh(0.10, 0.18, masterSfx, 2200, 520);
+        playSnapClick(420, 0.20, masterSfx);
+      } else {
+        drum(380, 175, 0.06, 0.17, masterSfx);
+        playPaper(0.09, masterSfx);
+      }
+    } else if (kind === "modal_open") {
+      if (pStyle) {
+        playSlashWhoosh(0.14, 0.24, masterSfx, 620, 2900);
+        delay(() => playGlassSynth(N.B5, 0.16, 0.14, masterSfx), 36);
+      } else {
+        playPaper(0.14, masterSfx);
+        delay(() => playChime(N.A4, 0.28, 0.16, masterSfx), 30);
+      }
+    } else if (kind === "modal_close") {
+      if (pStyle) {
+        playSlashWhoosh(0.10, 0.18, masterSfx, 2100, 480);
+      } else {
+        playPaper(0.10, masterSfx);
+      }
+    } else if (kind === "theme_switch") {
+      if (pStyle) {
+        playSlashWhoosh(0.18, 0.30, masterSfx, 520, 3800);
+        delay(() => playAcidChord([N.D4, N.Fs4, N.A4, N.C5, N.E5], 0.45, 0.26, masterSfx, 3200), 45);
+        delay(() => playGlassSynth(N.A5, 0.36, 0.18, masterSfx), 110);
+      } else {
+        playPaper(0.16, masterSfx);
+        playChime(N.D5, 0.45, 0.22, masterSfx);
+        delay(() => playGuzheng(N.A4, 0.55, 0.22, masterSfx, 2200), 55);
+      }
     } else if (kind === "select") {
-      drum(590, 265, 0.042, 0.16, masterSfx);
-      playPipa(N.A4, 0.16, 0.22, masterSfx, 2200);
+      if (pStyle) {
+        playSnapClick(1040, 0.24, masterSfx);
+        playGlassSynth(N.D5, 0.11, 0.14, masterSfx);
+      } else {
+        drum(590, 265, 0.042, 0.16, masterSfx);
+        playPipa(N.A4, 0.16, 0.22, masterSfx, 2200);
+      }
     } else if (kind === "deselect") {
-      playGuqin(N.E4, 0.15, 0.18, masterSfx, 1100);
+      if (pStyle) {
+        playSnapClick(520, 0.18, masterSfx);
+        playGlassSynth(N.A4, 0.09, 0.10, masterSfx);
+      } else {
+        playGuqin(N.E4, 0.15, 0.18, masterSfx, 1100);
+      }
     } else if (kind === "page") {
-      playPaper(0.16, masterSfx);
+      if (pStyle) {
+        playSlashWhoosh(0.12, 0.22, masterSfx, 780, 2600);
+      } else {
+        playPaper(0.16, masterSfx);
+      }
+    } else if (kind === "streak_cutin") {
+      // 连击 Cut-in 斩击爆发音效（1 MORE! / CRITICAL!）
+      playSlashWhoosh(0.20, 0.38, masterSfx, 440, 4400);
+      drum(115, 42, 0.26, 0.62, masterSfx);
+      delay(() => {
+        playAcidChord([N.E4, N.G4, N.B4, N.D5, N.Fs5], 0.48, 0.28, masterSfx, 3600);
+        playGlassSynth(N.B5, 0.45, 0.20, masterSfx);
+      }, 65);
     } else if (kind === "correct") {
       const shift = [1, 1.125, 1.25, 1.5][Math.min(Math.max(combo - 1, 0), 3)];
-      playGuzheng(N.D4 * shift, 0.45, 0.34, masterSfx, 2400);
-      delay(() => playGuzheng(N.A4 * shift, 0.65, 0.32, masterSfx, 2600), 62);
-      if (combo >= 3) {
-        delay(() => playChime(N.D5 * shift, 0.82, 0.28, masterSfx), 118);
-      }
-      if (combo >= 5) {
-        delay(() => playFlute(N.Fs5, 0.55, 0.18, masterSfx), 165);
+      if (pStyle) {
+        playSnapClick(1280, 0.22, masterSfx);
+        playAcidChord([N.D4 * shift, N.Fs4 * shift, N.A4 * shift], 0.26, 0.24, masterSfx, 3000);
+        delay(() => playGlassSynth(N.D5 * shift, 0.36, 0.24, masterSfx), 52);
+        if (combo >= 3) {
+          delay(() => playAcidChord([N.A4 * shift, N.D5 * shift, N.Fs5], 0.42, 0.24, masterSfx, 3500), 110);
+        }
+      } else {
+        playGuzheng(N.D4 * shift, 0.45, 0.34, masterSfx, 2400);
+        delay(() => playGuzheng(N.A4 * shift, 0.65, 0.32, masterSfx, 2600), 62);
+        if (combo >= 3) {
+          delay(() => playChime(N.D5 * shift, 0.82, 0.28, masterSfx), 118);
+        }
+        if (combo >= 5) {
+          delay(() => playFlute(N.Fs5, 0.55, 0.18, masterSfx), 165);
+        }
       }
     } else if (kind === "wrong") {
-      drum(185, 80, 0.22, 0.52, masterSfx);
-      delay(() => drum(142, 66, 0.24, 0.42, masterSfx), 108);
+      if (pStyle) {
+        drum(165, 62, 0.20, 0.50, masterSfx);
+        playAcidChord([N.E3, N.Fs3 * 0.96, N.B3 * 0.98], 0.24, 0.22, masterSfx, 1100);
+        delay(() => drum(120, 52, 0.22, 0.40, masterSfx), 95);
+      } else {
+        drum(185, 80, 0.22, 0.52, masterSfx);
+        delay(() => drum(142, 66, 0.24, 0.42, masterSfx), 108);
+      }
     } else if (kind === "stamp") {
       drum(128, 46, 0.28, 0.72, masterSfx);
       playGuqin(N.D3, 0.75, 0.24, masterSfx, 620);
@@ -1021,6 +1202,12 @@
     if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
       const patterns = {
         tap: 12,
+        tab: 10,
+        back: 11,
+        modal_open: 14,
+        modal_close: 9,
+        theme_switch: [16, 28, 22],
+        streak_cutin: [24, 30, 36, 30, 52],
         select: 18,
         deselect: 10,
         page: 10,
@@ -1094,8 +1281,12 @@
     if (!btn || btn.disabled || btn.dataset.pref || btn.dataset.silent) return;
     const option = btn.classList.contains("opt");
     if (document.querySelector(".progress.timer") && (btn.classList.contains("submit-btn") || (option && !document.querySelector(".submit-btn")))) return;
-    vibrate(option ? "select" : "tap");
-    playSfx(option ? "select" : "tap");
+    let kind = "tap";
+    if (option) kind = "select";
+    else if (btn.classList.contains("back") || btn.classList.contains("modal-close")) kind = "back";
+    else if (btn.classList.contains("chip") || btn.classList.contains("seg-btn") || btn.classList.contains("cv-card") || btn.classList.contains("th-card")) kind = "tab";
+    vibrate(kind);
+    playSfx(kind);
   }, true);
 
   // ---------- 历史人物角色语音播放与 BGM 自动闪避 ----------
@@ -1199,6 +1390,11 @@
       savePrefs();
       if (prefs.bgm) unlock();
       switchTrack(true);
+    },
+    setSfxStyle(style) {
+      prefs.sfxStyle = ["auto", "persona", "guofeng"].includes(style) ? style : "auto";
+      savePrefs();
+      playSfx("theme_switch");
     },
     setTrackLock(lockKey) {
       const validOst = typeof lockKey === "string" && lockKey.startsWith("ost:") && OST_TRACKS[lockKey.slice(4)];

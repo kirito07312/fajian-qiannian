@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v4.3.0 正式版";
-  const APP_BUILD = 29;
+  const APP_VERSION = "v4.4.0 正式版";
+  const APP_BUILD = 30;
   const COVER_KEY = "fazhi-cover-v1";
   let coverPref = "classic";
   try {
@@ -60,13 +60,28 @@
     toggle: () => false, setScene: () => {}, setUrgent: () => {}, setVolume: () => {}, setTrackLock: () => {}, setBgmStyle: () => {}, currentTrack: () => "ost:songyuan-sonata", currentTrackLabel: () => "书院雅韵",
   };
 
-  // ---------- 主题（跟随系统 / 浅色宣纸 / 暖玉护眼 / 深色墨纸）与字号 ----------
+  // ---------- 界面主题工坊（经典国风 × 6 款女神异闻录系列风格 UI）与字号 ----------
+  const UI_THEMES = [
+    { id: "auto",   name: "跟随系统",     tag: "AUTO",   desc: "随系统深浅色自动切换",             swatches: ["#f6f4eb", "#151b1a", "#c93220", "#c98a12"], meta: "#161d1c" },
+    { id: "light",  name: "浅色宣纸",     tag: "国风",   desc: "新中式宋韵素宣 · 清雅耐读",        swatches: ["#f6f4eb", "#fffef8", "#c93220", "#176447"], meta: "#161d1c" },
+    { id: "warm",   name: "暖玉护眼",     tag: "国风",   desc: "温润羊皮宣纸 · 久读护眼",          swatches: ["#f4ead4", "#fbf5e6", "#b8311f", "#b67a12"], meta: "#2b231b" },
+    { id: "dark",   name: "深色墨纸",     tag: "国风",   desc: "黛绿古墨夜读 · 沉静柔和",          swatches: ["#151b1a", "#1e2624", "#e35843", "#e5b34b"], meta: "#151b1a" },
+    { id: "p5",     name: "怪盗朱红",     tag: "P5R",    desc: "女神异闻录5 风格 · 朱红漆黑斜切",  swatches: ["#0d0d11", "#e61529", "#ffffff", "#ffe600"], meta: "#0d0d11" },
+    { id: "p3",     name: "午夜苍蓝",     tag: "P3R",    desc: "女神异闻录3 Reload · 电光青蓝玻璃",swatches: ["#071429", "#00d4ff", "#1c64ff", "#eef8ff"], meta: "#071429" },
+    { id: "p4",     name: "黄金电视",     tag: "P4G",    desc: "女神异闻录4 黄金版 · 明黄波普彩条",swatches: ["#ffd000", "#fffef5", "#141418", "#e6223d"], meta: "#ffd000" },
+    { id: "velvet", name: "天鹅绒室",     tag: "VELVET", desc: "天鹅绒房间 · 皇家丝绒蓝与鎏金",    swatches: ["#0b1133", "#152056", "#e6c25b", "#f7f2e3"], meta: "#0b1133" },
+    { id: "p5x",    name: "幻影霓虹",     tag: "P5X",    desc: "曜黑紫 × 霓虹绯红 × 香槟金",       swatches: ["#0e0918", "#ff2663", "#a24dff", "#ffd266"], meta: "#0e0918" },
+    { id: "p3p",    name: "绯樱月影",     tag: "P3P",    desc: "深梅紫 × 绯樱粉 × 暖金斜切",       swatches: ["#1a0a14", "#ff4f8b", "#ffd166", "#fff5f8"], meta: "#1a0a14" },
+  ];
+  const VALID_THEMES = UI_THEMES.map((x) => x.id);
+  const currentThemeObj = () => UI_THEMES.find((x) => x.id === themePref) || UI_THEMES[0];
+
   let themePref = "auto";
   let fontPref = "md";
   let autoNext = false;
   try {
     const t = localStorage.getItem(THEME_KEY);
-    if (["auto", "light", "warm", "dark"].includes(t)) themePref = t;
+    if (VALID_THEMES.includes(t)) themePref = t;
     const f = localStorage.getItem(FONT_KEY);
     if (["sm", "md", "lg", "xl"].includes(f)) fontPref = f;
     autoNext = localStorage.getItem(AUTONEXT_KEY) === "1";
@@ -78,13 +93,70 @@
     document.documentElement.dataset.theme = resolved;
     document.documentElement.dataset.fs = fontPref;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", resolved === "dark" ? "#151b1a" : resolved === "warm" ? "#2b231b" : "#161d1c");
+    const obj = UI_THEMES.find((x) => x.id === resolved);
+    if (meta) meta.setAttribute("content", obj ? obj.meta : "#161d1c");
   }
-  function setTheme(next) {
-    if (!["auto", "light", "warm", "dark"].includes(next)) return;
+  function setTheme(next, silent = false) {
+    if (!VALID_THEMES.includes(next)) return;
     themePref = next;
     try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
     applyTheme();
+    if (!silent) fb().cue("theme_switch");
+    const pill = document.querySelector('[data-act="theme-picker"]');
+    if (pill) pill.textContent = `✦ 主题 · ${currentThemeObj().name} ▾`;
+  }
+  function renderThemeSwatchGrid() {
+    return `<div class="th-grid">${UI_THEMES.map((t) => `
+      <button type="button" class="th-card ${themePref === t.id ? "on" : ""}" data-set-theme="${t.id}" data-silent="1">
+        <div class="th-swatches">${t.swatches.map((c) => `<i style="background:${c}"></i>`).join("")}</div>
+        <div class="th-head"><strong>${esc(t.name)}</strong><span class="th-tag">${esc(t.tag)}</span></div>
+        <small>${esc(t.desc)}</small>
+      </button>`).join("")}</div>`;
+  }
+  function openThemePicker() {
+    const p = fb().prefs || {};
+    const sfxStyle = p.sfxStyle || "auto";
+    const mask = showModal({
+      title: "界面主题工坊 · 国风 & 女神异闻录系列",
+      bodyHtml: `
+        <div class="set-group" style="margin-bottom:12px">
+          <h4>交互音效音色 <small>自动匹配界面风格，亦可手动锁定</small></h4>
+          <div class="seg-row" style="grid-template-columns:repeat(3,1fr)">
+            ${[["auto", "智能随主题"], ["persona", "女神异闻录律动"], ["guofeng", "新中式丝竹"]].map(([k, lbl]) =>
+              `<button type="button" class="seg-btn ${sfxStyle === k ? "on" : ""}" data-set-sfxstyle="${k}" data-silent="1">${lbl}</button>`).join("")}
+          </div>
+        </div>
+        <div class="set-group" style="margin-bottom:0">
+          <h4>选择界面主题 <small>共 ${UI_THEMES.length - 1} 款风格 · 实时切换</small></h4>
+          ${renderThemeSwatchGrid()}
+        </div>`,
+    });
+    mask.querySelectorAll("[data-set-theme]").forEach((b) => {
+      b.onclick = () => {
+        setTheme(b.dataset.setTheme);
+        mask.querySelectorAll("[data-set-theme]").forEach((x) => x.classList.toggle("on", x === b));
+      };
+    });
+    mask.querySelectorAll("[data-set-sfxstyle]").forEach((b) => {
+      b.onclick = () => {
+        if (fb().setSfxStyle) fb().setSfxStyle(b.dataset.setSfxstyle);
+        mask.querySelectorAll("[data-set-sfxstyle]").forEach((x) => x.classList.toggle("on", x === b));
+      };
+    });
+  }
+  function showStreakCutin(combo) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let en = "1 MORE!", cn = `${combo} 连妙断`;
+    if (combo >= 10) { en = "ALL-OUT!"; cn = `${combo} 连封神 · 法理无双`; }
+    else if (combo >= 8) { en = "SHOWTIME!"; cn = `${combo} 连神断 · 势如破竹`; }
+    else if (combo >= 5) { en = "CRITICAL!"; cn = `${combo} 连破案 · 铁证如山`; }
+    document.querySelectorAll(".persona-cutin").forEach((el) => el.remove());
+    const wrap = document.createElement("div");
+    wrap.className = "persona-cutin";
+    wrap.innerHTML = `<div class="persona-cutin-bar"><b>${en}</b><span>${cn}</span></div>`;
+    document.body.appendChild(wrap);
+    fb().cue("streak_cutin");
+    setTimeout(() => wrap.remove(), 1320);
   }
   function setFont(next) {
     if (!["sm", "md", "lg", "xl"].includes(next)) return;
@@ -545,6 +617,7 @@
     });
     document.body.appendChild(mask);
     activeModal = mask;
+    fb().playSfx("modal_open");
     return mask;
   }
 
@@ -673,10 +746,14 @@
       title: `舒适设置与存档 · ${APP_VERSION}`,
       bodyHtml: `
         <div class="set-group">
-          <h4>纸面护眼主题 <small>支持暖玉羊皮纸与深色墨纸</small></h4>
-          <div class="seg-row four">
-            ${[["auto", "跟随系统"], ["light", "浅色宣纸"], ["warm", "暖玉护眼"], ["dark", "深色墨纸"]].map(([k, lbl]) =>
-              `<button class="seg-btn ${themePref === k ? "on" : ""}" data-set-theme="${k}">${lbl}</button>`).join("")}
+          <h4>界面主题风格 <small>经典国风 + 6 款女神异闻录系列主题</small></h4>
+          ${renderThemeSwatchGrid()}
+        </div>
+        <div class="set-group">
+          <h4>交互音效音色 <small>自动随主题切换 / 手动锁定</small></h4>
+          <div class="seg-row" style="grid-template-columns:repeat(3,1fr)">
+            ${[["auto", "智能随主题"], ["persona", "女神异闻录律动"], ["guofeng", "新中式丝竹"]].map(([k, lbl]) =>
+              `<button type="button" class="seg-btn ${(p.sfxStyle || "auto") === k ? "on" : ""}" data-set-sfxstyle="${k}" data-silent="1">${lbl}</button>`).join("")}
           </div>
         </div>
         <div class="set-group">
@@ -716,6 +793,12 @@
       b.onclick = () => {
         setTheme(b.dataset.setTheme);
         mask.querySelectorAll("[data-set-theme]").forEach((x) => x.classList.toggle("on", x === b));
+      };
+    });
+    mask.querySelectorAll("[data-set-sfxstyle]").forEach((b) => {
+      b.onclick = () => {
+        if (fb().setSfxStyle) fb().setSfxStyle(b.dataset.setSfxstyle);
+        mask.querySelectorAll("[data-set-sfxstyle]").forEach((x) => x.classList.toggle("on", x === b));
       };
     });
     mask.querySelectorAll("[data-set-font]").forEach((b) => {
@@ -787,7 +870,7 @@
           onConfirm: () => {
             try {
               localStorage.setItem(STORE_KEY, JSON.stringify(parsed.store));
-              if (["auto", "light", "warm", "dark"].includes(parsed.theme)) localStorage.setItem(THEME_KEY, parsed.theme);
+              if (VALID_THEMES.includes(parsed.theme)) localStorage.setItem(THEME_KEY, parsed.theme);
               if (["sm", "md", "lg", "xl"].includes(parsed.font)) localStorage.setItem(FONT_KEY, parsed.font);
               if (typeof parsed.autoNext === "boolean") localStorage.setItem(AUTONEXT_KEY, parsed.autoNext ? "1" : "0");
               location.reload();
@@ -1767,9 +1850,14 @@
           ${covArt}
           <div class="mast"><span>中国法制史 · ${APP_VERSION}</span>${prefControls("home-prefs")}</div>
           <h1 aria-label="法鉴千年"><span>法鉴</span><span>千年</span></h1>
-          <button type="button" class="cover-switch-pill" data-act="cover-picker" title="点击切换 22 套朝代封面主题">
-            ✦ 画卷 · ${esc(cov.name.split("·")[0].trim())} ▾
-          </button>
+          <div class="hero-pills">
+            <button type="button" class="cover-switch-pill theme-pill" data-act="theme-picker" title="点击切换国风 & 女神异闻录系列界面主题">
+              ✦ 主题 · ${esc(currentThemeObj().name)} ▾
+            </button>
+            <button type="button" class="cover-switch-pill" data-act="cover-picker" title="点击切换 22 套朝代封面主题">
+              ✦ 画卷 · ${esc(cov.name.split("·")[0].trim())} ▾
+            </button>
+          </div>
         </section>
         <button type="button" class="stats-bar clickable" data-act="analytics" title="点击查看七朝代学情雷达图与一键补弱">
           <span><b>${QUESTIONS.length}</b>题库</span>
@@ -1796,7 +1884,7 @@
             ${icon("download")}
             <div>
               <b>下载安卓离线客户端 <em data-web-dl-ver="1">v${esc(webReleaseInfo.versionName)}</em></b>
-              <small>70 立绘 · 70 人物配音 · 14 首内置交响 · 应用内自动更新</small>
+              <small>98 立绘 · 98 人物配音 · 14 首内置交响 · 应用内自动更新</small>
             </div>
           </div>
           <div class="web-dl-acts">
@@ -1847,6 +1935,7 @@
     on("analytics", () => renderAnalytics());
     on("subjective", () => renderSubjectiveHub());
     on("cover-picker", () => openCoverPicker("all"));
+    on("theme-picker", openThemePicker);
     if (IS_WEB) {
       const wdlBtn = app.querySelector('[data-act="webdl"]');
       if (wdlBtn) wdlBtn.onclick = openWebDownloadModal;
@@ -3657,6 +3746,9 @@
           save();
         }
         floatText(game.combo >= 3 ? `连对 ×${game.combo} · +${gain}` : `+${gain}`);
+        if (game.combo === 3 || game.combo === 5 || game.combo === 8 || (game.combo >= 10 && game.combo % 5 === 0)) {
+          showStreakCutin(game.combo);
+        }
         if (game.mode === "timed") {
           let extraSec = 0;
           if (q.type === "multi" || q.type === "material") extraSec += 2;
