@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v5.3.0 正式版";
-  const APP_BUILD = 45;
+  const APP_VERSION = "v5.4.0 正式版";
+  const APP_BUILD = 46;
   const TITLE_KEY = "fazhi-title-v1";
   let equippedTitleId = "";
   try { equippedTitleId = localStorage.getItem(TITLE_KEY) || ""; } catch (_) {}
@@ -3443,7 +3443,7 @@
   }
 
   // ---------- 知识典故阅览系统（法史典览 + 名词解释专题） ----------
-  const loreState = { tab: "era", eraId: "xianqin", query: "", termCat: "all", maskTerms: false };
+  const loreState = { tab: "era", eraId: "xianqin", query: "", termEra: "all", termCat: "all", maskTerms: false };
   function renderLore(skipFx = false) {
     stopTimer();
     game = null;
@@ -3503,17 +3503,24 @@
             </article>`).join("") : `<p class="notice">未找到与「${esc(loreState.query)}」匹配的法史条目，可尝试搜索“十恶”“五刑”“春秋决狱”“唐律”“缇萦”等关键词。</p>`}
         </div>`;
     } else if (loreState.tab === "terms") {
+      const termEras = ["all", "先秦", "秦汉", "魏晋南北朝", "隋唐", "宋元", "明清", "近代"];
       const cats = ["all", ...new Set(loreTerms.map((t) => t.category))];
-      const filteredTerms = loreTerms.filter((t) => loreState.termCat === "all" || t.category === loreState.termCat);
+      const filteredTerms = loreTerms.filter((t) =>
+        (loreState.termEra === "all" || t.era === loreState.termEra) &&
+        (loreState.termCat === "all" || t.category === loreState.termCat)
+      );
       bodyHtml = `
         <div class="lore-terms-wrap">
-          <div class="notice" style="margin-bottom:10px"><b>法硕 / 法考名词解释专题（共 ${loreTerms.length} 条）：</b>涵盖汉代特色罪名完整分类（危害中央集权 / 危害君主专制 / 危害国家政权）及全朝代高频必考名词，均配备标准考场定义、得分要点与典籍出处。</div>
+          <div class="notice" style="margin-bottom:10px"><b>全七朝代法硕 / 法考名词解释专题（共 ${loreTerms.length} 条）：</b>覆盖先秦至近代特色罪名分类（危害中央集权 / 危害君主专制 / 危害国家政权 / 宗法与渎职等）与高频必考名词，配备标准考场定义、得分要点与出处。</div>
+          <div class="filter-bar" style="margin-bottom:6px">
+            ${termEras.map((er) => `<button type="button" class="chip ${loreState.termEra === er ? "on" : ""}" data-tera="${esc(er)}">${er === "all" ? "全部朝代" : esc(er)}</button>`).join("")}
+          </div>
           <div class="filter-bar" style="margin-bottom:10px">
-            ${cats.map((c) => `<button type="button" class="chip ${loreState.termCat === c ? "on" : ""}" data-tcat="${esc(c)}">${c === "all" ? `全部分类 (${loreTerms.length})` : esc(c)}</button>`).join("")}
+            ${cats.map((c) => `<button type="button" class="chip ${loreState.termCat === c ? "on" : ""}" data-tcat="${esc(c)}">${c === "all" ? `全部分类 (${filteredTerms.length})` : esc(c)}</button>`).join("")}
             <button type="button" class="chip ${loreState.maskTerms ? "on" : ""}" data-tmask="1">${loreState.maskTerms ? "✓ 自测遮释义" : "自测遮释义"}</button>
           </div>
           <div class="lore-grid">
-            ${filteredTerms.map((tm) => `
+            ${filteredTerms.length ? filteredTerms.map((tm) => `
               <article class="lore-item term-card">
                 <div class="lore-item-top">
                   <span class="lore-type">${esc(tm.category)}</span>
@@ -3526,7 +3533,7 @@
                   <div class="lore-hl" style="margin:0 0 6px">得分要点：${(tm.keyPoints || []).map((k) => esc(k)).join(" · ")}</div>
                   ${tm.source ? `<div style="font-size:12px;color:var(--soft)">出处：${esc(tm.source)}</div>` : ""}
                 </div>
-              </article>`).join("")}
+              </article>`).join("") : `<p class="notice">当前朝代与分类组合下暂无词条，可切换「全部朝代」或「全部分类」查看。</p>`}
           </div>
         </div>`;
     } else if (loreState.tab === "matrix") {
@@ -3654,6 +3661,9 @@
     });
     app.querySelectorAll("[data-lera]").forEach((b) => {
       b.onclick = () => { loreState.eraId = b.dataset.lera; loreState.tab = "era"; loreState.query = ""; renderLore(true); };
+    });
+    app.querySelectorAll("[data-tera]").forEach((b) => {
+      b.onclick = () => { loreState.termEra = b.dataset.tera; renderLore(true); };
     });
     app.querySelectorAll("[data-tcat]").forEach((b) => {
       b.onclick = () => { loreState.termCat = b.dataset.tcat; renderLore(true); };
