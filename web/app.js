@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v4.9.1 正式版";
-  const APP_BUILD = 36;
+  const APP_VERSION = "v4.9.2 正式版";
+  const APP_BUILD = 37;
   let skipGachaAnim = false;
   const lookupState = { query: "", era: "all", rarity: "all", gender: "all", owned: "all", view: "cutin" };
   const PAGEFX_KEY = "fazhi-pagefx-v1";
@@ -842,29 +842,118 @@
     if (setBtn) setBtn.onclick = openSettingsModal;
   }
 
+  function openMusicHall(activeTab = "theme") {
+    const p = fb().prefs || {};
+    const ostTracks = fb().OST_TRACKS || {};
+    const synthTracks = fb().TRACKS || {};
+    const curKey = fb().currentTrack ? fb().currentTrack() : "ost:overture-main";
+    const curName = fb().currentTrackLabel ? fb().currentTrackLabel() : "入门主题曲 · 律动山河";
+    const isLocked = p.trackLock && p.trackLock !== "auto";
+    const bgmStyle = p.bgmStyle || "auto";
+
+    const ERA_SHORT = { home: "序曲", xianqin: "先秦", qinhan: "秦汉", weijin: "魏晋", suitang: "隋唐", songyuan: "宋元", mingqing: "明清", jindai: "近代", timed: "竞速", exam: "考场" };
+    const TABS = [
+      { id: "theme",    label: "浪漫主题", sub: "8 首",  desc: "全新 48 kHz 浪漫主义交响套曲（含首页入门序曲与七朝时代主题，自动播放）" },
+      { id: "pop",      label: "现代流行", sub: "1 首",  desc: "鲜明区别于古典交响的 Neo-Pop 流行曲（严格仅手动点播，绝不自动播放）" },
+      { id: "symphony", label: "自带交响", sub: "7 首",  desc: "原有七大朝代中西合璧交响曲（48 kHz 立体声全离线内置）" },
+      { id: "sonata",   label: "自带奏鸣", sub: "7 首",  desc: "原有七大朝代舒缓室内奏鸣曲（适合静心精读与考场模拟）" },
+      { id: "synth",    label: "离线古风", sub: "10 套", desc: "纯 Web Audio 古筝/古琴/琵琶/编钟实时合成（零流量兜底）" },
+    ];
+    const curTabObj = TABS.find((x) => x.id === activeTab) || TABS[0];
+
+    let items = [];
+    if (activeTab === "synth") {
+      items = Object.entries(synthTracks).map(([k, t]) => ({
+        lockKey: k, tag: ERA_SHORT[k] || "古风", kind: "synth",
+        name: t.name, desc: t.desc, badge: "合成", manual: false
+      }));
+    } else {
+      items = Object.entries(ostTracks)
+        .filter(([, t]) => t.kind === activeTab)
+        .map(([k, t]) => ({
+          lockKey: "ost:" + k,
+          tag: k === "pop-theme" ? "POP" : (k === "overture-main" ? "序曲" : (ERA_SHORT[t.era] || "乐章")),
+          kind: t.kind,
+          name: t.name.replace(/（.*?）/g, "").trim(),
+          desc: t.desc,
+          badge: k === "overture-main" ? "入门自带" : t.manualOnly ? "仅手动点播" : t.kind === "theme" ? "浪漫交响" : t.kind === "symphony" ? "自带交响" : "自带奏鸣",
+          manual: !!t.manualOnly
+        }));
+    }
+
+    const mask = showModal({
+      title: "法鉴原声乐厅 · 23 首立体声 & 10 套古风",
+      bodyHtml: `
+        <div class="mh-hall">
+          <div class="mh-now-banner">
+            <div class="mh-disc"></div>
+            <div class="mh-now-meta">
+              <div class="mh-now-kicker"><span class="mh-eq"><i></i><i></i><i></i></span><span>${isLocked ? "单曲循环锁定中" : "随朝代智能切曲中"}</span></div>
+              <strong>${esc(curName)}</strong>
+              <small>${p.bgm ? "背景乐律已开启 · 48 kHz 离线内置" : "当前背景音乐已静音（点播曲目将自动开启）"}</small>
+            </div>
+            ${isLocked ? `<button type="button" class="mh-restore-btn" data-mh-auto="1">恢复自动</button>` : ""}
+          </div>
+
+          <div class="mh-cat-tabs">
+            ${TABS.map((t) => `<button type="button" class="mh-cat-btn ${t.id === "pop" ? "pop-tab" : ""} ${activeTab === t.id ? "on" : ""}" data-mh-tab="${t.id}"><span>${t.label}</span><small>${t.sub}</small></button>`).join("")}
+          </div>
+
+          <div class="mh-cat-desc"><span>${esc(curTabObj.desc)}</span></div>
+
+          <div class="mh-track-list">
+            ${items.map((it) => {
+              const isPlaying = curKey === it.lockKey;
+              return `<button type="button" class="mh-track ${isPlaying ? "playing" : ""}" data-mh-play="${esc(it.lockKey)}">
+                <span class="mh-era-tag k-${it.kind}">${esc(it.tag)}</span>
+                <div class="mh-track-info">
+                  <div class="mh-track-title"><strong>${esc(it.name)}</strong><span class="mh-badge ${it.manual ? "manual" : ""}">${esc(it.badge)}</span></div>
+                  <small>${esc(it.desc)}</small>
+                </div>
+                <span class="mh-play-pill">${isPlaying ? '<span class="mh-eq"><i></i><i></i><i></i></span>播放中' : "▶ 点播"}</span>
+              </button>`;
+            }).join("")}
+          </div>
+
+          <div class="mh-auto-box">
+            <h5>自动切曲风格偏好（未锁定单曲时生效 · 绝不自动播流行曲）</h5>
+            <div class="seg-row" style="grid-template-columns:repeat(5,1fr)">
+              ${[["auto", "智能乐章"], ["theme", "浪漫主题"], ["symphony", "自带交响"], ["sonata", "自带奏鸣"], ["synth", "离线古风"]].map(([k, lbl]) =>
+                `<button type="button" class="seg-btn ${bgmStyle === k && !isLocked ? "on" : ""}" data-mh-style="${k}">${lbl}</button>`).join("")}
+            </div>
+          </div>
+        </div>`,
+    });
+
+    mask.querySelectorAll("[data-mh-tab]").forEach((b) => {
+      b.onclick = () => openMusicHall(b.dataset.mhTab);
+    });
+    mask.querySelectorAll("[data-mh-play]").forEach((b) => {
+      b.onclick = () => {
+        if (!fb().prefs.bgm) fb().toggle("bgm");
+        fb().setTrackLock(b.dataset.mhPlay);
+        openMusicHall(activeTab);
+      };
+    });
+    const autoBtn = mask.querySelector("[data-mh-auto]");
+    if (autoBtn) {
+      autoBtn.onclick = () => {
+        fb().setTrackLock("auto");
+        openMusicHall(activeTab);
+      };
+    }
+    mask.querySelectorAll("[data-mh-style]").forEach((b) => {
+      b.onclick = () => {
+        if (fb().setBgmStyle) fb().setBgmStyle(b.dataset.mhStyle);
+        openMusicHall(activeTab);
+      };
+    });
+  }
+
   function openSettingsModal() {
     const p = fb().prefs;
-    const tracks = fb().TRACKS || {};
-    const ostTracks = fb().OST_TRACKS || {};
     const curName = fb().currentTrackLabel ? fb().currentTrackLabel() : "书院雅韵";
-    const bgmStyle = p.bgmStyle || "auto";
-    const isPopOn = p.trackLock === "ost:pop-theme";
-    const themeOpts = Object.entries(ostTracks).filter(([, t]) => t.kind === "theme")
-      .map(([k, t]) => `<option value="ost:${k}" ${p.trackLock === "ost:" + k ? "selected" : ""}>${esc(t.name)} — ${esc(t.desc)}</option>`).join("");
-    const popOpts = Object.entries(ostTracks).filter(([, t]) => t.kind === "pop")
-      .map(([k, t]) => `<option value="ost:${k}" ${p.trackLock === "ost:" + k ? "selected" : ""}>${esc(t.name)} — ${esc(t.desc)}</option>`).join("");
-    const symOpts = Object.entries(ostTracks).filter(([, t]) => t.kind === "symphony")
-      .map(([k, t]) => `<option value="ost:${k}" ${p.trackLock === "ost:" + k ? "selected" : ""}>${esc(t.name)} — ${esc(t.desc)}</option>`).join("");
-    const sonOpts = Object.entries(ostTracks).filter(([, t]) => t.kind === "sonata")
-      .map(([k, t]) => `<option value="ost:${k}" ${p.trackLock === "ost:" + k ? "selected" : ""}>${esc(t.name)} — ${esc(t.desc)}</option>`).join("");
-    const synthOpts = Object.entries(tracks)
-      .map(([k, t]) => `<option value="${k}" ${p.trackLock === k ? "selected" : ""}>${esc(t.name)} — ${esc(t.desc)}</option>`).join("");
-    const trackOpts = `<option value="auto" ${p.trackLock === "auto" ? "selected" : ""}>随朝代 / 场景自动切换古典交响（推荐 · 不自动播流行曲）</option>` +
-      `<optgroup label="浪漫主义时代主题交响曲（8 首 · 48 kHz 立体声）">${themeOpts}</optgroup>` +
-      `<optgroup label="现代流行曲（仅手动点播 · 绝不自动播放）">${popOpts}</optgroup>` +
-      `<optgroup label="中西合璧 · 经典交响曲（7 首）">${symOpts}</optgroup>` +
-      `<optgroup label="中西合璧 · 室内奏鸣曲（7 首）">${sonOpts}</optgroup>` +
-      `<optgroup label="纯离线古风乐器合成（零流量）">${synthOpts}</optgroup>`;
+    const isLocked = p.trackLock && p.trackLock !== "auto";
 
     const mask = showModal({
       title: `舒适设置与存档 · ${APP_VERSION}`,
@@ -896,16 +985,15 @@
           </div>
         </div>
         <div class="set-group">
-          <h4>原声乐律与音量 <small id="now-playing">当前：${esc(curName)}</small></h4>
-          <div class="seg-row" style="grid-template-columns:repeat(5,1fr);margin-bottom:10px">
-            ${[["auto", "智能乐章"], ["theme", "时代主题"], ["symphony", "交响曲"], ["sonata", "奏鸣曲"], ["synth", "古风合成"]].map(([k, lbl]) =>
-              `<button class="seg-btn ${bgmStyle === k && !isPopOn ? "on" : ""}" data-set-bgmstyle="${k}">${lbl}</button>`).join("")}
-          </div>
-          <div class="toggle-row" style="margin-bottom:10px">
-            <div><b>♪ 现代流行曲《法耀千年 · Neo-Pop》</b><small>区别于自动播放的古典交响，仅在您手动开启时播放</small></div>
-            <button type="button" class="switch-btn ${isPopOn ? "on" : ""}" id="btn-pop-bgm">${isPopOn ? "播放中" : "手动点播"}</button>
-          </div>
-          <select class="track-select" id="track-lock" aria-label="选择背景曲目">${trackOpts}</select>
+          <h4>原声乐厅与音量 <small>浪漫主题 · 自带交响/奏鸣 · 自选流行</small></h4>
+          <button type="button" class="mh-mini-card" id="btn-open-musichall">
+            <div class="mh-disc"></div>
+            <div class="mh-mini-info">
+              <strong>${esc(curName)}</strong>
+              <small><span>${isLocked ? "已锁定单曲" : "随朝代自动切换"}</span><span>· 含 8 首浪漫交响 + 自选流行曲</span></small>
+            </div>
+            <span class="mh-mini-cta">♪ 选曲 ›</span>
+          </button>
           <div class="vol-row"><span>乐律音量</span><input type="range" id="bgm-vol" min="0" max="100" value="${Math.round((p.bgmVol ?? 0.72) * 100)}" /><span id="bgm-vol-v">${Math.round((p.bgmVol ?? 0.72) * 100)}%</span></div>
           <div class="vol-row"><span>音效音量</span><input type="range" id="sfx-vol" min="0" max="100" value="${Math.round((p.sfxVol ?? 0.85) * 100)}" /><span id="sfx-vol-v">${Math.round((p.sfxVol ?? 0.85) * 100)}%</span></div>
         </div>
@@ -953,38 +1041,8 @@
         pfxBtn.textContent = pageFxOn ? "已开启" : "已精简";
       };
     }
-    const sel = mask.querySelector("#track-lock");
-    const refreshNowPlaying = () => {
-      mask.querySelector("#now-playing").textContent = "当前：" + (fb().currentTrackLabel ? fb().currentTrackLabel() : "书院雅韵");
-    };
-    const popBtn = mask.querySelector("#btn-pop-bgm");
-    const syncPopUi = () => {
-      const on = fb().prefs && fb().prefs.trackLock === "ost:pop-theme";
-      if (popBtn) {
-        popBtn.classList.toggle("on", on);
-        popBtn.textContent = on ? "播放中" : "手动点播";
-      }
-      if (sel) sel.value = (fb().prefs && fb().prefs.trackLock) || "auto";
-      refreshNowPlaying();
-    };
-    if (popBtn) {
-      popBtn.onclick = () => {
-        const nextLock = (fb().prefs && fb().prefs.trackLock === "ost:pop-theme") ? "auto" : "ost:pop-theme";
-        fb().setTrackLock(nextLock);
-        syncPopUi();
-      };
-    }
-    mask.querySelectorAll("[data-set-bgmstyle]").forEach((b) => {
-      b.onclick = () => {
-        if (fb().setBgmStyle) fb().setBgmStyle(b.dataset.setBgmstyle);
-        mask.querySelectorAll("[data-set-bgmstyle]").forEach((x) => x.classList.toggle("on", x === b));
-        syncPopUi();
-      };
-    });
-    sel.onchange = () => {
-      fb().setTrackLock(sel.value);
-      syncPopUi();
-    };
+    const mhBtn = mask.querySelector("#btn-open-musichall");
+    if (mhBtn) mhBtn.onclick = () => openMusicHall("theme");
     const bgmSlider = mask.querySelector("#bgm-vol");
     bgmSlider.oninput = () => {
       mask.querySelector("#bgm-vol-v").textContent = bgmSlider.value + "%";
@@ -2175,6 +2233,9 @@
             <button type="button" class="cover-switch-pill" data-act="cover-picker" title="点击切换 22 套朝代封面主题">
               ✦ 画卷 · ${esc(cov.name.split("·")[0].trim())} ▾
             </button>
+            <button type="button" class="cover-switch-pill" data-act="music-hall" title="打开法鉴原声乐厅（浪漫交响 / 自带曲库 / 自选流行）">
+              ♪ 乐厅 ▾
+            </button>
           </div>
         </section>
         <button type="button" class="stats-bar clickable" data-act="analytics" title="点击查看七朝代学情雷达图与一键补弱">
@@ -2274,6 +2335,7 @@
     on("subjective", () => renderSubjectiveHub());
     on("cover-picker", () => openCoverPicker("all"));
     on("theme-picker", openThemePicker);
+    on("music-hall", () => openMusicHall("theme"));
     if (asCard) {
       app.querySelectorAll('[data-act="assist-cutin"]').forEach((b) => { b.onclick = () => showStreakCutin(0, asCard); });
       const av = app.querySelector('[data-act="assist-voice"]');

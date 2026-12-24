@@ -1549,3 +1549,57 @@ mark.kw-miss-mark{background:var(--opt-omit-bg);color:var(--opt-omit-fg);padding
 .lk-btn{padding:4px 9px;border-radius:6px;font-size:11.5px;font-weight:700;border:1px solid var(--rule);background:var(--surface);color:var(--ink)}
 .lk-btn:hover{border-color:var(--accent);color:var(--accent)}
 .lk-btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* =====================================================================
+   v4.9.2：高级「法鉴原声乐厅」分类选曲界面（告别原生下拉框）
+   ===================================================================== */
+.mh-mini-card{display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--gold) 55%,var(--rule));background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 10%,var(--card)),var(--card));margin-bottom:10px;cursor:pointer;text-align:left;width:100%;transition:transform .16s var(--ease),border-color .16s,box-shadow .16s}
+.mh-mini-card:hover{transform:translateY(-1px);border-color:var(--gold);box-shadow:0 6px 18px rgba(0,0,0,.14)}
+.mh-disc{width:42px;height:42px;flex:0 0 42px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#e6c25b 0 18%,#181b1e 19% 46%,#2c3338 47% 50%,#14171a 51% 100%);border:2px solid color-mix(in srgb,var(--gold) 75%,transparent);box-shadow:0 3px 10px rgba(0,0,0,.35);animation:haloSpin 9s linear infinite}
+.mh-mini-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mh-mini-info strong{font:800 14px/1.3 var(--serif);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mh-mini-info small{font-size:11.5px;color:var(--soft);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mh-mini-cta{flex:0 0 auto;padding:6px 11px;border-radius:99px;background:var(--accent);color:#fff;font-size:12px;font-weight:800;white-space:nowrap}
+
+.mh-hall{display:flex;flex-direction:column;gap:12px}
+.mh-now-banner{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:12px;background:linear-gradient(135deg,#181c24 0%,#10141a 100%);border:1.5px solid rgba(230,194,91,.45);color:#f7f2e3;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.mh-now-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.mh-now-kicker{display:flex;align-items:center;gap:6px;font-size:11px;color:#d6cba8}
+.mh-now-meta strong{font:800 15px/1.3 var(--serif);color:#ffe494;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mh-now-meta small{font-size:11.5px;color:#b8c0c8}
+.mh-restore-btn{flex:0 0 auto;padding:6px 10px;border-radius:8px;border:1px solid rgba(245,206,116,.55);background:rgba(245,206,116,.14);color:#ffe494;font-size:11.5px;font-weight:800}
+.mh-restore-btn:hover{background:#e6c25b;color:#14120a}
+
+.mh-cat-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+@media(max-width:460px){.mh-cat-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.mh-cat-btn{padding:7px 4px;border-radius:9px;border:1.5px solid var(--rule);background:var(--surface);color:var(--soft);font-size:12px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:2px;transition:all .15s var(--ease)}
+.mh-cat-btn small{font-size:10px;font-weight:600;opacity:.78}
+.mh-cat-btn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--card));color:var(--ink);box-shadow:0 3px 10px color-mix(in srgb,var(--accent) 18%,transparent)}
+.mh-cat-btn.pop-tab.on{border-color:#ff2663;background:color-mix(in srgb,#ff2663 14%,var(--card))}
+
+.mh-cat-desc{font-size:12px;color:var(--soft);padding:7px 10px;border-radius:8px;background:var(--muted-bg);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mh-track-list{display:flex;flex-direction:column;gap:8px;max-height:42vh;overflow-y:auto;padding:2px 2px 4px}
+.mh-track{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:11px 12px;min-height:58px;border-radius:10px;border:1.5px solid var(--rule);background:var(--card);text-align:left;width:100%;transition:transform .14s var(--ease),border-color .14s,background .14s}
+.mh-track:hover{border-color:var(--accent);transform:translateX(2px)}
+.mh-track.playing{border-color:var(--gold);background:linear-gradient(125deg,color-mix(in srgb,var(--gold) 12%,var(--card)),var(--card));box-shadow:0 4px 14px color-mix(in srgb,var(--gold) 20%,transparent)}
+.mh-era-tag{flex:0 0 auto;min-width:46px;text-align:center;padding:4px 7px;border-radius:7px;font:800 11.5px/1.2 var(--serif);color:#fff;background:#7a2e22}
+.mh-era-tag.k-theme{background:linear-gradient(135deg,#c98a12,#9c5b08)}
+.mh-era-tag.k-pop{background:linear-gradient(135deg,#ff2663,#8f2dff)}
+.mh-era-tag.k-symphony{background:linear-gradient(135deg,#b8311f,#7a1c12)}
+.mh-era-tag.k-sonata{background:linear-gradient(135deg,#1d6850,#124534)}
+.mh-era-tag.k-synth{background:linear-gradient(135deg,#475754,#2d3836)}
+.mh-track-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mh-track-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mh-track-title strong{font:800 13.5px/1.3 var(--serif);color:var(--ink)}
+.mh-badge{font-size:10px;font-weight:800;padding:1px 6px;border-radius:4px;background:color-mix(in srgb,var(--gold) 20%,transparent);color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
+.mh-badge.manual{background:color-mix(in srgb,#ff2663 16%,transparent);color:#ff2663;border-color:color-mix(in srgb,#ff2663 45%,transparent)}
+.mh-track-info small{font-size:11.5px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mh-play-pill{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:99px;font-size:11.5px;font-weight:800;border:1px solid var(--rule);background:var(--surface);color:var(--soft)}
+.mh-track.playing .mh-play-pill{background:var(--accent);color:#fff;border-color:var(--accent)}
+.mh-eq{display:inline-flex;align-items:flex-end;gap:2px;height:11px}
+.mh-eq i{width:2.5px;background:currentColor;border-radius:2px;animation:mhEq .75s ease-in-out infinite alternate}
+.mh-eq i:nth-child(2){animation-delay:.22s}
+.mh-eq i:nth-child(3){animation-delay:.44s}
+@keyframes mhEq{0%{height:3px}100%{height:11px}}
+.mh-auto-box{padding:10px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--surface);display:flex;flex-direction:column;gap:7px}
+.mh-auto-box h5{margin:0;font:700 12px var(--sans);color:var(--soft)}
