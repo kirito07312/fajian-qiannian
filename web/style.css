@@ -1647,3 +1647,19 @@ mark.kw-miss-mark{background:var(--opt-omit-bg);color:var(--opt-omit-fg);padding
 .poster-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
 .poster-preview{width:100%;max-width:320px;border-radius:12px;border:1.5px solid var(--gold);box-shadow:0 14px 36px rgba(0,0,0,.35);display:block}
 .poster-tip{font-size:12px;color:var(--soft);text-align:center}
+
+/* ===== v5.2.1 柔和圆润视觉美学统一（去除尖锐切角与生硬棱角） ===== */
+.campaign,.btn{clip-path:none !important;border-radius:16px !important;box-shadow:0 8px 20px rgba(176,42,28,.16)}
+.btn.secondary{box-shadow:0 3px 10px rgba(24,46,35,.06)}
+.tile,.stats-bar,.home-comm-bar .comm-btn,.daily-strip,.assist-banner,.maxim-strip,.web-dl-bar,.records,.radar-card,.weak-cta,.srs-card,.type-stats-box,.hm-card,.wrong-item,.sub-item,.lore-card,.pack-item,.bio-hero,.result,.explain,.material,.set-group{border-radius:16px !important;box-shadow:0 4px 14px rgba(20,30,28,.06)}
+.modal{border-radius:22px !important;box-shadow:0 18px 48px rgba(10,16,15,.28)}
+.opt{border-radius:14px !important;box-shadow:0 3px 10px rgba(24,46,35,.05)}
+.opt:active,.tile:active,.campaign:active,.btn:active{transform:scale(.985)}
+.hud-btn,.qtool,.exam-bar .ebtn,.sheet-cell,.seg-btn,.tab-btn,.search-input,.track-select,.code-box,.reveal-mask,.pack-actions button,.free-mini-acts button,.era-pick-btn,.era-pick-btn i,.mail-rew-bar,.bio-portrait-btn{border-radius:12px !important}
+.chip,.flag-pill,.pack-pill,.switch-btn,.mini-remove,.badge-line-btn,.hc-rar,.hc-tag,.ann-ver,.bio-culture-tag,.mail-rew-chips span,.cards-meta span,.rs-vertical-seal{border-radius:999px !important}
+.ccard,.hcard-face,.hcard[data-rarity="UR"] .hcard-front:after,.pack-seal{border-radius:14px !important}
+.ribbon,.ribbon .vista{border-radius:16px !important}
+.ribbon .vista{clip-path:none !important;border-radius:0 16px 16px 0 !important}
+.imprint i{border-radius:12px !important}
+.rs-quote{border-radius:14px !important}
+[data-theme="p5"] .campaign,[data-theme="p5"] .btn,[data-theme="p5"] .tile,[data-theme="p5"] .opt,[data-theme="p3"] .campaign,[data-theme="p3"] .btn,[data-theme="p3"] .tile,[data-theme="p3"] .opt,[data-theme="p4"] .campaign,[data-theme="p4"] .btn,[data-theme="p4"] .tile,[data-theme="p4"] .opt,[data-theme="velvet"] .campaign,[data-theme="velvet"] .btn,[data-theme="velvet"] .tile,[data-theme="velvet"] .opt,[data-theme="p5x"] .campaign,[data-theme="p5x"] .btn,[data-theme="p5x"] .tile,[data-theme="p5x"] .opt,[data-theme="p3p"] .campaign,[data-theme="p3p"] .btn,[data-theme="p3p"] .tile,[data-theme="p3p"] .opt{clip-path:none !important;border-radius:14px !important;transform:none}
