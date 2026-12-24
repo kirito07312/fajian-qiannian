@@ -1603,3 +1603,9 @@ mark.kw-miss-mark{background:var(--opt-omit-bg);color:var(--opt-omit-fg);padding
 @keyframes mhEq{0%{height:3px}100%{height:11px}}
 .mh-auto-box{padding:10px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--surface);display:flex;flex-direction:column;gap:7px}
 .mh-auto-box h5{margin:0;font:700 12px var(--sans);color:var(--soft)}
+
+/* v5.0.0：应用内静默热更新就绪提示胶囊 */
+.hot-ota-bar{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:99px;background:linear-gradient(135deg,#181c22,#101419);color:#fff8e6;border:1.5px solid #f5ce74;box-shadow:0 12px 34px rgba(0,0,0,.48);max-width:calc(100vw - 24px);animation:slide .28s var(--ease)}
+.hot-ota-bar span{font-size:12.5px;font-weight:700;line-height:1.35}
+.hot-ota-bar b{color:#ffe082}
+.hot-ota-bar button{padding:5px 12px;border-radius:99px;background:linear-gradient(135deg,#d63c27,#f0a51a);color:#fff;font-size:12px;font-weight:800;white-space:nowrap}

@@ -1,8 +1,18 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v4.9.3 正式版";
-  const APP_BUILD = 38;
+  const APP_VERSION = "v5.0.0 正式版";
+  const APP_BUILD = 39;
+  // v5.0.0 原生增量热更新回调：后台静默校验落盘后，在软件内轻提示 1 秒生效（无需再跳出安装 APK）
+  window.fzHotReady = (verName, changedCount) => {
+    document.querySelectorAll(".hot-ota-bar").forEach((el) => el.remove());
+    const bar = document.createElement("div");
+    bar.className = "hot-ota-bar";
+    bar.innerHTML = `<span>✦ 新版 <b>v${esc(verName || "最新")}</b> 已应用内静默更新（${Number(changedCount) || 1} 项）</span><button type="button" data-hot-reload="1">1 秒生效</button>`;
+    bar.querySelector("[data-hot-reload]").onclick = () => location.reload();
+    document.body.appendChild(bar);
+    fb().cue("badge");
+  };
   let skipGachaAnim = false;
   const lookupState = { query: "", era: "all", rarity: "all", gender: "all", owned: "all", view: "cutin" };
   const PAGEFX_KEY = "fazhi-pagefx-v1";
