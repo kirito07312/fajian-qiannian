@@ -1,8 +1,11 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v5.0.0 正式版";
-  const APP_BUILD = 39;
+  const APP_VERSION = "v5.1.0 正式版";
+  const APP_BUILD = 40;
+  const TITLE_KEY = "fazhi-title-v1";
+  let equippedTitleId = "";
+  try { equippedTitleId = localStorage.getItem(TITLE_KEY) || ""; } catch (_) {}
   // v5.0.0 原生增量热更新回调：后台静默校验落盘后，在软件内轻提示 1 秒生效（无需再跳出安装 APK）
   window.fzHotReady = (verName, changedCount) => {
     document.querySelectorAll(".hot-ota-bar").forEach((el) => el.remove());
@@ -595,6 +598,8 @@
     const d = ensureDaily();
     if (d.count === 0) d.streak = Math.max(1, d.streak + 1);
     d.count++;
+    if (!store.dailyLog || typeof store.dailyLog !== "object") store.dailyLog = {};
+    store.dailyLog[d.date] = d.count;
     if (d.count >= DAILY_GOAL && !d.claimed) {
       d.claimed = true;
       grantPacks("all", 2, g, notify ? "今日 20 题打卡达成！" : "");
@@ -1500,6 +1505,7 @@
         <div class="rs-quote">
           <span>“${esc(card.quote)}”</span>
           <button type="button" class="voice-btn rs-voice-btn" data-rs-voice="1" data-silent="1" title="聆听人物语录"><i class="v-wave"><i></i><i></i><i></i></i><em>聆听</em></button>
+          <button type="button" class="voice-btn rs-voice-btn" data-rs-poster="1" title="生成竖版炫耀海报">🖼 海报</button>
         </div>
         <div class="rs-tip">拖动立绘可 3D 赏析流光 · 点击空白处继续</div>
       </div>`;
@@ -1519,6 +1525,14 @@
       vBtn.onclick = (e) => {
         e.stopPropagation();
         fb().playVoice(card.id, { force: true, toggle: true, onState: setVoiceUi });
+      };
+    }
+    const pBtn = mask.querySelector("[data-rs-poster]");
+    if (pBtn) {
+      pBtn.onclick = (e) => {
+        e.stopPropagation();
+        clearTimeout(voiceTimer); fb().stopVoice(); stopRain(); mask.remove();
+        openSharePosterModal({ mode: "card", card });
       };
     }
     const tiltEl = mask.querySelector("#rs-tilt-card");
@@ -1602,6 +1616,10 @@
           setAssistantCard(card.id);
           openCardBio(card);
         },
+      });
+      actions.push({
+        label: "🖼 分享海报",
+        onClick: () => openSharePosterModal({ mode: "card", card }),
       });
       if (unlockedEra) {
         actions.push({ label: `挑战${eraOf(card.era).name}卷 →`, onClick: () => startLevel(card.era) });
@@ -2324,7 +2342,7 @@
           <span class="maxim-body">“${esc(DAILY_MAXIMS[maximIdx].text)}”<small>—— ${esc(DAILY_MAXIMS[maximIdx].from)}</small></span>
           <span class="maxim-flip">换签 ↻</span>
         </button>
-        <div class="records"><button class="album" data-act="honors">成就 <b>${known.size}/${honors().length}</b> ›</button><span>群英 <b>${ownedCardCount()}/${CARDS.length}</b></span><span>限时 <b>${store.best.timed}</b></span></div>
+        <div class="records"><button class="title-seal-pill" data-act="titles" title="点击佩戴或切换专属称号"><i>印</i>${esc(getEquippedTitle() ? getEquippedTitle().name : "挑选称号")}</button><button class="album" data-act="honors">成就 <b>${known.size}/${honors().length}</b> ›</button><span>群英 <b>${ownedCardCount()}/${CARDS.length}</b></span><span>限时 <b>${store.best.timed}</b></span></div>
       </div>`;
     bindPrefs();
     const on = (act, fn) => { app.querySelector(`[data-act="${act}"]`).onclick = fn; };
@@ -2346,6 +2364,7 @@
     on("cover-picker", () => openCoverPicker("all"));
     on("theme-picker", openThemePicker);
     on("music-hall", () => openMusicHall("theme"));
+    on("titles", openTitlePicker);
     if (asCard) {
       app.querySelectorAll('[data-act="assist-cutin"]').forEach((b) => { b.onclick = () => showStreakCutin(0, asCard); });
       const av = app.querySelector('[data-act="assist-voice"]');
@@ -2373,6 +2392,475 @@
       };
     }
     window.scrollTo(0, 0);
+  }
+
+  // ---------- v5.1.0 专属可佩戴称号系统 ----------
+  function getTitleList() {
+    const gc = (store.gacha && store.gacha.cards) || {};
+    const maxStarCount = CARDS.filter((c) => cardStars(gc[c.id] || 0) >= 5).length;
+    const hasMax = (id) => cardStars(gc[id] || 0) >= 5;
+    const hasEraMax = (eraId) => CARDS.some((c) => c.era === eraId && cardStars(gc[c.id] || 0) >= 5);
+    const claimedBonds = (store.gacha && store.gacha.claimedBonds) || [];
+    const streak = (store.daily && store.daily.streak) || 0;
+    const femOwned = CARDS.filter((c) => c.female && (gc[c.id] || 0) > 0).length;
+    const allFullStars = CARDS.length > 0 && maxStarCount >= CARDS.length;
+    return [
+      { id: "t_rookie", name: "法海初探", cond: "默认解锁 · 开启法制史研习之路", unlocked: true },
+      { id: "t_qin", name: "大秦法吏", cond: "秦汉名家任意 1 位升至 5★ 满星，或商鞅/韩非满星", unlocked: hasEraMax("qinhan") || hasMax("C01") || hasMax("C02") },
+      { id: "t_tang", name: "贞观律宗", cond: "隋唐名家任意 1 位升至 5★ 满星，或隋唐卷满三星", unlocked: hasEraMax("suitang") || (store.stars.suitang || 0) >= 3 },
+      { id: "t_song", name: "大宋提刑官", cond: "宋元名家任意 1 位升至 5★ 满星，或宋慈/包拯满星", unlocked: hasEraMax("songyuan") || hasMax("C23") || hasMax("C20") },
+      { id: "t_mingqing", name: "秋审名宦", cond: "明清名家任意 1 位升至 5★ 满星，或明清卷满三星", unlocked: hasEraMax("mingqing") || (store.stars.mingqing || 0) >= 3 },
+      { id: "t_jindai", name: "民国法政先锋", cond: "近代名家任意 1 位升至 5★ 满星，或沈家本/宋教仁满星", unlocked: hasEraMax("jindai") || hasMax("C31") || hasMax("C35") },
+      { id: "t_weijin", name: "律学清谈客", cond: "魏晋南北朝名家任意 1 位升至 5★ 满星", unlocked: hasEraMax("weijin") },
+      { id: "t_xianqin", name: "礼法宗师", cond: "先秦名家任意 1 位升至 5★ 满星", unlocked: hasEraMax("xianqin") },
+      { id: "t_bond", name: "群贤毕至", cond: "激活并领取任意 3 组法史群英羁绊", unlocked: claimedBonds.length >= 3 },
+      { id: "t_female", name: "巾帼法韵", cond: "收录至少 15 位历史女性人物", unlocked: femOwned >= 15 },
+      { id: "t_streak", name: "日知录学者", cond: "连续打卡达到 7 天或累计答题满 200 题", unlocked: streak >= 7 || store.totalAnswered >= 200 },
+      { id: "t_sub", name: "主观题宗匠", cond: "法硕·法考主观题已掌握达到 20 道", unlocked: (store.subMastered || []).length >= 20 },
+      { id: "t_star5", name: "五星揽月", cond: "任意 5 位历史名家升至 5★ 满星", unlocked: maxStarCount >= 5 },
+      { id: "t_grand", name: "法鉴千年·大成", cond: "全图鉴满星觉醒或通关全部七朝并满 21 星", unlocked: allFullStars || Object.values(store.stars).reduce((s, n) => s + n, 0) >= ERAS.length * 3 },
+    ];
+  }
+
+  function getEquippedTitle() {
+    const listT = getTitleList();
+    const cur = listT.find((t) => t.id === equippedTitleId && t.unlocked);
+    if (cur) return cur;
+    return listT.slice().reverse().find((t) => t.unlocked) || listT[0];
+  }
+
+  function openTitlePicker() {
+    const listT = getTitleList();
+    const cur = getEquippedTitle();
+    const unlockedCnt = listT.filter((t) => t.unlocked).length;
+    const mask = showModal({
+      title: `专属印鉴称号 (${unlockedCnt}/${listT.length})`,
+      bodyHtml: `
+        <p style="font-size:12.5px;color:var(--soft);margin:0 0 10px">升至满星、集齐羁绊或达成学情里程碑即可解锁专属称号，佩戴后展示于首页、学情雷达与分享海报。</p>
+        <div class="title-grid">
+          ${listT.map((t) => {
+            const on = cur && cur.id === t.id;
+            return `<button type="button" class="title-card ${on ? "on" : ""} ${t.unlocked ? "" : "locked"}" data-pick-title="${t.id}" ${t.unlocked ? "" : "disabled"}>
+              <span class="tc-name">${t.unlocked ? "✦ " : "🔒 "}${esc(t.name)}${on ? "（佩戴中）" : ""}</span>
+              <span class="tc-cond">${esc(t.cond)}</span>
+            </button>`;
+          }).join("")}
+        </div>`,
+      actions: [{ label: "完成", secondary: true }],
+    });
+    mask.querySelectorAll("[data-pick-title]").forEach((btn) => {
+      btn.onclick = () => {
+        equippedTitleId = btn.dataset.pickTitle;
+        try { localStorage.setItem(TITLE_KEY, equippedTitleId); } catch (_) {}
+        fb().cue("badge");
+        closeModal();
+        if (app.querySelector(".hero")) renderHome();
+        else if (app.querySelector(".radar-card")) renderAnalytics();
+      };
+    });
+  }
+
+  // ---------- v5.1.0 90天打卡日历热力图 ----------
+  function renderHeatmapHtml() {
+    const log = Object.assign({}, store.dailyLog || {});
+    const d = ensureDaily();
+    if (d && d.date && d.count > 0) log[d.date] = Math.max(log[d.date] || 0, d.count);
+    const today = new Date();
+    const days = [];
+    let activeDays = 0, sum90 = 0;
+    for (let i = 89; i >= 0; i--) {
+      const dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+      const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+      const cnt = Number(log[key] || 0);
+      if (cnt > 0) { activeDays++; sum90 += cnt; }
+      const lv = cnt >= 40 ? 4 : cnt >= 20 ? 3 : cnt >= 8 ? 2 : cnt >= 1 ? 1 : 0;
+      days.push({ key, cnt, lv });
+    }
+    return `
+      <div class="hm-card">
+        <div class="hm-head">
+          <h4>近 90 天法史打卡热力图</h4>
+          <span class="hm-meta" id="hm-tip">活跃 <b>${activeDays}</b> 天 · 累计 <b>${sum90}</b> 题 · 连打 <b>${d.streak || 0}</b> 天</span>
+        </div>
+        <div class="hm-grid">
+          ${days.map((item) => `<span class="hm-cell ${item.lv ? "lv" + item.lv : ""}" data-hm-date="${item.key}" data-hm-cnt="${item.cnt}" title="${item.key}：做题 ${item.cnt} 道"></span>`).join("")}
+        </div>
+        <div class="hm-legend">
+          <span>少</span>
+          <i class="hm-cell"></i><i class="hm-cell lv1"></i><i class="hm-cell lv2"></i><i class="hm-cell lv3"></i><i class="hm-cell lv4"></i>
+          <span>多（点击方格查看当日题量）</span>
+        </div>
+      </div>`;
+  }
+
+  // ---------- v5.1.0 一键导出 Markdown / 文本背诵讲义 ----------
+  function buildStudyMarkdown(scope = "all", plainText = false) {
+    const lines = [];
+    const dt = todayStr();
+    const h1 = (s) => plainText ? `【${s}】` : `# ${s}`;
+    const h2 = (s) => plainText ? `\n=== ${s} ===` : `\n## ${s}`;
+    const h3 = (s) => plainText ? `\n${s}` : `\n### ${s}`;
+    lines.push(h1(`法鉴千年 · 个人背诵讲义（${dt}）`));
+    lines.push(plainText ? `导出自：法鉴千年 ${APP_VERSION}（https://msrfzs.top）` : `> 导出自：法鉴千年 ${APP_VERSION} · [https://msrfzs.top](https://msrfzs.top)`);
+
+    const appendObj = (title, idList) => {
+      if (!idList.length) return;
+      lines.push(h2(`${title}（共 ${idList.length} 题）`));
+      idList.forEach((qid, idx) => {
+        const pos = positions.get(qid);
+        if (pos == null) return;
+        const q = QUESTIONS[pos];
+        lines.push(h3(`${idx + 1}. [${eraOf(q.era).name} · ${TYPE_NAME[q.type]}] ${q.q}`));
+        if (q.material) lines.push(plainText ? `【材料】${q.material}` : `> **材料**：${q.material}`);
+        if (q.options && q.options.length) {
+          q.options.forEach((opt, oi) => lines.push(`${String.fromCharCode(65 + oi)}. ${opt}`));
+        }
+        lines.push(plainText ? `【答案】${answerText(q)}` : `- **答案**：${answerText(q)}`);
+        lines.push(plainText ? `【解析】${q.explain}` : `- **解析**：${q.explain}`);
+        if (q.source) lines.push(plainText ? `【出处】${q.source}` : `- **出处**：${q.source}`);
+      });
+    };
+
+    const appendSub = (title, idList) => {
+      if (!idList.length) return;
+      lines.push(h2(`${title}（共 ${idList.length} 题）`));
+      idList.forEach((sid, idx) => {
+        const q = allSubjective.find((x) => x.id === sid);
+        if (!q) return;
+        lines.push(h3(`${idx + 1}. [${SUB_TYPE_LABEL[q.type] || q.type} · ${SUB_ERA_LABEL[q.era] || q.era}] ${q.title}`));
+        if (q.material) lines.push(plainText ? `【史料】${q.material}` : `> ${q.material}`);
+        if (q.officialAnswer) lines.push(plainText ? `【官方采分要点】\n${q.officialAnswer}` : `**官方采分要点**\n\n${q.officialAnswer}`);
+        if (q.background) lines.push(plainText ? `【制度背景】\n${q.background}` : `**制度背景**\n\n${q.background}`);
+        if (q.logicChain) lines.push(plainText ? `【答题逻辑串联】\n${q.logicChain}` : `**答题逻辑串联**\n\n${q.logicChain}`);
+        if (q.academic) lines.push(plainText ? `【前沿学说】\n${q.academic}` : `**前沿学说**\n\n${q.academic}`);
+      });
+    };
+
+    const wrongKeys = Object.keys(store.wrong || {});
+    const favKeys = Array.from(bookmarks);
+    const subFavKeys = list(store.subFav);
+
+    if (scope === "wrong") appendObj("个人错题本", wrongKeys);
+    else if (scope === "fav") appendObj("重点收藏客观题", favKeys);
+    else if (scope === "sub") appendSub("重点收藏法硕·法考主观题", subFavKeys);
+    else {
+      appendObj("个人错题本", wrongKeys);
+      appendObj("重点收藏客观题", favKeys);
+      appendSub("重点收藏法硕·法考主观题", subFavKeys);
+    }
+    if (lines.length <= 2) lines.push("\n（当前所选范围内暂无题目，请先在错题本或主观题页收藏题目后再导出。）");
+    return lines.join("\n");
+  }
+
+  function downloadTextFile(filename, text, mime = "text/markdown;charset=utf-8") {
+    try {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 600);
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function openNotesExportModal(defaultScope = "all") {
+    let scope = defaultScope;
+    let plain = false;
+    const renderPreview = () => buildStudyMarkdown(scope, plain);
+    const mask = showModal({
+      title: "导出背诵讲义（Markdown / 纯文本）",
+      bodyHtml: `
+        <p style="font-size:12.5px;color:var(--soft);margin:0 0 10px">一键排版为可直接导入 Notion / Obsidian / 思源笔记或打印背诵的讲义。</p>
+        <div class="filter-bar" style="margin-bottom:8px">
+          <button type="button" class="chip ${scope === "all" ? "on" : ""}" data-ex-scope="all">全部汇总</button>
+          <button type="button" class="chip ${scope === "wrong" ? "on" : ""}" data-ex-scope="wrong">错题本 (${Object.keys(store.wrong).length})</button>
+          <button type="button" class="chip ${scope === "fav" ? "on" : ""}" data-ex-scope="fav">收藏客观 (${bookmarks.size})</button>
+          <button type="button" class="chip ${scope === "sub" ? "on" : ""}" data-ex-scope="sub">收藏主观 (${store.subFav.length})</button>
+        </div>
+        <div class="filter-bar" style="margin-bottom:8px">
+          <button type="button" class="chip on" data-ex-fmt="md">Markdown (.md)</button>
+          <button type="button" class="chip" data-ex-fmt="txt">纯文本 (.txt)</button>
+        </div>
+        <textarea id="notes-export-ta" readonly style="width:100%;height:220px;font-family:var(--mono,monospace);font-size:11.5px;line-height:1.55;padding:10px;border-radius:10px;border:1px solid var(--rule);background:var(--muted-bg);color:var(--ink);resize:vertical"></textarea>`,
+      actions: [
+        {
+          label: "复制全文",
+          keepOpen: true,
+          onClick: () => {
+            const ta = mask.querySelector("#notes-export-ta");
+            const txt = ta ? ta.value : renderPreview();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(txt).then(() => showRewardToast("讲义已复制", "可直接粘贴至 Notion / 微信 / 备忘录")).catch(() => { if (ta) { ta.select(); document.execCommand("copy"); showRewardToast("讲义已复制", ""); } });
+            } else if (ta) { ta.select(); document.execCommand("copy"); showRewardToast("讲义已复制", ""); }
+          },
+        },
+        {
+          label: "下载文件",
+          keepOpen: true,
+          onClick: () => {
+            const txt = renderPreview();
+            const ext = plain ? "txt" : "md";
+            downloadTextFile(`法鉴千年-背诵讲义-${todayStr()}.${ext}`, txt, plain ? "text/plain;charset=utf-8" : "text/markdown;charset=utf-8");
+            showRewardToast("开始下载讲义", `法鉴千年-背诵讲义-${todayStr()}.${ext}`);
+          },
+        },
+        { label: "关闭", secondary: true },
+      ],
+    });
+    const ta = mask.querySelector("#notes-export-ta");
+    const sync = () => { if (ta) ta.value = renderPreview(); };
+    sync();
+    mask.querySelectorAll("[data-ex-scope]").forEach((b) => {
+      b.onclick = () => {
+        scope = b.dataset.exScope;
+        mask.querySelectorAll("[data-ex-scope]").forEach((x) => x.classList.toggle("on", x === b));
+        sync();
+      };
+    });
+    mask.querySelectorAll("[data-ex-fmt]").forEach((b) => {
+      b.onclick = () => {
+        plain = b.dataset.exFmt === "txt";
+        mask.querySelectorAll("[data-ex-fmt]").forEach((x) => x.classList.toggle("on", x === b));
+        sync();
+      };
+    });
+  }
+
+  // ---------- v5.1.0 前端 Canvas 竖版分享海报生成器 (720x1280 PNG) ----------
+  function wrapCanvasText(ctx, text, x, y, maxW, lineH, maxLines = 4) {
+    const chars = Array.from(String(text || ""));
+    let line = "", row = 0;
+    for (let i = 0; i < chars.length; i++) {
+      const test = line + chars[i];
+      if (ctx.measureText(test).width > maxW && line) {
+        ctx.fillText(line, x, y + row * lineH);
+        line = chars[i];
+        row++;
+        if (row >= maxLines - 1) break;
+      } else { line = test; }
+    }
+    if (line && row < maxLines) ctx.fillText(line, x, y + row * lineH);
+  }
+
+  function renderPosterCanvas(opts = {}) {
+    return new Promise((resolve) => {
+      const W = 720, H = 1280;
+      const cv = document.createElement("canvas");
+      cv.width = W; cv.height = H;
+      const ctx = cv.getContext("2d");
+      const mode = opts.mode || "analytics";
+      const card = opts.card || null;
+      const titleObj = getEquippedTitle();
+      const d = ensureDaily();
+      const acc = store.totalAnswered ? Math.round((store.totalCorrect / store.totalAnswered) * 100) : 0;
+
+      // 背景宣纸暗纹渐变
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      if (mode === "card" && card && card.rarity === "UR") {
+        bg.addColorStop(0, "#1c120d"); bg.addColorStop(0.55, "#2b1912"); bg.addColorStop(1, "#120c09");
+      } else {
+        bg.addColorStop(0, "#191c24"); bg.addColorStop(0.55, "#22201d"); bg.addColorStop(1, "#141311");
+      }
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // 金色双线框
+      ctx.strokeStyle = "rgba(218, 178, 108, 0.45)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(28, 28, W - 56, H - 56);
+      ctx.strokeStyle = "rgba(218, 178, 108, 0.2)";
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(40, 40, W - 80, H - 80);
+
+      // 顶部标题与称号印章
+      ctx.fillStyle = "#e6c486";
+      ctx.font = "700 44px serif";
+      ctx.textAlign = "center";
+      ctx.fillText("法 鉴 千 年", W / 2, 114);
+      ctx.fillStyle = "rgba(244, 236, 222, 0.72)";
+      ctx.font = "500 20px sans-serif";
+      ctx.fillText(`中国法制史研习战报 · ${todayStr()}`, W / 2, 152);
+
+      // 专属称号印章条
+      if (titleObj) {
+        const pillText = `印 · ${titleObj.name}`;
+        ctx.font = "700 24px serif";
+        const tw = ctx.measureText(pillText).width + 52;
+        ctx.fillStyle = "#a3271a";
+        ctx.beginPath();
+        ctx.roundRect((W - tw) / 2, 174, tw, 44, 22);
+        ctx.fill();
+        ctx.strokeStyle = "#f2c66d";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = "#fff5e4";
+        ctx.fillText(pillText, W / 2, 204);
+      }
+
+      const finishFooter = () => {
+        // 底部网址与水印
+        ctx.strokeStyle = "rgba(218, 178, 108, 0.28)";
+        ctx.beginPath(); ctx.moveTo(80, 1135); ctx.lineTo(W - 80, 1135); ctx.stroke();
+        ctx.fillStyle = "#e6c486";
+        ctx.font = "700 26px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("msrfzs.top", W / 2, 1182);
+        ctx.fillStyle = "rgba(244, 236, 222, 0.65)";
+        ctx.font = "500 18px sans-serif";
+        ctx.fillText("法硕 / 法考中国法制史沉浸式刷题与群英典藏", W / 2, 1216);
+        resolve(cv);
+      };
+
+      if (mode === "card" && card) {
+        const cnt = (store.gacha && store.gacha.cards && store.gacha.cards[card.id]) || 1;
+        const st = Math.max(1, cardStars(cnt));
+        const drawCardMeta = () => {
+          ctx.textAlign = "center";
+          ctx.fillStyle = card.rarity === "UR" ? "#f5c96b" : "#e3a6f0";
+          ctx.font = "700 24px sans-serif";
+          ctx.fillText(`${card.rarity} · ${eraOf(card.era).name} · ${starText(st, 5)}`, W / 2, 872);
+          ctx.fillStyle = "#fff6e8";
+          ctx.font = "700 46px serif";
+          ctx.fillText(card.name, W / 2, 932);
+          ctx.fillStyle = "#d9c7ad";
+          ctx.font = "500 22px serif";
+          ctx.fillText(card.epithet || "", W / 2, 970);
+          ctx.fillStyle = "rgba(255, 245, 228, 0.88)";
+          ctx.font = "italic 22px serif";
+          wrapCanvasText(ctx, `“${card.quote || ""}”`, W / 2, 1020, 560, 34, 3);
+          finishFooter();
+        };
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          const boxX = 140, boxY = 250, boxW = 440, boxH = 570;
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(boxX, boxY, boxW, boxH, 24);
+          ctx.clip();
+          const scale = Math.max(boxW / img.width, boxH / img.height);
+          const dw = img.width * scale, dh = img.height * scale;
+          ctx.drawImage(img, boxX + (boxW - dw) / 2, boxY + (boxH - dh) / 2, dw, dh);
+          ctx.restore();
+          ctx.strokeStyle = card.rarity === "UR" ? "#f5c96b" : "#d8a8e8";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.roundRect(boxX, boxY, boxW, boxH, 24);
+          ctx.stroke();
+          drawCardMeta();
+        };
+        img.onerror = () => { drawCardMeta(); };
+        img.src = cardPortraitSrc(card.id);
+        return;
+      }
+
+      // 学情雷达图海报模式
+      const eraMetrics = ERAS.map((e) => {
+        const qs = QUESTIONS.filter((q) => q.era === e.id);
+        const done = qs.filter((q) => learned.has(q.id)).length;
+        const es = store.eraStats[e.id] || { a: 0, c: 0 };
+        const eAcc = es.a > 0 ? Math.round((es.c / es.a) * 100) : Math.round((done / Math.max(1, qs.length)) * 100);
+        const cov = Math.round((done / Math.max(1, qs.length)) * 100);
+        return { name: e.name, score: es.a > 0 ? Math.round(eAcc * 0.65 + cov * 0.35) : cov };
+      });
+      const cx = W / 2, cy = 490, R = 188;
+      const pt = (i, r) => {
+        const a = -Math.PI / 2 + (Math.PI * 2 * i) / eraMetrics.length;
+        return [cx + Math.cos(a) * R * r, cy + Math.sin(a) * R * r];
+      };
+      [0.25, 0.5, 0.75, 1].forEach((r) => {
+        ctx.beginPath();
+        eraMetrics.forEach((_, i) => { const [x, y] = pt(i, r); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+        ctx.closePath();
+        ctx.strokeStyle = "rgba(230, 196, 134, 0.24)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+      eraMetrics.forEach((m, i) => {
+        const [x, y] = pt(i, 1);
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y); ctx.stroke();
+        const [lx, ly] = pt(i, 1.24);
+        ctx.fillStyle = "#f4ecde";
+        ctx.font = "700 22px serif";
+        ctx.textAlign = "center";
+        ctx.fillText(m.name, lx, ly + 8);
+      });
+      ctx.beginPath();
+      eraMetrics.forEach((m, i) => {
+        const [x, y] = pt(i, Math.max(0.14, m.score / 100));
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.fillStyle = "rgba(194, 59, 38, 0.36)";
+      ctx.fill();
+      ctx.strokeStyle = "#e85d44";
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+
+      // 核心战绩四格卡片
+      const boxes = [
+        ["累计作答", `${store.totalAnswered} 题`],
+        ["综合正确率", `${acc}%`],
+        ["群英收录", `${ownedCardCount()}/${CARDS.length}`],
+        ["连续打卡", `${d.streak || 0} 天`],
+      ];
+      boxes.forEach(([k, v], idx) => {
+        const col = idx % 2, row = Math.floor(idx / 2);
+        const bx = 76 + col * 294, by = 770 + row * 124;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
+        ctx.beginPath(); ctx.roundRect(bx, by, 274, 102, 16); ctx.fill();
+        ctx.strokeStyle = "rgba(218, 178, 108, 0.25)";
+        ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#f3ca7c";
+        ctx.font = "700 34px sans-serif";
+        ctx.fillText(v, bx + 137, by + 50);
+        ctx.fillStyle = "rgba(244, 236, 222, 0.72)";
+        ctx.font = "500 18px sans-serif";
+        ctx.fillText(k, bx + 137, by + 82);
+      });
+
+      if (opts.headline) {
+        ctx.fillStyle = "#f4ecde";
+        ctx.font = "700 22px serif";
+        ctx.textAlign = "center";
+        ctx.fillText(opts.headline, W / 2, 1068);
+      }
+      finishFooter();
+    });
+  }
+
+  function openSharePosterModal(opts = {}) {
+    const mask = showModal({
+      title: opts.mode === "card" ? "生成名家炫耀海报" : "生成法史学情战报海报",
+      bodyHtml: `<div class="poster-wrap"><p style="font-size:12.5px;color:var(--soft);margin:0">正在绘制 720×1280 高清竖版海报…</p><img id="poster-img" class="poster-preview" alt="法鉴千年分享海报" style="display:none" /></div>`,
+      actions: [
+        { label: "保存高清 PNG", keepOpen: true, onClick: () => {} },
+        { label: "关闭", secondary: true },
+      ],
+    });
+    renderPosterCanvas(opts).then((cv) => {
+      const dataUrl = cv.toDataURL("image/png");
+      const imgEl = mask.querySelector("#poster-img");
+      const pEl = mask.querySelector(".poster-wrap p");
+      if (imgEl) { imgEl.src = dataUrl; imgEl.style.display = "block"; }
+      if (pEl) pEl.textContent = "高清海报已就绪：点击下方保存，或长按图片直接存至相册发朋友圈 / 打卡群";
+      const dlBtn = mask.querySelector(".modal-actions .btn");
+      if (dlBtn) {
+        dlBtn.onclick = () => {
+          const a = document.createElement("a");
+          a.href = dataUrl;
+          a.download = `法鉴千年-分享海报-${todayStr()}.png`;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => a.remove(), 300);
+          showRewardToast("海报已导出", "可直接分享至朋友圈或考研打卡群");
+        };
+      }
+    });
   }
 
   // ---------- 学情雷达图与一键补弱诊断 ----------
@@ -2433,6 +2921,10 @@
           <div>
             <h3>七朝代学情雷达 · 智能补弱</h3>
             <p>综合各朝代题库掌握度与实战正确率，直观呈现法制史知识盲区。</p>
+            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button type="button" class="title-seal-pill" data-open-titles="1"><i>印</i>${esc(getEquippedTitle() ? getEquippedTitle().name : "挑选称号")} ▾</button>
+              <button type="button" class="btn secondary" style="padding:5px 12px;font-size:12px" data-open-poster="1">🖼 生成战报海报</button>
+            </div>
           </div>
           <button class="btn secondary" data-go-flash="1">法史闪卡背诵 →</button>
         </div>
@@ -2471,6 +2963,8 @@
             </div>`).join("")}
         </div>
 
+        ${renderHeatmapHtml()}
+
         <div class="srs-mini-summary">
           <span>遗忘曲线今日待复习：<b>${dueCnt}</b> 题</span>
           <span>累计已巩固移出：<b>${store.srsMastered || 0}</b> 题</span>
@@ -2481,6 +2975,16 @@
     bindPrefs();
     app.querySelector(".back").onclick = renderHome;
     app.querySelector("[data-go-flash]").onclick = () => renderFlashcards();
+    const tBtn = app.querySelector("[data-open-titles]");
+    if (tBtn) tBtn.onclick = openTitlePicker;
+    const poBtn = app.querySelector("[data-open-poster]");
+    if (poBtn) poBtn.onclick = () => openSharePosterModal({ mode: "analytics" });
+    app.querySelectorAll(".hm-cell[data-hm-date]").forEach((cell) => {
+      cell.onclick = () => {
+        const tip = app.querySelector("#hm-tip");
+        if (tip) tip.innerHTML = `${esc(cell.dataset.hmDate)}：做题 <b>${esc(cell.dataset.hmCnt)}</b> 道`;
+      };
+    });
     app.querySelector("[data-weak-go]").onclick = () => {
       const targetIds = new Set(weakTwo.map((w) => w.id));
       const pool = [];
@@ -3153,6 +3657,7 @@
         <div class="sub-mock-row">
           <button type="button" class="btn" data-sub-mock="fashuo">抽取法硕主观模拟卷（2简答+1材料+1论述）</button>
           <button type="button" class="btn secondary" data-sub-mock="fakao">抽取法考主观模拟卷（2材料+2论述）</button>
+          <button type="button" class="btn secondary" data-sub-export="1">📄 导出收藏主观题讲义 (.md)</button>
         </div>
 
         <div class="lore-search-wrap">
@@ -3202,6 +3707,8 @@
     bindPrefs();
     app.querySelector(".back").onclick = renderHome;
     app.querySelectorAll("[data-sub-mock]").forEach((b) => { b.onclick = () => startSubjectiveMock(b.dataset.subMock); });
+    const subExBtn = app.querySelector("[data-sub-export]");
+    if (subExBtn) subExBtn.onclick = () => openNotesExportModal("sub");
     app.querySelectorAll("[data-sexam]").forEach((b) => { b.onclick = () => { subFilter.exam = b.dataset.sexam; renderSubjectiveHub(false); }; });
     app.querySelectorAll("[data-stype]").forEach((b) => { b.onclick = () => { subFilter.type = b.dataset.stype; renderSubjectiveHub(false); }; });
     app.querySelectorAll("[data-sera]").forEach((b) => { b.onclick = () => { subFilter.era = b.dataset.sera; renderSubjectiveHub(false); }; });
@@ -3947,8 +4454,10 @@
   window.fzPause = (value) => { nativePaused = value; visibility(); };
   document.addEventListener("visibilitychange", visibility);
   window.fzBack = () => {
+    const cutin = document.querySelector(".persona-cutin");
+    if (cutin) { cutin.remove(); return true; }
     const rs = document.querySelector(".rarity-showcase");
-    if (rs) { rs.remove(); return true; }
+    if (rs) { rs.click(); return true; }
     const gt = document.querySelector(".gacha-theater");
     if (gt) { gt.click(); return true; }
     const lb = document.querySelector(".lightbox-mask");
@@ -3956,6 +4465,15 @@
     if (activeModal) { closeModal(); return true; }
     if (game && game.userPaused) { toggleTimedPause(false); return true; }
     if (app.querySelector(".hero")) return false;
+    if (game && !app.querySelector(".result")) {
+      showConfirm({
+        title: "退出当前作答",
+        message: "确定离开当前答题并返回首页吗？（闯关与模拟考进度会自动保留）",
+        confirmText: "返回首页",
+        onConfirm: () => { stopTimer(); game = null; renderHome(); },
+      });
+      return true;
+    }
     const back = app.querySelector(".back");
     if (back) back.click(); else renderHome();
     return true;
@@ -4553,7 +5071,7 @@
           <div><b>${g.mode === "exam" ? fmtTime(g.elapsed) : g.maxCombo}</b><span>${g.mode === "exam" ? "用时" : "最高连对"}</span></div>
         </div>
         <p class="msg">${rank.msg}</p>
-        <div class="btn-row">${actions}</div>
+        <div class="btn-row">${actions}<button class="btn secondary" data-act="share-poster">🖼 战绩海报</button></div>
       </section>
       ${review}`;
     bindPrefs();
@@ -4593,6 +5111,7 @@
     on("wrong", () => renderWrongBook(false));
     on("honors", renderHonors);
     on("cards", () => { activePull = null; renderCards(false); });
+    on("share-poster", () => openSharePosterModal({ mode: "analytics", headline: `${headline} · 正确率 ${acc}%` }));
     window.scrollTo(0, 0);
     on("retry", () => startLevel(g.eraId));
     on("next", () => startLevel(ERAS[ERAS.findIndex((e) => e.id === g.eraId) + 1].id));
@@ -4664,6 +5183,7 @@
       ${sourceIds.length ? `
         <div class="btn-row" style="margin:0 0 12px;justify-content:flex-start">
           <button class="btn" data-act="practice" ${filtered.length ? "" : "disabled"}>专项重练（${Math.min(filtered.length, 20)} 题）</button>
+          <button class="btn secondary" data-act="export-notes">📄 导出背诵讲义</button>
           <button class="btn secondary" data-act="clear">${isFavTab ? "清空收藏夹" : "清空错题本"}</button>
         </div>
         <input class="search-input" id="wb-search" type="search" value="${esc(wrongFilter.query)}" placeholder="搜索关键词（如：唐律、保辜、商鞅、大明律）…" />
@@ -4706,6 +5226,8 @@
     if (p) p.onclick = () => {
       if (filtered.length) startGame({ mode: isFavTab ? "fav" : "review", queue: shuffle(filtered.slice(0, 20)) });
     };
+    const exBtn = app.querySelector('[data-act="export-notes"]');
+    if (exBtn) exBtn.onclick = () => openNotesExportModal(isFavTab ? "fav" : "wrong");
     const c = app.querySelector('[data-act="clear"]');
     if (c) c.onclick = () => showConfirm({
       title: isFavTab ? "清空收藏夹" : "清空错题本",
