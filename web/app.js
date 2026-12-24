@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v5.1.2 正式版";
-  const APP_BUILD = 42;
+  const APP_VERSION = "v5.2.0 正式版";
+  const APP_BUILD = 43;
   const TITLE_KEY = "fazhi-title-v1";
   let equippedTitleId = "";
   try { equippedTitleId = localStorage.getItem(TITLE_KEY) || ""; } catch (_) {}
