@@ -265,6 +265,226 @@ const sceneArt = (() => {
       <div class="vg-canvas">${svg(eraId, d.svg(), "0 0 420 124")}</div>
     </figure>`;
   }
-  return {panorama,ribbon,reenact};
+
+  // ---------- 论述题专属 18 套应景动态小动画（跨朝代全部门法 53/53 全覆盖） ----------
+  const ESSAY_DRAMAS = {
+    eco: {
+      title: "天人合一 · 生态林水立法",
+      sub: "时禁护林 · 泽被苍生",
+      era: "xianqin",
+      svg: () => `${stageBg(340, 34)}
+        <path d="M0 96Q105 84 210 96T420 96V124H0Z" fill="#2d7a64" opacity=".42"/>
+        <g class="vg-tree" transform="translate(116 92)"><path d="M0 0v-26M0-28l-16 18h32zM0-42l-13 16h26z" fill="#1e5e47" stroke="#1e5e47" stroke-width="2"/></g>
+        <g class="vg-tree t2" transform="translate(294 90)"><path d="M0 0v-28M0-30l-17 19h34zM0-45l-14 17h28z" fill="#1e5e47" stroke="#1e5e47" stroke-width="2"/></g>
+        <g class="vg-stamp" transform="translate(210 66)"><rect x="-34" y="-22" width="68" height="44" rx="4" fill="#f6f1de" stroke="#1e5e47" stroke-width="2.5"/><text x="0" y="-2" text-anchor="middle" font-size="11" font-weight="800" fill="#1e5e47" font-family="serif">毋伐幼木</text><text x="0" y="13" text-anchor="middle" font-size="10" fill="#2b6e56" font-family="serif">生态禁令</text></g>
+        <g class="vg-petals" fill="#49a87a"><circle cx="152" cy="36" r="3.5"/><circle cx="268" cy="32" r="4"/><circle cx="174" cy="82" r="3"/></g>`
+    },
+    property: {
+      title: "田底田面 · 物权典卖演进",
+      sub: "井田均田 · 一田两主",
+      era: "mingqing",
+      svg: () => `${stageBg(346, 36)}
+        <g class="unfold">${at(212, 74, 0.72, fields)}</g>
+        <g class="vg-scroll-drop" transform="translate(142 44)"><rect x="-32" y="-12" width="64" height="24" rx="4" fill="#f7ebd2" stroke="#8a3324" stroke-width="2"/><text x="0" y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#8a3324" font-family="serif">田底所有</text></g>
+        <g class="vg-scroll-drop" transform="translate(282 44)" style="animation-delay:.22s"><rect x="-32" y="-12" width="64" height="24" rx="4" fill="#e6f2ec" stroke="#1e5e47" stroke-width="2"/><text x="0" y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#1e5e47" font-family="serif">田面永佃</text></g>`
+    },
+    contract_law: {
+      title: "傅别红契 · 契约诚信演进",
+      sub: "立契为凭 · 诚实信用",
+      era: "songyuan",
+      svg: () => DRAMAS.contract.svg()
+    },
+    welfare: {
+      title: "矜老恤幼 · 弱势保护与救济",
+      sub: "三赦存留 · 居养安济",
+      era: "qinhan",
+      svg: () => `${stageBg(342, 34)}
+        <g class="city">${at(212, 62, 0.76, roof)}</g>
+        <g class="vg-embers" fill="#e89a2c"><circle cx="166" cy="88" r="3.2"/><circle cx="212" cy="82" r="3.8"/><circle cx="258" cy="88" r="3.2"/></g>
+        <g class="vg-stamp" transform="translate(212 88)"><circle cx="0" cy="0" r="18" fill="#c83526"/><text x="0" y="6" text-anchor="middle" font-size="16" font-weight="900" fill="#fff6e0" font-family="serif">恤</text></g>`
+    },
+    admin_code: {
+      title: "六典会典 · 古代行政法体系",
+      sub: "以官统事 · 职权法定",
+      era: "suitang",
+      svg: () => `${stageBg(86, 34)}
+        <g class="vg-six-cols">
+          ${["吏","户","礼","兵","刑","工"].map((ch, i) => `<g transform="translate(${102 + i * 44} 68)"><rect x="-15" y="-26" width="30" height="52" rx="4" fill="#f7eed8" stroke="currentColor" stroke-width="2"/><text x="0" y="5" text-anchor="middle" font-size="15" font-weight="900" fill="#8f2419" font-family="serif">${ch}</text></g>`).join("")}
+        </g>
+        <rect class="vg-scan" x="86" y="38" width="22" height="60" fill="#ffd86b" opacity=".38"/>`
+    },
+    anticorrupt: {
+      title: "考成肃纪 · 监察与反腐立法",
+      sub: "六赃考课 · 激浊扬清",
+      era: "mingqing",
+      svg: () => `${stageBg(344, 34)}
+        <g class="vg-beam" transform="translate(212 44)">
+          <rect x="-74" y="-3" width="148" height="6" rx="3"/>
+          <path d="M-62 3l-14 28h28zM62 3l-14 28h28z" fill="none" stroke="currentColor" stroke-width="2"/>
+          <circle cx="0" cy="0" r="7" fill="#c98a12"/>
+        </g>
+        <g class="vg-stamp" transform="translate(212 92)"><rect x="-26" y="-14" width="52" height="28" rx="4" fill="#175c45"/><text x="0" y="5" text-anchor="middle" font-size="13" font-weight="900" fill="#fff7e2" font-family="serif">清 · 廉</text></g>`
+    },
+    central_org: {
+      title: "三省六部 · 中央权力组织法",
+      sub: "决策审议执行 · 权责分合",
+      era: "suitang",
+      svg: () => `${stageBg(346, 36)}
+        <g class="vg-mandala-mini" transform="translate(212 64)">
+          <circle cx="0" cy="0" r="42" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 4"/>
+          <circle cx="0" cy="0" r="24" fill="none" stroke="#c98a12" stroke-width="2"/>
+        </g>
+        <g class="vg-scroll-drop" transform="translate(128 64)"><rect x="-26" y="-13" width="52" height="26" rx="13" fill="#f7eed8" stroke="currentColor" stroke-width="2"/><text x="0" y="4" text-anchor="middle" font-size="11" font-weight="800" fill="currentColor" font-family="serif">中书</text></g>
+        <g class="vg-scroll-drop" transform="translate(212 64)" style="animation-delay:.16s"><rect x="-26" y="-13" width="52" height="26" rx="13" fill="#c83526"/><text x="0" y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#fff7e2" font-family="serif">门下</text></g>
+        <g class="vg-scroll-drop" transform="translate(296 64)" style="animation-delay:.32s"><rect x="-26" y="-13" width="52" height="26" rx="13" fill="#f7eed8" stroke="currentColor" stroke-width="2"/><text x="0" y="4" text-anchor="middle" font-size="11" font-weight="800" fill="currentColor" font-family="serif">尚书</text></g>`
+    },
+    local_org: {
+      title: "郡县行省 · 央地组织法演进",
+      sub: "犬牙相入 · 九州统辖",
+      era: "songyuan",
+      svg: () => `${stageBg(340, 34)}
+        <path d="M110 86L164 46L212 62L266 42L318 82" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3" opacity=".7"/>
+        <circle class="vg-wave" cx="212" cy="62" r="10" fill="none" stroke="#c83526" stroke-width="2.2"/>
+        <circle cx="212" cy="62" r="7" fill="#c83526"/>
+        <circle cx="110" cy="86" r="5" fill="#1e5e47"/><circle cx="164" cy="46" r="5" fill="#1e5e47"/><circle cx="266" cy="42" r="5" fill="#1e5e47"/><circle cx="318" cy="82" r="5" fill="#1e5e47"/>
+        <text x="212" y="96" text-anchor="middle" font-size="11" font-weight="800" fill="currentColor" font-family="serif">中央枢机 · 郡县行省</text>`
+    },
+    crim_mind: {
+      title: "原心定罪 · 主观罪过与责任",
+      sub: "明辨故失 · 罪刑均衡",
+      era: "qinhan",
+      svg: () => DRAMAS.scale.svg()
+    },
+    crim_invest: {
+      title: "封诊洗冤 · 侦查与法医勘验",
+      sub: "重凭物证 · 科学检验",
+      era: "songyuan",
+      svg: () => DRAMAS.forensic.svg()
+    },
+    crim_prosecute: {
+      title: "登闻铜匦 · 起诉与直诉机制",
+      sub: "伸冤告发 · 公诉演进",
+      era: "suitang",
+      svg: () => `${stageBg(344, 34)}
+        <g class="city" transform="translate(212 68)">
+          <ellipse cx="0" cy="0" rx="34" ry="26" fill="#9c2419" stroke="#f2c96b" stroke-width="3"/>
+          <ellipse cx="0" cy="0" rx="22" ry="16" fill="#f6ead0"/>
+          <text x="0" y="5" text-anchor="middle" font-size="13" font-weight="900" fill="#8c1f15" font-family="serif">登闻鼓</text>
+        </g>
+        <circle class="vg-wave" cx="212" cy="68" r="24" fill="none" stroke="#d4921c" stroke-width="2.6"/>`
+    },
+    crim_trial: {
+      title: "五听鞫谳 · 审讯与防错审判",
+      sub: "翻异别推 · 慎刑会审",
+      era: "songyuan",
+      svg: () => DRAMAS.court.svg()
+    },
+    civil_lit: {
+      title: "情理法衡 · 民事听讼与调解",
+      sub: "州县词讼 · 息讼止争",
+      era: "mingqing",
+      svg: () => `${stageBg(86, 36)}
+        <g class="city">${at(212, 58, 0.72, roof)}</g>
+        <g class="vg-stamp" transform="translate(212 88)"><rect x="-42" y="-14" width="84" height="28" rx="14" fill="#1e5e47"/><text x="0" y="4" text-anchor="middle" font-size="12" font-weight="800" fill="#fff7e2" font-family="serif">情 · 理 · 法</text></g>`
+    },
+    confucian: {
+      title: "引礼入法 · 法律儒家化长卷",
+      sub: "德主刑辅 · 一准乎礼",
+      era: "weijin",
+      svg: () => `${stageBg(340, 34)}
+        <g class="cast">${at(166, 74, 0.44, bronze)}</g>
+        <g class="vg-mandala-mini" transform="translate(262 66)">
+          <circle cx="0" cy="0" r="28" fill="none" stroke="#2d7a64" stroke-width="8"/>
+          <circle cx="0" cy="0" r="14" fill="none" stroke="#c98a12" stroke-width="2" stroke-dasharray="3 3"/>
+        </g>
+        <text x="214" y="114" text-anchor="middle" font-size="11" font-weight="800" fill="currentColor" font-family="serif">礼法融合 · 德礼为本</text>`
+    },
+    penal_evo: {
+      title: "五刑演进 · 刑罚文明之路",
+      sub: "废除肉刑 · 封建五刑 · 近代转型",
+      era: "qinhan",
+      svg: () => `${stageBg(344, 34)}
+        <path d="M96 76H328" stroke="currentColor" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <g class="vg-scroll-drop" transform="translate(114 66)"><rect x="-32" y="-14" width="64" height="28" rx="6" fill="#8f2419"/><text x="0" y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#fff5e0" font-family="serif">肉刑五刑</text></g>
+        <g class="vg-scroll-drop" transform="translate(212 66)" style="animation-delay:.18s"><rect x="-32" y="-14" width="64" height="28" rx="6" fill="#c98a12"/><text x="0" y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#fff5e0" font-family="serif">封建五刑</text></g>
+        <g class="vg-scroll-drop" transform="translate(310 66)" style="animation-delay:.36s"><rect x="-32" y="-14" width="64" height="28" rx="6" fill="#1e5e47"/><text x="0" y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#fff5e0" font-family="serif">近代自由刑</text></g>`
+    },
+    code_evo: {
+      title: "律典演进 · 法典体例长河",
+      sub: "法经六篇 · 唐律十二 · 六法分立",
+      era: "suitang",
+      svg: () => DRAMAS.bamboo.svg()
+    },
+    huaxia: {
+      title: "中华法系 · 东亚辐射与两创",
+      sub: "独树一帜 · 创造性转化",
+      era: "suitang",
+      svg: () => `${stageBg(210, 42)}
+        <circle class="vg-wave" cx="210" cy="54" r="24" fill="none" stroke="#d4921c" stroke-width="2.4"/>
+        <path d="M0 98Q105 86 210 98T420 98V124H0Z" opacity=".32"/>
+        <g class="vg-sail">${at(212, 96, 0.68, boat)}</g>`
+    },
+    women_modern: {
+      title: "平权宪政 · 近代法治新声",
+      sub: "主权在民 · 男女平权",
+      era: "jindai",
+      svg: () => DRAMAS.gavel_modern.svg()
+    }
+  };
+
+  const essayExplicit = {
+    S120: "confucian", S121: "penal_evo", S122: "code_evo", S123: "crim_trial",
+    S124: "huaxia", S125: "women_modern", S126: "civil_lit",
+    S127: "crim_mind", S128: "crim_mind", S129: "civil_lit", S130: "property",
+    S131: "crim_invest", S132: "crim_prosecute", S133: "crim_trial", S134: "crim_trial",
+    S135: "civil_lit", S136: "contract_law", S137: "eco", S138: "property",
+    S139: "contract_law", S140: "welfare", S141: "admin_code", S142: "anticorrupt",
+    S143: "central_org", S144: "local_org",
+  };
+
+  function resolveEssayDrama(q) {
+    if (essayExplicit[q.id]) return essayExplicit[q.id];
+    const txt = `${q.title || ""} ${q.source || ""}`;
+    if (/生态|环境|林|水|田律|自然资源/.test(txt)) return "eco";
+    if (/物权|所有权|典权|永佃|一田两主|田制|土地/.test(txt)) return "property";
+    if (/契约|合同|傅别|质剂|典卖|红契|商事/.test(txt)) return "contract_law";
+    if (/弱势|老幼|恤刑|存留养亲|救济|居养|恤囚/.test(txt)) return "welfare";
+    if (/六典|会典|行政法/.test(txt)) return "admin_code";
+    if (/监察|考课|考成|反腐|贪|养廉|六赃/.test(txt)) return "anticorrupt";
+    if (/三省|六部|三公|内阁|军机|中央/.test(txt)) return "central_org";
+    if (/地方|郡县|行省|央地|自治/.test(txt)) return "local_org";
+    if (/侦查|勘验|法医|洗冤|封诊/.test(txt)) return "crim_invest";
+    if (/起诉|直诉|铜匦|登闻鼓|公诉|公室告/.test(txt)) return "crim_prosecute";
+    if (/审讯|刑讯|五听|鞫谳|翻异|会审|秋审|复奏|司法/.test(txt)) return "crim_trial";
+    if (/民事|听讼|调解|枫桥|婚姻|继承/.test(txt)) return "civil_lit";
+    if (/儒家|礼法|引礼|一准乎礼|明德慎罚|春秋决狱/.test(txt)) return "confucian";
+    if (/五刑|肉刑|刑罚|折杖|凌迟/.test(txt)) return "penal_evo";
+    if (/体例|法经|律令格式|编敕|律例|法典/.test(txt)) return "code_evo";
+    if (/中华法系|东亚|辐射/.test(txt)) return "huaxia";
+    if (/女性|女权|平权|宪政|约法|近代|礼法之争|马锡五|三三制/.test(txt)) return "women_modern";
+    return "crim_mind";
+  }
+
+  function reenactEssay(q) {
+    if (!q || q.type !== "essay") return "";
+    const key = resolveEssayDrama(q);
+    const d = ESSAY_DRAMAS[key] || ESSAY_DRAMAS.crim_mind;
+    const eraId = SCENES[q.era] ? q.era : (d.era || "suitang");
+    return `<figure class="vignette vignette-stage essay-vignette" data-essay-drama="${key}" style="${palette(eraId)}">
+      <div class="vg-head">
+        <div class="vg-title-wrap">
+          <span class="vg-badge">论述意境</span>
+          <figcaption>${d.title}</figcaption>
+        </div>
+        <div class="vg-right">
+          <small>${d.sub}</small>
+          <button type="button" class="vg-replay" data-replay-vg="1" title="重播应景动画">重播 ↻</button>
+        </div>
+      </div>
+      <div class="vg-canvas">${svg(eraId, d.svg(), "0 0 420 124")}</div>
+    </figure>`;
+  }
+
+  return {panorama,ribbon,reenact,reenactEssay};
 })();
-const {panorama,ribbon,reenact} = sceneArt;
+const {panorama,ribbon,reenact,reenactEssay} = sceneArt;

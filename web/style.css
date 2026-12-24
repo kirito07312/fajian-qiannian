@@ -1158,3 +1158,15 @@ button:active:not(:disabled){transform:scale(.97)}
 .sub-ans-block.tips{border-left-color:#6c3294}
 .sub-ans-block h4{margin:0 0 8px;font:800 15px var(--serif);color:var(--ink)}
 .sub-ans-text{font-size:14px;line-height:1.85;color:var(--ink)}
+
+/* v4.2.0：论述题专属应景动态小动画补充动效 */
+.essay-vignette{border-radius:10px;border-bottom:1px solid color-mix(in srgb,currentColor 22%,transparent);margin-bottom:6px}
+.vignette-stage .vg-tree{transform-box:fill-box;transform-origin:bottom center;animation:vgSway 3.6s ease-in-out infinite alternate}
+.vignette-stage .vg-tree.t2{animation-delay:-1.7s}
+.vignette-stage .vg-mandala-mini{transform-box:fill-box;transform-origin:center;animation:haloSpin 18s linear infinite}
+.vignette-stage .vg-six-cols g{animation:vgScrollDrop .72s cubic-bezier(.16,1.1,.32,1) both}
+.vignette-stage .vg-six-cols g:nth-child(2){animation-delay:.08s}
+.vignette-stage .vg-six-cols g:nth-child(3){animation-delay:.16s}
+.vignette-stage .vg-six-cols g:nth-child(4){animation-delay:.24s}
+.vignette-stage .vg-six-cols g:nth-child(5){animation-delay:.32s}
+.vignette-stage .vg-six-cols g:nth-child(6){animation-delay:.4s}

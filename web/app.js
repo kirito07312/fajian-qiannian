@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v4.1.0 正式版";
-  const APP_BUILD = 27;
+  const APP_VERSION = "v4.2.0 正式版";
+  const APP_BUILD = 28;
   const IS_WEB = typeof location !== "undefined" && location.protocol !== "file:";
   let webReleaseInfo = { versionCode: APP_BUILD, versionName: APP_VERSION.replace(/^v/, ""), sha256: "" };
   if (IS_WEB && typeof fetch === "function") {
@@ -2634,6 +2634,7 @@
           <button type="button" class="qtool ${isF ? "on" : ""}" data-sub-fav="1" style="margin-left:auto">${isF ? "★ 已收藏" : "☆ 收藏"}</button>
         </div>
 
+        ${q.type === "essay" && typeof reenactEssay === "function" ? reenactEssay(q) : ""}
         ${q.material ? `<blockquote class="material sub-material"><strong>【案情 / 史料】</strong><br/>${esc(q.material).replace(/\n/g, "<br/>")}${q.source ? `<div class="sub-src-foot">—— ${esc(q.source)}</div>` : ""}</blockquote>` : ""}
 
         <h3 class="sub-q-title">${esc(q.title)}</h3>
@@ -2682,6 +2683,14 @@
 
     bindPrefs();
     app.querySelector(".back").onclick = () => renderSubjectiveHub(false);
+    const replayEssay = app.querySelector("[data-replay-vg]");
+    if (replayEssay) {
+      replayEssay.onclick = () => {
+        const st = replayEssay.closest(".vignette-stage");
+        const cv = st && st.querySelector(".vg-canvas");
+        if (cv) { cv.replaceWith(cv.cloneNode(true)); fb().cue("page"); }
+      };
+    }
     app.querySelector("[data-sub-list]").onclick = () => renderSubjectiveHub(false);
     const ta = app.querySelector("#sub-draft-input");
     if (ta) {
