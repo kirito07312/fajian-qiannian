@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v5.2.1 正式版";
-  const APP_BUILD = 44;
+  const APP_VERSION = "v5.3.0 正式版";
+  const APP_BUILD = 45;
   const TITLE_KEY = "fazhi-title-v1";
   let equippedTitleId = "";
   try { equippedTitleId = localStorage.getItem(TITLE_KEY) || ""; } catch (_) {}
@@ -3442,8 +3442,8 @@
     window.scrollTo(0, 0);
   }
 
-  // ---------- 知识典故阅览系统（法史典览） ----------
-  const loreState = { tab: "era", eraId: "xianqin", query: "" };
+  // ---------- 知识典故阅览系统（法史典览 + 名词解释专题） ----------
+  const loreState = { tab: "era", eraId: "xianqin", query: "", termCat: "all", maskTerms: false };
   function renderLore(skipFx = false) {
     stopTimer();
     game = null;
@@ -3452,6 +3452,7 @@
     const loreEras = typeof LORE_ERAS !== "undefined" ? LORE_ERAS : [];
     const loreEvos = typeof LORE_EVOLUTIONS !== "undefined" ? LORE_EVOLUTIONS : [];
     const loreMatrices = typeof LORE_MATRICES !== "undefined" ? LORE_MATRICES : [];
+    const loreTerms = typeof LORE_TERMS !== "undefined" ? LORE_TERMS : [];
     const q = (loreState.query || "").trim().toLowerCase();
 
     let bodyHtml = "";
@@ -3485,6 +3486,12 @@
           hits.push({ era: "考前对比矩阵", eraId: "", badge: mx.tag, title: mx.title, desc: mx.tip });
         }
       });
+      loreTerms.forEach((tm) => {
+        const flat = `${tm.term} ${tm.era} ${tm.category} ${tm.definition} ${(tm.keyPoints || []).join(" ")} ${tm.source || ""}`;
+        if (flat.toLowerCase().includes(q)) {
+          hits.push({ era: `${tm.era} · ${tm.category}`, eraId: "", badge: "名词解释", title: tm.term, desc: `${tm.definition}【要点】${(tm.keyPoints || []).join("；")}` });
+        }
+      });
       bodyHtml = `
         <div class="lore-search-res">
           <div class="lore-res-head">共检索到 <b>${hits.length}</b> 条相关知识点与典故</div>
@@ -3494,6 +3501,33 @@
               <h5>${esc(h.title)}</h5>
               <p>${esc(h.desc)}</p>
             </article>`).join("") : `<p class="notice">未找到与「${esc(loreState.query)}」匹配的法史条目，可尝试搜索“十恶”“五刑”“春秋决狱”“唐律”“缇萦”等关键词。</p>`}
+        </div>`;
+    } else if (loreState.tab === "terms") {
+      const cats = ["all", ...new Set(loreTerms.map((t) => t.category))];
+      const filteredTerms = loreTerms.filter((t) => loreState.termCat === "all" || t.category === loreState.termCat);
+      bodyHtml = `
+        <div class="lore-terms-wrap">
+          <div class="notice" style="margin-bottom:10px"><b>法硕 / 法考名词解释专题（共 ${loreTerms.length} 条）：</b>涵盖汉代特色罪名完整分类（危害中央集权 / 危害君主专制 / 危害国家政权）及全朝代高频必考名词，均配备标准考场定义、得分要点与典籍出处。</div>
+          <div class="filter-bar" style="margin-bottom:10px">
+            ${cats.map((c) => `<button type="button" class="chip ${loreState.termCat === c ? "on" : ""}" data-tcat="${esc(c)}">${c === "all" ? `全部分类 (${loreTerms.length})` : esc(c)}</button>`).join("")}
+            <button type="button" class="chip ${loreState.maskTerms ? "on" : ""}" data-tmask="1">${loreState.maskTerms ? "✓ 自测遮释义" : "自测遮释义"}</button>
+          </div>
+          <div class="lore-grid">
+            ${filteredTerms.map((tm) => `
+              <article class="lore-item term-card">
+                <div class="lore-item-top">
+                  <span class="lore-type">${esc(tm.category)}</span>
+                  <span class="lore-era-pill">${esc(tm.era)} · ${esc(tm.id)}</span>
+                </div>
+                <h5 style="font-size:16px;margin:6px 0 8px">${esc(tm.term)}</h5>
+                ${loreState.maskTerms ? `<button type="button" class="reveal-mask" data-tunmask="1">点击揭晓标准释义与得分要点</button>` : ""}
+                <div class="term-body" ${loreState.maskTerms ? 'style="display:none"' : ""}>
+                  <p style="margin:0 0 8px"><b>标准释义：</b>${esc(tm.definition)}</p>
+                  <div class="lore-hl" style="margin:0 0 6px">得分要点：${(tm.keyPoints || []).map((k) => esc(k)).join(" · ")}</div>
+                  ${tm.source ? `<div style="font-size:12px;color:var(--soft)">出处：${esc(tm.source)}</div>` : ""}
+                </div>
+              </article>`).join("")}
+          </div>
         </div>`;
     } else if (loreState.tab === "matrix") {
       bodyHtml = `
@@ -3595,6 +3629,7 @@
         <div class="lore-toolbar">
           <div class="lore-mode-tabs">
             <button type="button" class="chip ${loreState.tab === "era" && !q ? "on" : ""}" data-ltab="era">按朝代精读 (7)</button>
+            <button type="button" class="chip ${loreState.tab === "terms" && !q ? "on" : ""}" data-ltab="terms">📖 名词解释专题 (${loreTerms.length})</button>
             <button type="button" class="chip ${loreState.tab === "matrix" && !q ? "on" : ""}" data-ltab="matrix">✦ 考前对比矩阵 (${loreMatrices.length})</button>
             <button type="button" class="chip ${loreState.tab === "evo" && !q ? "on" : ""}" data-ltab="evo">法制演变主线</button>
             <button type="button" class="chip female-chip" data-lore-fc="1">闪卡快背 →</button>
@@ -3619,6 +3654,14 @@
     });
     app.querySelectorAll("[data-lera]").forEach((b) => {
       b.onclick = () => { loreState.eraId = b.dataset.lera; loreState.tab = "era"; loreState.query = ""; renderLore(true); };
+    });
+    app.querySelectorAll("[data-tcat]").forEach((b) => {
+      b.onclick = () => { loreState.termCat = b.dataset.tcat; renderLore(true); };
+    });
+    const tmask = app.querySelector("[data-tmask]");
+    if (tmask) tmask.onclick = () => { loreState.maskTerms = !loreState.maskTerms; renderLore(true); };
+    app.querySelectorAll("[data-tunmask]").forEach((b) => {
+      b.onclick = () => { const box = b.nextElementSibling; if (box) box.style.display = ""; b.remove(); };
     });
     const inp = app.querySelector("#lore-search-input");
     if (inp) {
@@ -3713,6 +3756,7 @@
         <div class="sub-mock-row">
           <button type="button" class="btn" data-sub-mock="fashuo">抽取法硕主观模拟卷（2简答+1材料+1论述）</button>
           <button type="button" class="btn secondary" data-sub-mock="fakao">抽取法考主观模拟卷（2材料+2论述）</button>
+          <button type="button" class="btn secondary" data-sub-terms="1">📖 名词解释专题 (${typeof LORE_TERMS !== "undefined" ? LORE_TERMS.length : 32})</button>
           <button type="button" class="btn secondary" data-sub-export="1">📄 导出收藏主观题讲义 (.md)</button>
         </div>
 
@@ -3765,6 +3809,8 @@
     app.querySelectorAll("[data-sub-mock]").forEach((b) => { b.onclick = () => startSubjectiveMock(b.dataset.subMock); });
     const subExBtn = app.querySelector("[data-sub-export]");
     if (subExBtn) subExBtn.onclick = () => openNotesExportModal("sub");
+    const subTermBtn = app.querySelector("[data-sub-terms]");
+    if (subTermBtn) subTermBtn.onclick = () => { loreState.tab = "terms"; loreState.query = ""; renderLore(false); };
     app.querySelectorAll("[data-sexam]").forEach((b) => { b.onclick = () => { subFilter.exam = b.dataset.sexam; renderSubjectiveHub(false); }; });
     app.querySelectorAll("[data-stype]").forEach((b) => { b.onclick = () => { subFilter.type = b.dataset.stype; renderSubjectiveHub(false); }; });
     app.querySelectorAll("[data-sera]").forEach((b) => { b.onclick = () => { subFilter.era = b.dataset.sera; renderSubjectiveHub(false); }; });
