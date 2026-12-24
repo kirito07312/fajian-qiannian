@@ -1420,6 +1420,61 @@ button:active:not(:disabled){transform:scale(.97)}
 .assist-opt-meta{padding:6px 8px;display:flex;flex-direction:column;gap:2px}
 .assist-opt-meta strong{font:800 12.5px/1.3 var(--serif);color:var(--ink)}
 .assist-opt-meta small{font-size:11px;color:var(--soft)}
+
+/* =====================================================================
+   v4.8.0：主题专属切页转场 + 主观题挖空背诵/踩分自评 + 考前横向对比矩阵
+   ===================================================================== */
+
+/* 1. 主题专属切页动效（Persona 斜切闪影 / 国风水墨淡入） */
+.page-fx-overlay{position:fixed;inset:0;z-index:75;pointer-events:none;overflow:hidden}
+.page-fx-overlay.fx-persona::before{content:"";position:absolute;inset:-20% -30%;background:linear-gradient(108deg,transparent 30%,var(--accent) 44%,var(--gold) 50%,#0b0b0e 56%,transparent 70%);transform:translateX(-110%) skewX(-18deg);animation:fxPersonaSlash .36s cubic-bezier(.16,1,.3,1) forwards}
+.page-fx-overlay.fx-guofeng::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--ink) 14%,transparent),color-mix(in srgb,var(--paper) 65%,transparent) 72%);animation:fxInkWash .38s ease-out forwards}
+.app.view-enter-persona{animation:viewPersonaIn .28s cubic-bezier(.16,1,.3,1)}
+.app.view-enter-guofeng{animation:viewInkIn .32s ease-out}
+@keyframes fxPersonaSlash{0%{transform:translateX(-105%) skewX(-18deg);opacity:.95}55%{opacity:.9}100%{transform:translateX(115%) skewX(-18deg);opacity:0}}
+@keyframes fxInkWash{0%{opacity:.85;transform:scale(.96)}100%{opacity:0;transform:scale(1.06)}}
+@keyframes viewPersonaIn{0%{opacity:.25;transform:translateX(18px) skewX(-1.2deg)}100%{opacity:1;transform:none}}
+@keyframes viewInkIn{0%{opacity:.2;transform:translateY(10px);filter:blur(2px)}100%{opacity:1;transform:none;filter:none}}
+
+/* 2. 主观题一键挖空背诵与草稿踩分点比对 */
+.sub-tools-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;border:1px dashed var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--card));margin-bottom:4px}
+.sub-tools-bar .btn{padding:6px 12px;min-height:36px;font-size:12.5px}
+.sub-cloze-stat{margin-left:auto;font-size:12px;font-weight:700;color:var(--soft)}
+.sub-cloze-stat b{color:var(--accent)}
+.cloze-blank{display:inline-block;padding:0 7px;margin:0 2px;border-radius:5px;border:1.5px dashed var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--card));color:transparent;text-shadow:0 0 9px color-mix(in srgb,var(--ink) 45%,transparent);cursor:pointer;user-select:none;transition:all .18s var(--ease);font-weight:700}
+.cloze-blank:hover{border-style:solid;background:color-mix(in srgb,var(--accent) 26%,var(--card))}
+.cloze-blank.open{color:var(--accent);text-shadow:none;border-style:solid;background:color-mix(in srgb,var(--gold) 18%,var(--card));animation:snapIn .18s var(--ease)}
+
+.sub-eval-card{padding:13px 15px;border-radius:10px;border:1.5px solid var(--green);background:color-mix(in srgb,var(--green) 7%,var(--card));display:flex;flex-direction:column;gap:9px;animation:slide .22s var(--ease)}
+.sub-eval-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.sub-eval-head strong{font:800 15px var(--serif);color:var(--ink)}
+.sub-eval-score{font:800 13px Arial,sans-serif;padding:3px 10px;border-radius:99px;background:var(--green);color:#fff}
+.sub-eval-score.mid{background:var(--amber)}
+.sub-eval-score.low{background:var(--red)}
+.sub-kw-group{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+.sub-kw-group>span{font-weight:700;color:var(--soft)}
+.kw-pill{padding:2px 8px;border-radius:99px;font-size:11.5px;font-weight:700}
+.kw-pill.hit{background:var(--opt-right-bg);color:var(--opt-right-fg);border:1px solid var(--green)}
+.kw-pill.miss{background:var(--opt-wrong-bg);color:var(--opt-wrong-fg);border:1px solid var(--red)}
+mark.kw-hit-mark{background:var(--opt-right-bg);color:var(--opt-right-fg);padding:0 3px;border-radius:3px;font-weight:700}
+mark.kw-miss-mark{background:var(--opt-omit-bg);color:var(--opt-omit-fg);padding:0 3px;border-radius:3px;border-bottom:2px solid var(--red);font-weight:700}
+
+/* 3. 《法史典览》考前 10 分钟横向易混对比矩阵 */
+.mx-list{display:flex;flex-direction:column;gap:16px}
+.mx-card{border-radius:12px;border:1px solid var(--rule);background:var(--card);padding:14px 15px;display:flex;flex-direction:column;gap:10px;box-shadow:0 4px 16px rgba(0,0,0,.05)}
+.mx-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.mx-head h4{margin:0;font:800 16.5px var(--serif);color:var(--ink)}
+.mx-tip{padding:9px 12px;border-radius:8px;border-left:3.5px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card));font-size:13px;line-height:1.68;color:var(--ink)}
+.mx-tip b{color:var(--accent)}
+.mx-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:8px;border:1px solid var(--rule)}
+.mx-table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.6;min-width:560px}
+.mx-table th{background:color-mix(in srgb,var(--accent) 13%,var(--muted-bg));color:var(--ink);font:800 12.5px var(--serif);text-align:left;padding:9px 10px;border-bottom:1.5px solid var(--rule);white-space:nowrap}
+.mx-table td{padding:8px 10px;border-bottom:1px solid var(--rule);color:var(--ink);vertical-align:top}
+.mx-table tr:last-child td{border-bottom:0}
+.mx-table tbody tr:nth-child(even){background:color-mix(in srgb,var(--muted-bg) 42%,transparent)}
+.mx-table td:first-child{font-weight:800;color:var(--accent);white-space:nowrap}
+
 @media(prefers-reduced-motion:reduce){
-  .persona-cutin{display:none}
+  .persona-cutin,.page-fx-overlay{display:none !important}
+  .app.view-enter-persona,.app.view-enter-guofeng{animation:none !important}
 }

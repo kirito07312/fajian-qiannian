@@ -1,8 +1,34 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v4.7.0 正式版";
-  const APP_BUILD = 33;
+  const APP_VERSION = "v4.8.0 正式版";
+  const APP_BUILD = 34;
+  const PAGEFX_KEY = "fazhi-pagefx-v1";
+  let pageFxOn = true;
+  let hasRenderedOnce = false;
+  try {
+    const pfx = localStorage.getItem(PAGEFX_KEY);
+    if (pfx === "0") pageFxOn = false;
+  } catch (_) {}
+  const PERSONA_THEME_SET = new Set(["p5", "p3", "p4", "velvet", "p5x", "p3p"]);
+  function setPageFx(on) {
+    pageFxOn = !!on;
+    try { localStorage.setItem(PAGEFX_KEY, pageFxOn ? "1" : "0"); } catch (_) {}
+  }
+  function playPageTransition() {
+    if (!hasRenderedOnce) { hasRenderedOnce = true; return; }
+    if (!pageFxOn || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const isP = PERSONA_THEME_SET.has(document.documentElement.dataset.theme || "");
+    document.querySelectorAll(".page-fx-overlay").forEach((el) => el.remove());
+    const ov = document.createElement("div");
+    ov.className = `page-fx-overlay ${isP ? "fx-persona" : "fx-guofeng"}`;
+    document.body.appendChild(ov);
+    app.classList.remove("view-enter-persona", "view-enter-guofeng");
+    void app.offsetWidth;
+    app.classList.add(isP ? "view-enter-persona" : "view-enter-guofeng");
+    setTimeout(() => ov.remove(), 420);
+    setTimeout(() => app.classList.remove("view-enter-persona", "view-enter-guofeng"), 380);
+  }
   const ASSISTANT_KEY = "fazhi-assistant-v1";
   let assistantPref = "auto";
   try {
@@ -862,6 +888,10 @@
             <div><b>答对自动切题（1.8 秒）</b><small>答错永远停留看解析；答对时点解析框可暂停自动切换</small></div>
             <button class="switch-btn ${autoNext ? "on" : ""}" id="btn-autonext">${autoNext ? "已开启" : "关闭"}</button>
           </div>
+          <div class="toggle-row" style="margin-top:8px">
+            <div><b>主题专属切页转场动效</b><small>女神异闻录主题用斜切闪影，国风主题用水墨淡入</small></div>
+            <button type="button" class="switch-btn ${pageFxOn ? "on" : ""}" id="btn-pagefx">${pageFxOn ? "已开启" : "已精简"}</button>
+          </div>
         </div>
         <div class="set-group">
           <h4>原声乐律与音量 <small id="now-playing">当前：${esc(curName)}</small></h4>
@@ -913,6 +943,14 @@
       autoBtn.classList.toggle("on", autoNext);
       autoBtn.textContent = autoNext ? "已开启" : "关闭";
     };
+    const pfxBtn = mask.querySelector("#btn-pagefx");
+    if (pfxBtn) {
+      pfxBtn.onclick = () => {
+        setPageFx(!pageFxOn);
+        pfxBtn.classList.toggle("on", pageFxOn);
+        pfxBtn.textContent = pageFxOn ? "已开启" : "已精简";
+      };
+    }
     const sel = mask.querySelector("#track-lock");
     const refreshNowPlaying = () => {
       mask.querySelector("#now-playing").textContent = "当前：" + (fb().currentTrackLabel ? fb().currentTrackLabel() : "书院雅韵");
@@ -1956,6 +1994,7 @@
     stopTimer();
     game = null;
     fb().setScene("home");
+    playPageTransition();
     const d = ensureDaily();
     const dailyPct = Math.min(100, Math.round((d.count / DAILY_GOAL) * 100));
     const tp = totalPacks();
@@ -2630,12 +2669,14 @@
 
   // ---------- 知识典故阅览系统（法史典览） ----------
   const loreState = { tab: "era", eraId: "xianqin", query: "" };
-  function renderLore() {
+  function renderLore(skipFx = false) {
     stopTimer();
     game = null;
     fb().setScene("home");
+    if (!skipFx) playPageTransition();
     const loreEras = typeof LORE_ERAS !== "undefined" ? LORE_ERAS : [];
     const loreEvos = typeof LORE_EVOLUTIONS !== "undefined" ? LORE_EVOLUTIONS : [];
+    const loreMatrices = typeof LORE_MATRICES !== "undefined" ? LORE_MATRICES : [];
     const q = (loreState.query || "").trim().toLowerCase();
 
     let bodyHtml = "";
@@ -2663,6 +2704,12 @@
           hits.push({ era: "专题演变", eraId: "", badge: "法制演变", title: ev.title, desc: ev.steps.map((s) => `${s.stage}：${s.desc}`).join(" → ") });
         }
       });
+      loreMatrices.forEach((mx) => {
+        const flat = `${mx.title} ${mx.tip} ${mx.rows.map((r) => r.join(" ")).join(" ")}`;
+        if (flat.toLowerCase().includes(q)) {
+          hits.push({ era: "考前对比矩阵", eraId: "", badge: mx.tag, title: mx.title, desc: mx.tip });
+        }
+      });
       bodyHtml = `
         <div class="lore-search-res">
           <div class="lore-res-head">共检索到 <b>${hits.length}</b> 条相关知识点与典故</div>
@@ -2672,6 +2719,25 @@
               <h5>${esc(h.title)}</h5>
               <p>${esc(h.desc)}</p>
             </article>`).join("") : `<p class="notice">未找到与「${esc(loreState.query)}」匹配的法史条目，可尝试搜索“十恶”“五刑”“春秋决狱”“唐律”“缇萦”等关键词。</p>`}
+        </div>`;
+    } else if (loreState.tab === "matrix") {
+      bodyHtml = `
+        <div class="mx-list">
+          <div class="notice" style="margin-bottom:0"><b>考前 10 分钟速览指南：</b>以下 8 张横向对比矩阵浓缩法硕/法考最高频易混考点，支持左右滑动查看完整对比列。</div>
+          ${loreMatrices.map((mx) => `
+            <section class="mx-card">
+              <div class="mx-head">
+                <h4>${esc(mx.title)}</h4>
+                <span class="lore-era-pill">${esc(mx.tag)}</span>
+              </div>
+              <div class="mx-tip"><b>考场易混点睛：</b>${esc(mx.tip)}</div>
+              <div class="mx-scroll">
+                <table class="mx-table">
+                  <thead><tr>${mx.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead>
+                  <tbody>${mx.rows.map((r) => `<tr>${r.map((cell) => `<td>${esc(cell)}</td>`).join("")}</tr>`).join("")}</tbody>
+                </table>
+              </div>
+            </section>`).join("")}
         </div>`;
     } else if (loreState.tab === "evo") {
       bodyHtml = `
@@ -2754,8 +2820,9 @@
         <div class="lore-toolbar">
           <div class="lore-mode-tabs">
             <button type="button" class="chip ${loreState.tab === "era" && !q ? "on" : ""}" data-ltab="era">按朝代精读 (7)</button>
-            <button type="button" class="chip ${loreState.tab === "evo" && !q ? "on" : ""}" data-ltab="evo">五大法制演变主线</button>
-            <button type="button" class="chip female-chip" data-lore-fc="1">✦ 闪卡快背模式 →</button>
+            <button type="button" class="chip ${loreState.tab === "matrix" && !q ? "on" : ""}" data-ltab="matrix">✦ 考前对比矩阵 (${loreMatrices.length})</button>
+            <button type="button" class="chip ${loreState.tab === "evo" && !q ? "on" : ""}" data-ltab="evo">法制演变主线</button>
+            <button type="button" class="chip female-chip" data-lore-fc="1">闪卡快背 →</button>
           </div>
           <div class="lore-search-wrap">
             <input type="search" id="lore-search-input" placeholder="检索法典、罪名、原则或典故（如：十恶、春秋决狱、缇萦）…" value="${esc(loreState.query)}" />
@@ -2773,22 +2840,22 @@
       if (qList.length) startGame({ mode: "practice", practiceType: "srs", queue: qList });
     };
     app.querySelectorAll("[data-ltab]").forEach((b) => {
-      b.onclick = () => { loreState.tab = b.dataset.ltab; loreState.query = ""; renderLore(); };
+      b.onclick = () => { loreState.tab = b.dataset.ltab; loreState.query = ""; renderLore(true); };
     });
     app.querySelectorAll("[data-lera]").forEach((b) => {
-      b.onclick = () => { loreState.eraId = b.dataset.lera; loreState.tab = "era"; loreState.query = ""; renderLore(); };
+      b.onclick = () => { loreState.eraId = b.dataset.lera; loreState.tab = "era"; loreState.query = ""; renderLore(true); };
     });
     const inp = app.querySelector("#lore-search-input");
     if (inp) {
       inp.oninput = () => {
         loreState.query = inp.value;
-        renderLore();
+        renderLore(true);
         const nextInp = app.querySelector("#lore-search-input");
         if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); }
       };
     }
     const clr = app.querySelector("[data-lclear]");
-    if (clr) clr.onclick = () => { loreState.query = ""; renderLore(); };
+    if (clr) clr.onclick = () => { loreState.query = ""; renderLore(true); };
     const prac = app.querySelector("[data-lore-practice]");
     if (prac) prac.onclick = () => startFreeQuizForEra(prac.dataset.lorePractice);
     const lfc = app.querySelector("[data-lore-fc]");
@@ -2945,9 +3012,71 @@
     window.scrollTo(0, keepY);
   }
 
-  function renderSubjectiveDetail() {
+  let subClozeMode = false;
+  let subEvalActive = false;
+  const SUB_LEXICON = [
+    "明德慎罚","出礼入刑","礼法结合","一准乎礼","德礼为政教之本","刑罚为政教之用","德主刑辅","以法为教","改法为律",
+    "春秋决狱","亲亲得相首匿","准五服以制罪","重罪十条","十恶","八议","官当","存留养亲","六杀","七杀","六赃",
+    "折杖法","刺配","凌迟","充军","发遣","加役流","封建制五刑","奴隶制五刑","废除肉刑","箠令","录囚","秋冬行刑",
+    "三司推事","三法司","鞫谳分司","翻异别勘","提点刑狱司","审刑院","大理寺","刑部","御史台","都察院","大理院","法部",
+    "秋审","朝审","热审","九卿圆审","大审","登闻鼓","死刑复奏","五复奏","三复奏","五听","三刺","质剂","傅别","红契","白契",
+    "典卖","一田两主","六礼","七出","三不去","义绝","和离","独子兼祧","罪刑法定","礼法之争","领事裁判权","会审公廨",
+    "四级三审制","司法独立","责任内阁制","三权分立","五权宪法","马锡五审判方式","三三制","公室告","非公室告","乞鞫",
+    "法经","九章律","曹魏律","泰始律","北齐律","开皇律","唐律疏议","宋刑统","大明律","大清律例","大清新刑律","中华民国临时约法"
+  ];
+  function extractSubKeywords(q) {
+    const src = `${q.officialAnswer || ""}\n${q.logicChain || ""}`;
+    const found = [];
+    const pushKw = (w) => {
+      const s = String(w || "").trim();
+      if (s.length < 2 || s.length > 16) return;
+      if (!found.includes(s)) found.push(s);
+    };
+    const mBooks = src.match(/《([^《》]{2,14})》/g) || [];
+    mBooks.forEach((b) => pushKw(b.slice(1, -1)));
+    const mQuotes = src.match(/[“「]([^“”「」]{2,12})[”」]/g) || [];
+    mQuotes.forEach((b) => pushKw(b.slice(1, -1)));
+    SUB_LEXICON.forEach((term) => {
+      if (src.includes(term)) pushKw(term);
+    });
+    return found.sort((a, b) => b.length - a.length).slice(0, 14);
+  }
+  function evaluateSubDraft(draft, keywords) {
+    const clean = (draft || "").replace(/\s+/g, "");
+    const hit = [], miss = [];
+    keywords.forEach((kw) => {
+      if (clean && clean.includes(kw)) hit.push(kw);
+      else miss.push(kw);
+    });
+    const pct = keywords.length ? Math.round((hit.length / keywords.length) * 100) : 0;
+    return { hit, miss, pct, total: keywords.length };
+  }
+  function formatSubAnswerHtml(rawText, keywords, clozeOn, evalRes) {
+    if (!keywords.length || (!clozeOn && !evalRes)) return esc(rawText).replace(/\n/g, "<br/>");
+    const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp(keywords.map(escRe).join("|"), "g");
+    const hitSet = new Set(evalRes ? evalRes.hit : []);
+    let out = "", last = 0, m, idx = 0;
+    while ((m = re.exec(rawText)) !== null) {
+      out += esc(rawText.slice(last, m.index)).replace(/\n/g, "<br/>");
+      const tok = m[0];
+      if (clozeOn) {
+        out += `<span class="cloze-blank" data-cloze-idx="${idx++}" title="点击显露/隐藏">${esc(tok)}</span>`;
+      } else if (hitSet.has(tok)) {
+        out += `<mark class="kw-hit-mark">${esc(tok)}</mark>`;
+      } else {
+        out += `<mark class="kw-miss-mark">${esc(tok)}</mark>`;
+      }
+      last = m.index + tok.length;
+    }
+    out += esc(rawText.slice(last)).replace(/\n/g, "<br/>");
+    return out;
+  }
+
+  function renderSubjectiveDetail(skipFx = false) {
     stopTimer();
     game = null;
+    if (!skipFx) playPageTransition();
     const pool = subMockQueue ? subMockQueue.map((id) => allSubjective.find((x) => x.id === id)).filter(Boolean) : filteredSubjective();
     const q = allSubjective.find((x) => x.id === subActiveId) || pool[0];
     if (!q) { renderSubjectiveHub(false); return; }
@@ -2955,6 +3084,9 @@
     const isM = store.subMastered.includes(q.id);
     const isF = store.subFav.includes(q.id);
     const draftVal = store.subDrafts[q.id] || "";
+    const kws = extractSubKeywords(q);
+    const evalRes = subEvalActive && draftVal.trim() ? evaluateSubDraft(draftVal, kws) : null;
+    const scoreCls = evalRes ? (evalRes.pct >= 70 ? "" : evalRes.pct >= 40 ? "mid" : "low") : "";
 
     app.innerHTML = topbar(subMockQueue ? `主观模拟卷 (${curIdx + 1}/${pool.length})` : `${SUB_TYPE_LABEL[q.type]} · ${q.id}`, "← 返回题单") + `
       <section class="folio sub-detail">
@@ -2973,8 +3105,12 @@
         ${!q.material && q.source ? `<div class="sub-item-src" style="margin-bottom:10px">典籍依据：${esc(q.source)}</div>` : ""}
 
         <div class="sub-draft-box">
-          <label for="sub-draft-input"><b>考场自测草稿箱</b><small>（可先列提纲与采分关键词，自动本地保存）</small></label>
-          <textarea id="sub-draft-input" rows="4" placeholder="在此写下你的答题框架、分点要点或法理关键词，再展开官方答案核对…">${esc(draftVal)}</textarea>
+          <label for="sub-draft-input"><b>考场自测草稿箱</b><small>（写下答题提纲或法理关键词，点下方按钮自动比对核心踩分点）</small></label>
+          <textarea id="sub-draft-input" rows="4" placeholder="在此写下你的答题框架、分点要点或法理关键词（如：十恶、八议、大理寺、罪刑法定…）">${esc(draftVal)}</textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+            <button type="button" class="btn secondary" data-sub-eval="1" style="padding:7px 14px;min-height:38px;font-size:13px">✓ 比对踩分点并高亮估分</button>
+            <button type="button" class="btn secondary" data-sub-cloze-open="1" style="padding:7px 14px;min-height:38px;font-size:13px">🎯 直接进入一键挖空背诵</button>
+          </div>
         </div>
 
         <div class="sub-act-row">
@@ -2982,19 +3118,39 @@
           <button type="button" class="btn ${isM ? "secondary" : ""}" data-sub-master="1">${isM ? "✓ 已掌握（点此取消）" : "标记为已掌握 ✓"}</button>
         </div>
 
+        ${evalRes ? `
+          <div class="sub-eval-card">
+            <div class="sub-eval-head">
+              <strong>草稿踩分点自测报告</strong>
+              <span class="sub-eval-score ${scoreCls}">命中 ${evalRes.hit.length} / ${evalRes.total} 项（${evalRes.pct}% · ${evalRes.pct >= 70 ? "优秀" : evalRes.pct >= 40 ? "良好" : "需补漏"}）</span>
+            </div>
+            <div class="sub-kw-group">
+              <span>✓ 已答中：</span>
+              ${evalRes.hit.length ? evalRes.hit.map((w) => `<i class="kw-pill hit">${esc(w)}</i>`).join("") : '<small style="color:var(--soft)">暂未命中核心词，可结合下方高亮查漏补缺</small>'}
+            </div>
+            <div class="sub-kw-group">
+              <span>✗ 遗漏点：</span>
+              ${evalRes.miss.length ? evalRes.miss.map((w) => `<i class="kw-pill miss">${esc(w)}</i>`).join("") : '<i class="kw-pill hit">全部核心踩分点已覆盖！</i>'}
+            </div>
+          </div>` : ""}
+
         ${subShowAnswer ? `
           <div class="sub-answer-sheet">
+            <div class="sub-tools-bar">
+              <button type="button" class="btn ${subClozeMode ? "" : "secondary"}" data-toggle-cloze="1">${subClozeMode ? "退出挖空模式" : "🎯 一键挖空核心词"}</button>
+              ${subClozeMode ? `<button type="button" class="btn secondary" data-cloze-all="1">全部显露</button><span class="sub-cloze-stat" id="cloze-stat">轻触灰色词块显露 · <b>0</b> 处已揭晓</span>` : `<span class="sub-cloze-stat">${evalRes ? "绿色=已答中 · 红线下划线=遗漏踩分点" : `已提取 <b>${kws.length}</b> 个核心采分关键词`}</span>`}
+            </div>
             <section class="sub-ans-block official">
               <h4>一、官方规范标准答案（考场采分要点）</h4>
-              <div class="sub-ans-text">${esc(q.officialAnswer).replace(/\n/g, "<br/>")}</div>
+              <div class="sub-ans-text">${formatSubAnswerHtml(q.officialAnswer, kws, subClozeMode, evalRes)}</div>
             </section>
             <section class="sub-ans-block bg">
               <h4>二、历史与制度背景</h4>
-              <div class="sub-ans-text">${esc(q.background).replace(/\n/g, "<br/>")}</div>
+              <div class="sub-ans-text">${formatSubAnswerHtml(q.background, kws, subClozeMode, evalRes)}</div>
             </section>
             <section class="sub-ans-block logic">
               <h4>三、前后朝代逻辑串联与考点迁移</h4>
-              <div class="sub-ans-text">${esc(q.logicChain).replace(/\n/g, "<br/>")}</div>
+              <div class="sub-ans-text">${formatSubAnswerHtml(q.logicChain, kws, subClozeMode, evalRes)}</div>
             </section>
             <section class="sub-ans-block academic">
               <h4>四、海内外前沿学术见解与学说</h4>
@@ -3028,17 +3184,71 @@
     if (ta) {
       ta.oninput = () => { store.subDrafts[q.id] = ta.value; save(); };
     }
+    const evalBtn = app.querySelector("[data-sub-eval]");
+    if (evalBtn) {
+      evalBtn.onclick = () => {
+        if (!(store.subDrafts[q.id] || "").trim()) {
+          showToast("提示", "请先写下草稿要点", "在上方草稿箱写下几个法理关键词后再点比对即可自动高亮估分。", "tap");
+          if (ta) ta.focus();
+          return;
+        }
+        subShowAnswer = true;
+        subClozeMode = false;
+        subEvalActive = true;
+        fb().cue("star");
+        renderSubjectiveDetail(true);
+      };
+    }
+    const clozeOpenBtn = app.querySelector("[data-sub-cloze-open]");
+    if (clozeOpenBtn) {
+      clozeOpenBtn.onclick = () => {
+        subShowAnswer = true;
+        subClozeMode = true;
+        subEvalActive = false;
+        fb().cue("tab");
+        renderSubjectiveDetail(true);
+      };
+    }
+    const toggleCloze = app.querySelector("[data-toggle-cloze]");
+    if (toggleCloze) {
+      toggleCloze.onclick = () => {
+        subClozeMode = !subClozeMode;
+        fb().cue("tab");
+        renderSubjectiveDetail(true);
+      };
+    }
+    const allClozeBtn = app.querySelector("[data-cloze-all]");
+    if (allClozeBtn) {
+      allClozeBtn.onclick = () => {
+        const blanks = app.querySelectorAll(".cloze-blank");
+        blanks.forEach((el) => el.classList.add("open"));
+        const stEl = app.querySelector("#cloze-stat");
+        if (stEl) stEl.innerHTML = `已全部显露 · <b>${blanks.length} / ${blanks.length}</b> 处`;
+        fb().cue("star");
+      };
+    }
+    app.querySelectorAll(".cloze-blank").forEach((el) => {
+      el.onclick = () => {
+        el.classList.toggle("open");
+        fb().cue("tab");
+        const total = app.querySelectorAll(".cloze-blank").length;
+        const openN = app.querySelectorAll(".cloze-blank.open").length;
+        const stEl = app.querySelector("#cloze-stat");
+        if (stEl) stEl.innerHTML = `轻触灰色词块显露 · <b>${openN} / ${total}</b> 处已揭晓`;
+      };
+    });
     app.querySelector("[data-toggle-sub-ans]").onclick = () => {
       subShowAnswer = !subShowAnswer;
+      if (subShowAnswer && (store.subDrafts[q.id] || "").trim()) subEvalActive = true;
       fb().cue("page");
-      renderSubjectiveDetail();
+      renderSubjectiveDetail(true);
     };
     app.querySelector("[data-sub-fav]").onclick = () => {
       if (store.subFav.includes(q.id)) store.subFav = store.subFav.filter((x) => x !== q.id);
       else store.subFav.push(q.id);
       save();
       fb().cue("bookmark");
-      renderSubjectiveDetail();
+      renderSubjectiveDetail(true);
     };
     app.querySelector("[data-sub-master]").onclick = () => {
       if (store.subMastered.includes(q.id)) {
@@ -3053,13 +3263,13 @@
         fb().cue("correct");
       }
       save();
-      renderSubjectiveDetail();
+      renderSubjectiveDetail(true);
     };
     const prevB = app.querySelector("[data-sub-prev]");
-    if (prevB && curIdx > 0) prevB.onclick = () => { subActiveId = pool[curIdx - 1].id; subShowAnswer = false; renderSubjectiveDetail(); };
+    if (prevB && curIdx > 0) prevB.onclick = () => { subActiveId = pool[curIdx - 1].id; subShowAnswer = false; subClozeMode = false; subEvalActive = false; renderSubjectiveDetail(); };
     const nextB = app.querySelector("[data-sub-next]");
-    if (nextB && curIdx >= 0 && curIdx < pool.length - 1) nextB.onclick = () => { subActiveId = pool[curIdx + 1].id; subShowAnswer = false; renderSubjectiveDetail(); };
-    window.scrollTo(0, 0);
+    if (nextB && curIdx >= 0 && curIdx < pool.length - 1) nextB.onclick = () => { subActiveId = pool[curIdx + 1].id; subShowAnswer = false; subClozeMode = false; subEvalActive = false; renderSubjectiveDetail(); };
+    if (!skipFx) window.scrollTo(0, 0);
   }
 
   // ---------- 印鉴录 ----------
@@ -3096,6 +3306,7 @@
     game = null;
     stopTimer();
     fb().setScene("home");
+    playPageTransition();
     app.innerHTML = `
       ${topbar("朝代闯关")}
       <p class="level-intro">全题答对解锁下一卷。每答对 5 题及全卷通关均赠对应朝代专属卡包，各卷自带专属乐律。</p>
