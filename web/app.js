@@ -1,8 +1,35 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v4.4.0 正式版";
-  const APP_BUILD = 30;
+  const APP_VERSION = "v4.5.0 正式版";
+  const APP_BUILD = 31;
+  const ASSISTANT_KEY = "fazhi-assistant-v1";
+  let assistantPref = "auto";
+  try {
+    const as = localStorage.getItem(ASSISTANT_KEY);
+    if (as) assistantPref = as;
+  } catch (_) {}
+  const cardCutinSrc = (id) => {
+    const kId = String(id || "C01").replace(/^C/, "K");
+    return (typeof location !== "undefined" && location.protocol === "file:" ? "" : "cutins/") + kId + ".jpg";
+  };
+  function resolveAssistantCard(forCutin = false) {
+    if (typeof CARDS === "undefined" || !CARDS.length) return null;
+    if (assistantPref && assistantPref !== "auto") {
+      const exact = CARDS.find((c) => c.id === assistantPref);
+      if (exact) return exact;
+    }
+    const owned = CARDS.filter((c) => store && store.gacha && store.gacha.cards && (store.gacha.cards[c.id] || 0) > 0);
+    const pool = owned.length ? owned : CARDS;
+    if (forCutin) return pool[Math.floor(Math.random() * pool.length)];
+    const rank = { UR: 4, SSR: 3, SR: 2, R: 1 };
+    return pool.slice().sort((a, b) => (rank[b.rarity] || 0) - (rank[a.rarity] || 0))[0] || CARDS[0];
+  }
+  function setAssistantCard(id) {
+    assistantPref = id || "auto";
+    try { localStorage.setItem(ASSISTANT_KEY, assistantPref); } catch (_) {}
+    fb().cue("theme_switch");
+  }
   const COVER_KEY = "fazhi-cover-v1";
   let coverPref = "classic";
   try {
@@ -144,19 +171,81 @@
       };
     });
   }
-  function showStreakCutin(combo) {
+  function showStreakCutin(combo, customCard = null) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const card = customCard || resolveAssistantCard(true);
     let en = "1 MORE!", cn = `${combo} 连妙断`;
-    if (combo >= 10) { en = "ALL-OUT!"; cn = `${combo} 连封神 · 法理无双`; }
+    if (combo === 0) { en = "ALL-OUT!"; cn = "助阵名家 · 斩杀奥义"; }
+    else if (combo >= 10) { en = "ALL-OUT!"; cn = `${combo} 连封神 · 法理无双`; }
     else if (combo >= 8) { en = "SHOWTIME!"; cn = `${combo} 连神断 · 势如破竹`; }
     else if (combo >= 5) { en = "CRITICAL!"; cn = `${combo} 连破案 · 铁证如山`; }
     document.querySelectorAll(".persona-cutin").forEach((el) => el.remove());
     const wrap = document.createElement("div");
     wrap.className = "persona-cutin";
-    wrap.innerHTML = `<div class="persona-cutin-bar"><b>${en}</b><span>${cn}</span></div>`;
+    const cutSrc = card ? cardCutinSrc(card.id) : "";
+    wrap.innerHTML = `
+      <div class="persona-cutin-strip">
+        ${cutSrc ? `<img class="persona-cutin-art" src="${cutSrc}" alt="${esc(card.name)}斩杀立绘" />` : ""}
+        <div class="persona-cutin-shade"></div>
+        <div class="persona-cutin-copy">
+          <div class="persona-cutin-kicker">${en}<small>${cn}</small></div>
+          ${card ? `<div class="persona-cutin-who"><strong>${esc(card.name)}</strong><span>“${esc(card.quote)}”</span></div>` : ""}
+        </div>
+      </div>`;
     document.body.appendChild(wrap);
     fb().cue("streak_cutin");
-    setTimeout(() => wrap.remove(), 1320);
+    if (card) {
+      setTimeout(() => {
+        if (document.body.contains(wrap)) fb().playVoice(card.id);
+      }, 220);
+    }
+    setTimeout(() => wrap.remove(), 2200);
+  }
+  function openAssistantPicker(filterEra = "all") {
+    const ownedCards = CARDS.filter((c) => (store.gacha.cards[c.id] || 0) > 0);
+    const list = (ownedCards.length ? ownedCards : CARDS.slice(0, 14)).filter((c) => filterEra === "all" || c.era === filterEra);
+    const eras = [["all", "全部"]].concat(ERAS.map((e) => [e.id, e.name]));
+    const mask = showModal({
+      title: `助阵名家 · P5 斩杀立绘（${ownedCards.length ? `已收录 ${ownedCards.length}` : "未抽卡预览 14"} 位）`,
+      bodyHtml: `
+        <div class="cv-picker">
+          <div class="cv-top-acts">
+            <button type="button" class="btn ${assistantPref === "auto" ? "" : "secondary"}" data-as-auto="1" style="padding:7px 12px;font-size:12px">✦ 每次连击随机登场${assistantPref === "auto" ? "（当前）" : ""}</button>
+            <button type="button" class="btn secondary" data-as-preview="1" style="padding:7px 12px;font-size:12px">▶ 试播当前斩杀 Cut-in</button>
+          </div>
+          <div class="lore-era-tabs">
+            ${eras.map(([id, name]) => `<button type="button" class="chip ${filterEra === id ? "on" : ""}" data-as-era="${id}">${esc(name)}</button>`).join("")}
+          </div>
+          <div class="assist-grid">
+            ${list.map((c) => `
+              <button type="button" class="assist-opt ${assistantPref === c.id ? "on" : ""}" data-as-pick="${c.id}">
+                <img src="${cardCutinSrc(c.id)}" alt="${esc(c.name)}斩杀立绘" loading="lazy" />
+                <div class="assist-opt-meta">
+                  <strong>${esc(c.name)} · ${c.rarity}</strong>
+                  <small>${esc(eraOf(c.era).name)} · ${esc(c.epithet.split("·")[0].trim())}</small>
+                </div>
+              </button>`).join("")}
+          </div>
+        </div>`,
+    });
+    mask.querySelector("[data-as-auto]").onclick = () => {
+      setAssistantCard("auto");
+      closeModal();
+      renderHome();
+    };
+    mask.querySelector("[data-as-preview]").onclick = () => {
+      showStreakCutin(0, resolveAssistantCard(false));
+    };
+    mask.querySelectorAll("[data-as-era]").forEach((b) => {
+      b.onclick = () => openAssistantPicker(b.dataset.asEra);
+    });
+    mask.querySelectorAll("[data-as-pick]").forEach((b) => {
+      b.onclick = () => {
+        setAssistantCard(b.dataset.asPick);
+        closeModal();
+        renderHome();
+      };
+    });
   }
   function setFont(next) {
     if (!["sm", "md", "lg", "xl"].includes(next)) return;
@@ -1363,8 +1452,19 @@
           openCardBio(card);
         } : undefined,
       });
-    } else if (unlockedEra) {
-      actions.push({ label: `挑战${eraOf(card.era).name}卷 →`, onClick: () => startLevel(card.era) });
+    } else {
+      const isAs = assistantPref === card.id;
+      actions.push({
+        label: isAs ? "✓ 当前助阵名家" : "✦ 设为助阵名家",
+        keepOpen: true,
+        onClick: () => {
+          setAssistantCard(card.id);
+          openCardBio(card);
+        },
+      });
+      if (unlockedEra) {
+        actions.push({ label: `挑战${eraOf(card.era).name}卷 →`, onClick: () => startLevel(card.era) });
+      }
     }
     actions.push({ label: "关闭", secondary: true });
 
@@ -1390,6 +1490,13 @@
             <blockquote class="bio-quote">“${esc(card.quote)}”</blockquote>
             <button type="button" class="voice-btn" data-bio-voice="1" data-silent="1" title="点击聆听人物配音"><i class="v-wave"><i></i><i></i><i></i></i><em>聆听语录</em></button>
           </div>
+          <div class="bio-cutin-box">
+            <div class="bio-cutin-head">
+              <span>✦ 女神异闻录5 风格 · 二次元斩杀立绘</span>
+              <button type="button" data-bio-cutin="1" data-silent="1">▶ 试播斩杀 Cut-in</button>
+            </div>
+            <img class="bio-cutin-img" src="${cardCutinSrc(card.id)}" alt="${esc(card.name)} P5 斩杀立绘" data-bio-cutin="1" loading="lazy" />
+          </div>
           <div class="bio-deeds">法制功绩：${esc(card.deeds)}</div>
           <p class="bio-text">${esc(card.bio)}</p>
           <div class="bio-prog">累计获得：<b>${cnt}</b> 张 · ${st >= 5 ? "已达 5★ 满星觉醒，再次抽到将自动转化为 " + CARD_DUST_REFUND[card.rarity] + " 法典星尘。" : `距离 ${st + 1}★ 还需 ${need} 张同名卡。`}</div>
@@ -1400,6 +1507,9 @@
     });
     const zBtn = mask.querySelector("[data-zoom-art]");
     if (zBtn) zBtn.onclick = () => openPortraitLightbox(card);
+    mask.querySelectorAll("[data-bio-cutin]").forEach((el) => {
+      el.onclick = () => showStreakCutin(0, card);
+    });
     const bioVoiceBtn = mask.querySelector("[data-bio-voice]");
     if (bioVoiceBtn) {
       bioVoiceBtn.onclick = () => {
@@ -1843,6 +1953,7 @@
     const nUnread = noticeUnreadCount();
     const latestNotice = allNotices[0];
     const cov = resolveCoverTheme();
+    const asCard = resolveAssistantCard(false);
     const covArt = typeof renderCoverArtSvg === "function" ? renderCoverArtSvg(cov.id) : document.getElementById("landscape").innerHTML;
     app.innerHTML = `
       <div class="cover" style="--cover-bg:${cov.coverBg || "#161d1c"}">
@@ -1904,6 +2015,25 @@
             ${tp > 0 ? '<i class="dot"></i>' : ""}法史群英谱 · ${tp > 0 ? `待开 ${tp} 包` : `${ownedCardCount()}/${CARDS.length}`} ›
           </button>
         </div>
+        ${asCard ? `
+        <div class="assist-banner">
+          <button type="button" class="assist-thumb" data-act="assist-cutin" data-silent="1" title="点击试播 P5 斩杀 Cut-in">
+            <img src="${cardCutinSrc(asCard.id)}" alt="${esc(asCard.name)}助阵立绘" />
+            <em>ALL-OUT</em>
+          </button>
+          <div class="assist-body">
+            <div class="assist-top">
+              <strong><i>助阵名家</i>${esc(asCard.name)} · ${esc(eraOf(asCard.era).name)}</strong>
+              <span style="font-size:11px;color:#c9c1b2">${assistantPref === "auto" ? "随机轮换" : "已指定"}</span>
+            </div>
+            <div class="assist-quote">“${esc(asCard.quote)}”</div>
+            <div class="assist-acts">
+              <button type="button" class="assist-btn primary" data-act="assist-cutin" data-silent="1">▶ 斩杀演示</button>
+              <button type="button" class="assist-btn" data-act="assist-voice" data-silent="1">🔊 听语音</button>
+              <button type="button" class="assist-btn" data-act="assist-pick">更换助阵 ▾</button>
+            </div>
+          </div>
+        </div>` : ""}
         <nav class="menu" aria-label="选择玩法">
           <button class="campaign" data-act="levels">${icon("levels")}<span><strong>朝代闯关</strong><small>第 ${String(store.unlocked).padStart(2, "0")} 关 · ${ERAS[store.unlocked - 1].name} · ${runStatus(ERAS[store.unlocked - 1].id)}</small></span>${icon("arrow")}</button>
           <button class="campaign sub-hero-btn" data-act="subjective">${icon("exam")}<span><strong>法硕·法考主观题</strong><small>简答 / 论述 / 材料分析 · ${allSubjective.length} 题（官方规范 + 前沿学说）· 已掌 ${store.subMastered.length}/${allSubjective.length}</small></span>${icon("arrow")}</button>
@@ -1936,6 +2066,13 @@
     on("subjective", () => renderSubjectiveHub());
     on("cover-picker", () => openCoverPicker("all"));
     on("theme-picker", openThemePicker);
+    if (asCard) {
+      app.querySelectorAll('[data-act="assist-cutin"]').forEach((b) => { b.onclick = () => showStreakCutin(0, asCard); });
+      const av = app.querySelector('[data-act="assist-voice"]');
+      if (av) av.onclick = () => fb().playVoice(asCard.id, { force: true, toggle: true });
+      const ap = app.querySelector('[data-act="assist-pick"]');
+      if (ap) ap.onclick = () => openAssistantPicker("all");
+    }
     if (IS_WEB) {
       const wdlBtn = app.querySelector('[data-act="webdl"]');
       if (wdlBtn) wdlBtn.onclick = openWebDownloadModal;

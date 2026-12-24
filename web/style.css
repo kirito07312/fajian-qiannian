@@ -1369,17 +1369,57 @@ button:active:not(:disabled){transform:scale(.97)}
 .th-tag{font:800 10px/1 Arial,sans-serif;padding:2px 6px;border-radius:4px;background:var(--accent);color:#fff;letter-spacing:.05em;transform:skewX(-8deg)}
 .th-card small{font-size:11px;color:var(--soft);line-height:1.4}
 
-/* Persona 风格连击 Cut-in 斜切横幅 */
-.persona-cutin{position:fixed;left:0;right:0;top:24%;z-index:60;pointer-events:none;display:flex;justify-content:center;overflow:hidden}
-.persona-cutin-bar{display:flex;align-items:center;gap:12px;padding:10px 28px;background:var(--accent);color:#fff;border-top:3px solid var(--gold);border-bottom:3px solid #000;box-shadow:0 12px 34px rgba(0,0,0,.48);transform:skewX(-12deg) rotate(-2deg);animation:cutinFlash 1.25s cubic-bezier(.16,1,.3,1) forwards}
-.persona-cutin-bar b{font:900 22px/1 Arial,sans-serif;letter-spacing:.08em;color:var(--gold);text-shadow:2px 2px 0 #000}
-.persona-cutin-bar span{font:800 16px/1.2 var(--serif);letter-spacing:.12em;text-shadow:1px 1px 0 rgba(0,0,0,.5)}
-@keyframes cutinFlash{
-  0%{opacity:0;transform:translateX(-75%) skewX(-16deg) rotate(-2deg) scale(.92)}
-  18%{opacity:1;transform:translateX(0) skewX(-12deg) rotate(-2deg) scale(1.03)}
-  76%{opacity:1;transform:translateX(0) skewX(-12deg) rotate(-2deg) scale(1)}
-  100%{opacity:0;transform:translateX(75%) skewX(-16deg) rotate(-2deg) scale(.96)}
+/* Persona 风格连击 Cut-in 斜切横幅（v4.5.0 升级：含助阵名家 P5 二次元斩杀立绘） */
+.persona-cutin{position:fixed;inset:0;z-index:85;pointer-events:none;display:grid;place-items:center;background:radial-gradient(circle at 50% 50%,rgba(230,21,41,.28),rgba(8,6,10,.76) 72%);animation:cutinMask 2.15s cubic-bezier(.16,1,.3,1) forwards}
+.persona-cutin-strip{position:relative;width:min(96vw,780px);aspect-ratio:16/8.2;overflow:hidden;border-top:4px solid #ffe600;border-bottom:4px solid #e61529;background:#0b0b0e;box-shadow:0 24px 64px rgba(0,0,0,.78),0 0 0 3px #fff;transform:skewX(-7deg) rotate(-2.2deg);animation:cutinSlash 2.15s cubic-bezier(.16,1,.3,1) forwards}
+.persona-cutin-art{position:absolute;inset:-4% -6%;width:112%;height:112%;object-fit:cover;object-position:50% 24%;transform:skewX(7deg) scale(1.06);filter:contrast(1.08) saturate(1.12);animation:cutinArtZoom 2.15s ease-out forwards}
+.persona-cutin-shade{position:absolute;inset:0;background:linear-gradient(100deg,rgba(11,11,14,.86) 0%,rgba(11,11,14,.42) 40%,rgba(230,21,41,.18) 72%,rgba(11,11,14,.72) 100%)}
+.persona-cutin-copy{position:absolute;left:5%;right:5%;bottom:10%;display:flex;flex-direction:column;gap:5px;transform:skewX(7deg)}
+.persona-cutin-kicker{display:inline-flex;align-items:center;gap:10px;width:fit-content;padding:4px 14px;background:#e61529;color:#ffe600;border:2px solid #fff;box-shadow:4px 4px 0 #000;font:900 clamp(20px,5.2vw,34px)/1.05 Arial,sans-serif;letter-spacing:.08em;text-shadow:2px 2px 0 #000}
+.persona-cutin-kicker small{font:800 clamp(12px,2.8vw,16px)/1 var(--serif);color:#fff;letter-spacing:.12em}
+.persona-cutin-who{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;color:#fff;text-shadow:0 3px 12px #000}
+.persona-cutin-who strong{font:900 clamp(18px,4.5vw,26px)/1.15 var(--serif);letter-spacing:.1em;color:#ffe600}
+.persona-cutin-who span{font:700 clamp(12px,2.8vw,14px)/1.3 var(--serif);color:#f7f2e8;background:rgba(11,11,14,.72);padding:2px 9px;border-left:3px solid #e61529}
+@keyframes cutinMask{0%{opacity:0}12%{opacity:1}82%{opacity:1}100%{opacity:0}}
+@keyframes cutinSlash{
+  0%{opacity:0;transform:translateX(-80%) skewX(-14deg) rotate(-3deg) scale(.9)}
+  14%{opacity:1;transform:translateX(0) skewX(-7deg) rotate(-2.2deg) scale(1.03)}
+  24%{transform:translateX(0) skewX(-7deg) rotate(-2.2deg) scale(1)}
+  82%{opacity:1;transform:translateX(0) skewX(-7deg) rotate(-2.2deg) scale(1)}
+  100%{opacity:0;transform:translateX(70%) skewX(-12deg) rotate(-1deg) scale(.96)}
 }
+@keyframes cutinArtZoom{0%{transform:skewX(7deg) scale(1.16)}100%{transform:skewX(7deg) scale(1.02)}}
+
+/* 首页「助阵名家」P5 风格互动横幅 */
+.assist-banner{margin:0 5% 12px;border-radius:12px;overflow:hidden;position:relative;border:1.5px solid rgba(245,206,116,.38);background:#12151a;box-shadow:0 8px 24px rgba(0,0,0,.32);display:grid;grid-template-columns:138px 1fr;min-height:92px}
+.assist-thumb{position:relative;overflow:hidden;background:#0b0b0e;cursor:pointer;border:0;padding:0}
+.assist-thumb img{width:100%;height:100%;object-fit:cover;object-position:50% 22%;display:block;transition:transform .28s var(--ease)}
+.assist-thumb:hover img{transform:scale(1.07)}
+.assist-thumb em{position:absolute;left:6px;bottom:6px;font:800 10px/1 Arial,sans-serif;font-style:normal;padding:3px 6px;border-radius:3px;background:#e61529;color:#ffe600;border:1px solid #fff;box-shadow:2px 2px 0 #000;letter-spacing:.05em}
+.assist-body{padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;background:linear-gradient(125deg,rgba(24,18,22,.94),rgba(14,16,20,.96));color:#f7f2e6;min-width:0}
+.assist-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.assist-top strong{font:800 14.5px/1.2 var(--serif);color:#ffe694;display:flex;align-items:center;gap:6px}
+.assist-top strong i{font-style:normal;font:800 10px/1 sans-serif;padding:2px 6px;border-radius:3px;background:#e61529;color:#fff;transform:skewX(-8deg)}
+.assist-quote{font:600 12px/1.45 var(--serif);color:#ddd6c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.assist-acts{display:flex;gap:6px;flex-wrap:wrap}
+.assist-btn{padding:4px 9px;border-radius:6px;font-size:11.5px;font-weight:700;border:1px solid rgba(245,206,116,.38);background:rgba(255,255,255,.08);color:#f7efd8;transition:background .15s,transform .15s}
+.assist-btn:hover{background:rgba(230,21,41,.82);border-color:#ffe600;color:#fff}
+.assist-btn.primary{background:#e61529;border-color:#ffe600;color:#fff}
+@media(max-width:420px){.assist-banner{grid-template-columns:108px 1fr}}
+
+/* 人物列传内 P5 斩杀立绘预览卡片 & 助阵选择器 */
+.bio-cutin-box{margin:10px 0;border-radius:10px;overflow:hidden;border:1.5px solid var(--accent);background:#0c0c10;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.bio-cutin-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px;background:linear-gradient(90deg,#1a0a0e,#121218);color:#ffe694;font-size:12px;font-weight:800}
+.bio-cutin-head button{padding:3px 9px;border-radius:5px;background:#e61529;color:#fff;border:1px solid #ffe600;font-size:11.5px;font-weight:800}
+.bio-cutin-img{width:100%;aspect-ratio:16/9;object-fit:cover;object-position:50% 22%;display:block;cursor:pointer}
+.assist-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-height:52vh;overflow-y:auto;padding-right:2px}
+.assist-opt{border-radius:9px;overflow:hidden;border:1.5px solid var(--rule);background:var(--card);text-align:left;cursor:pointer;display:flex;flex-direction:column;transition:transform .14s,border-color .14s}
+.assist-opt:hover{transform:translateY(-1px);border-color:var(--accent)}
+.assist-opt.on{border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 38%,transparent)}
+.assist-opt img{width:100%;aspect-ratio:16/9;object-fit:cover;object-position:50% 22%;display:block;background:#0b0b0e}
+.assist-opt-meta{padding:6px 8px;display:flex;flex-direction:column;gap:2px}
+.assist-opt-meta strong{font:800 12.5px/1.3 var(--serif);color:var(--ink)}
+.assist-opt-meta small{font-size:11px;color:var(--soft)}
 @media(prefers-reduced-motion:reduce){
   .persona-cutin{display:none}
 }
