@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v4.9.0 正式版";
-  const APP_BUILD = 35;
+  const APP_VERSION = "v4.9.1 正式版";
+  const APP_BUILD = 36;
   let skipGachaAnim = false;
   const lookupState = { query: "", era: "all", rarity: "all", gender: "all", owned: "all", view: "cutin" };
   const PAGEFX_KEY = "fazhi-pagefx-v1";
