@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v4.6.0 正式版";
-  const APP_BUILD = 32;
+  const APP_VERSION = "v4.7.0 正式版";
+  const APP_BUILD = 33;
   const ASSISTANT_KEY = "fazhi-assistant-v1";
   let assistantPref = "auto";
   try {
@@ -820,15 +820,22 @@
     const ostTracks = fb().OST_TRACKS || {};
     const curName = fb().currentTrackLabel ? fb().currentTrackLabel() : "书院雅韵";
     const bgmStyle = p.bgmStyle || "auto";
+    const isPopOn = p.trackLock === "ost:pop-theme";
+    const themeOpts = Object.entries(ostTracks).filter(([, t]) => t.kind === "theme")
+      .map(([k, t]) => `<option value="ost:${k}" ${p.trackLock === "ost:" + k ? "selected" : ""}>${esc(t.name)} — ${esc(t.desc)}</option>`).join("");
+    const popOpts = Object.entries(ostTracks).filter(([, t]) => t.kind === "pop")
+      .map(([k, t]) => `<option value="ost:${k}" ${p.trackLock === "ost:" + k ? "selected" : ""}>${esc(t.name)} — ${esc(t.desc)}</option>`).join("");
     const symOpts = Object.entries(ostTracks).filter(([, t]) => t.kind === "symphony")
       .map(([k, t]) => `<option value="ost:${k}" ${p.trackLock === "ost:" + k ? "selected" : ""}>${esc(t.name)} — ${esc(t.desc)}</option>`).join("");
     const sonOpts = Object.entries(ostTracks).filter(([, t]) => t.kind === "sonata")
       .map(([k, t]) => `<option value="ost:${k}" ${p.trackLock === "ost:" + k ? "selected" : ""}>${esc(t.name)} — ${esc(t.desc)}</option>`).join("");
     const synthOpts = Object.entries(tracks)
       .map(([k, t]) => `<option value="${k}" ${p.trackLock === k ? "selected" : ""}>${esc(t.name)} — ${esc(t.desc)}</option>`).join("");
-    const trackOpts = `<option value="auto" ${p.trackLock === "auto" ? "selected" : ""}>随朝代 / 场景自动切换乐章（推荐）</option>` +
-      `<optgroup label="中西合璧 · 交响曲（48 kHz 立体声）">${symOpts}</optgroup>` +
-      `<optgroup label="中西合璧 · 奏鸣曲（48 kHz 立体声）">${sonOpts}</optgroup>` +
+    const trackOpts = `<option value="auto" ${p.trackLock === "auto" ? "selected" : ""}>随朝代 / 场景自动切换古典交响（推荐 · 不自动播流行曲）</option>` +
+      `<optgroup label="浪漫主义时代主题交响曲（8 首 · 48 kHz 立体声）">${themeOpts}</optgroup>` +
+      `<optgroup label="现代流行曲（仅手动点播 · 绝不自动播放）">${popOpts}</optgroup>` +
+      `<optgroup label="中西合璧 · 经典交响曲（7 首）">${symOpts}</optgroup>` +
+      `<optgroup label="中西合璧 · 室内奏鸣曲（7 首）">${sonOpts}</optgroup>` +
       `<optgroup label="纯离线古风乐器合成（零流量）">${synthOpts}</optgroup>`;
 
     const mask = showModal({
@@ -858,9 +865,13 @@
         </div>
         <div class="set-group">
           <h4>原声乐律与音量 <small id="now-playing">当前：${esc(curName)}</small></h4>
-          <div class="seg-row four" style="margin-bottom:10px">
-            ${[["auto", "智能乐章"], ["symphony", "交响曲"], ["sonata", "奏鸣曲"], ["synth", "离线古风"]].map(([k, lbl]) =>
-              `<button class="seg-btn ${bgmStyle === k ? "on" : ""}" data-set-bgmstyle="${k}">${lbl}</button>`).join("")}
+          <div class="seg-row" style="grid-template-columns:repeat(5,1fr);margin-bottom:10px">
+            ${[["auto", "智能乐章"], ["theme", "时代主题"], ["symphony", "交响曲"], ["sonata", "奏鸣曲"], ["synth", "古风合成"]].map(([k, lbl]) =>
+              `<button class="seg-btn ${bgmStyle === k && !isPopOn ? "on" : ""}" data-set-bgmstyle="${k}">${lbl}</button>`).join("")}
+          </div>
+          <div class="toggle-row" style="margin-bottom:10px">
+            <div><b>♪ 现代流行曲《法耀千年 · Neo-Pop》</b><small>区别于自动播放的古典交响，仅在您手动开启时播放</small></div>
+            <button type="button" class="switch-btn ${isPopOn ? "on" : ""}" id="btn-pop-bgm">${isPopOn ? "播放中" : "手动点播"}</button>
           </div>
           <select class="track-select" id="track-lock" aria-label="选择背景曲目">${trackOpts}</select>
           <div class="vol-row"><span>乐律音量</span><input type="range" id="bgm-vol" min="0" max="100" value="${Math.round((p.bgmVol ?? 0.72) * 100)}" /><span id="bgm-vol-v">${Math.round((p.bgmVol ?? 0.72) * 100)}%</span></div>
@@ -906,16 +917,33 @@
     const refreshNowPlaying = () => {
       mask.querySelector("#now-playing").textContent = "当前：" + (fb().currentTrackLabel ? fb().currentTrackLabel() : "书院雅韵");
     };
+    const popBtn = mask.querySelector("#btn-pop-bgm");
+    const syncPopUi = () => {
+      const on = fb().prefs && fb().prefs.trackLock === "ost:pop-theme";
+      if (popBtn) {
+        popBtn.classList.toggle("on", on);
+        popBtn.textContent = on ? "播放中" : "手动点播";
+      }
+      if (sel) sel.value = (fb().prefs && fb().prefs.trackLock) || "auto";
+      refreshNowPlaying();
+    };
+    if (popBtn) {
+      popBtn.onclick = () => {
+        const nextLock = (fb().prefs && fb().prefs.trackLock === "ost:pop-theme") ? "auto" : "ost:pop-theme";
+        fb().setTrackLock(nextLock);
+        syncPopUi();
+      };
+    }
     mask.querySelectorAll("[data-set-bgmstyle]").forEach((b) => {
       b.onclick = () => {
         if (fb().setBgmStyle) fb().setBgmStyle(b.dataset.setBgmstyle);
         mask.querySelectorAll("[data-set-bgmstyle]").forEach((x) => x.classList.toggle("on", x === b));
-        refreshNowPlaying();
+        syncPopUi();
       };
     });
     sel.onchange = () => {
       fb().setTrackLock(sel.value);
-      refreshNowPlaying();
+      syncPopUi();
     };
     const bgmSlider = mask.querySelector("#bgm-vol");
     bgmSlider.oninput = () => {
@@ -1995,7 +2023,7 @@
             ${icon("download")}
             <div>
               <b>下载安卓离线客户端 <em data-web-dl-ver="1">v${esc(webReleaseInfo.versionName)}</em></b>
-              <small>98 立绘 · 98 斩杀立绘 · 98 配音 · 15 首交响含浪漫主题序曲</small>
+              <small>98 立绘 · 98 斩杀立绘 · 98 配音 · 23 首交响与自选流行曲</small>
             </div>
           </div>
           <div class="web-dl-acts">

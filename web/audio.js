@@ -20,7 +20,7 @@
     prefs.bgmVol = Math.max(0, Math.min(1, Number.isFinite(prefs.bgmVol) ? prefs.bgmVol : defaultPrefs.bgmVol));
     prefs.sfxVol = Math.max(0, Math.min(1, Number.isFinite(prefs.sfxVol) ? prefs.sfxVol : defaultPrefs.sfxVol));
     if (typeof prefs.trackLock !== "string") prefs.trackLock = "auto";
-    if (!["auto", "symphony", "sonata", "synth"].includes(prefs.bgmStyle)) prefs.bgmStyle = "auto";
+    if (!["auto", "theme", "symphony", "sonata", "synth"].includes(prefs.bgmStyle)) prefs.bgmStyle = "auto";
     if (!["auto", "persona", "guofeng"].includes(prefs.sfxStyle)) prefs.sfxStyle = "auto";
   } catch (e) {
     prefs = Object.assign({}, defaultPrefs);
@@ -29,9 +29,17 @@
     try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {}
   };
 
-  // 15 首 48 kHz 立体声中西合璧交响曲 & 奏鸣曲原声带（1 首浪漫主义入门主题序曲 + 7 朝代 × 2 乐章）
+  // 23 首 48 kHz 立体声原声带：1 首入门浪漫交响序曲 + 7 首朝代浪漫主题交响 + 14 首朝代交响/奏鸣 + 1 首自选流行曲（不自动播放）
   const OST_TRACKS = {
-    "overture-main":     { name: "入门主题曲 · 律动山河（浪漫主义交响）", desc: "D小调至D大调 · 编钟大提琴圆号全编制史诗", era: "home", kind: "symphony" },
+    "overture-main":     { name: "入门主题曲 · 律动山河（浪漫主义交响）", desc: "D小调至D大调 · 编钟大提琴圆号全编制史诗", era: "home", kind: "theme" },
+    "xianqin-theme":     { name: "先秦主题曲 · 铸鼎启律（浪漫主义交响）", desc: "青铜编钟 × 大提琴圆号 × 变法鼓点史诗", era: "xianqin", kind: "theme" },
+    "qinhan-theme":      { name: "秦汉主题曲 · 关山一统（浪漫主义交响）", desc: "铁律铜管 × 废肉刑柔情弦乐 × 丝路宏篇", era: "qinhan", kind: "theme" },
+    "weijin-theme":      { name: "魏晋主题曲 · 雪竹清律（浪漫主义交响）", desc: "洛阳雪夜古琴小提琴 × 律法融合交响风暴", era: "weijin", kind: "theme" },
+    "suitang-theme":     { name: "隋唐主题曲 · 贞观万象（浪漫主义交响）", desc: "盛唐圆号竖琴 × 琵琶满编弦乐礼法华章", era: "suitang", kind: "theme" },
+    "songyuan-theme":    { name: "宋元主题曲 · 汴水洗冤（浪漫主义交响）", desc: "烟雨钢琴大提琴 × 变法惊雷与洗冤微光", era: "songyuan", kind: "theme" },
+    "mingqing-theme":    { name: "明清主题曲 · 紫禁衡平（浪漫主义交响）", desc: "紫禁低音铜管 × 二胡柔情弦乐与肃贪雷霆", era: "mingqing", kind: "theme" },
+    "jindai-theme":      { name: "近现代主题曲 · 宪政晨曦（浪漫主义交响）", desc: "修律挽歌 × 宪政进行曲 × 现代法治曙光", era: "jindai", kind: "theme" },
+    "pop-theme":         { name: "自选流行曲 · 法耀千年（Neo-Pop 现代律动）", desc: "仅手动点播 · 电子流行 × Funk 贝斯 × 电钢国风", era: "home", kind: "pop", manualOnly: true },
     "xianqin-symphony":  { name: "先秦 · 礼乐青铜交响曲", desc: "编钟磬鼓 × 铜管低音弦乐", era: "xianqin", kind: "symphony" },
     "xianqin-sonata":    { name: "先秦 · 竹简古琴奏鸣曲", desc: "古琴古埙 × 大提琴室内乐", era: "xianqin", kind: "sonata" },
     "qinhan-symphony":   { name: "秦汉 · 咸阳铁律交响曲", desc: "建鼓筚篥 × 宏伟铜管定音鼓", era: "qinhan", kind: "symphony" },
@@ -590,11 +598,16 @@
       timed: "qinhan",
     };
     const era = eraMap[activeScene] || "songyuan";
+    if (prefs.bgmStyle === "theme" && OST_TRACKS[`${era}-theme`]) {
+      return { type: "ost", key: `${era}-theme`, synthFallback };
+    }
     const kind = prefs.bgmStyle === "symphony" ? "symphony"
       : prefs.bgmStyle === "sonata" ? "sonata"
-      : (activeMood === "symphony" || activeScene === "timed" ? "symphony" : "sonata");
+      : (activeMood === "symphony" || activeScene === "timed" ? "theme" : "sonata");
     const slug = `${era}-${kind}`;
-    if (OST_TRACKS[slug]) return { type: "ost", key: slug, synthFallback };
+    if (OST_TRACKS[slug] && !OST_TRACKS[slug].manualOnly) return { type: "ost", key: slug, synthFallback };
+    const fallbackSlug = `${era}-symphony`;
+    if (OST_TRACKS[fallbackSlug]) return { type: "ost", key: fallbackSlug, synthFallback };
     return { type: "synth", key: synthFallback, synthFallback };
   }
 
@@ -1364,7 +1377,7 @@
   window.FZ_FEEDBACK = {
     prefs,
     TRACKS: Object.fromEntries(Object.entries(TRACKS).map(([k, v]) => [k, { name: v.name, desc: v.desc }])),
-    OST_TRACKS: Object.fromEntries(Object.entries(OST_TRACKS).map(([k, v]) => [k, { name: v.name, desc: v.desc, era: v.era, kind: v.kind }])),
+    OST_TRACKS: Object.fromEntries(Object.entries(OST_TRACKS).map(([k, v]) => [k, { name: v.name, desc: v.desc, era: v.era, kind: v.kind, manualOnly: !!v.manualOnly }])),
     pause,
     cancel,
     playSfx,
@@ -1389,7 +1402,7 @@
       savePrefs();
     },
     setBgmStyle(style) {
-      prefs.bgmStyle = ["auto", "symphony", "sonata", "synth"].includes(style) ? style : "auto";
+      prefs.bgmStyle = ["auto", "theme", "symphony", "sonata", "synth"].includes(style) ? style : "auto";
       prefs.trackLock = "auto";
       savePrefs();
       if (prefs.bgm) unlock();
