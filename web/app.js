@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v5.1.0 正式版";
-  const APP_BUILD = 40;
+  const APP_VERSION = "v5.1.1 正式版";
+  const APP_BUILD = 41;
   const TITLE_KEY = "fazhi-title-v1";
   let equippedTitleId = "";
   try { equippedTitleId = localStorage.getItem(TITLE_KEY) || ""; } catch (_) {}
@@ -25,6 +25,17 @@
     const pfx = localStorage.getItem(PAGEFX_KEY);
     if (pfx === "0") pageFxOn = false;
   } catch (_) {}
+  const CUTIN_KEY = "fazhi-cutin-v1";
+  let cutinOn = true;
+  try {
+    const ci = localStorage.getItem(CUTIN_KEY);
+    if (ci === "0") cutinOn = false;
+  } catch (_) {}
+  function setCutinOn(on) {
+    cutinOn = !!on;
+    try { localStorage.setItem(CUTIN_KEY, cutinOn ? "1" : "0"); } catch (_) {}
+    fb().cue("tap");
+  }
   const PERSONA_THEME_SET = new Set(["p5", "p3", "p4", "velvet", "p5x", "p3p"]);
   function setPageFx(on) {
     pageFxOn = !!on;
@@ -214,6 +225,7 @@
   }
   function showStreakCutin(combo, customCard = null) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (combo > 0 && !cutinOn) return;
     const card = customCard || resolveAssistantCard(true);
     let en = "1 MORE!", cn = `${combo} 连妙断`;
     if (combo === 0) { en = "ALL-OUT!"; cn = "助阵名家 · 斩杀奥义"; }
@@ -234,6 +246,7 @@
         </div>
       </div>`;
     document.body.appendChild(wrap);
+    wrap.onclick = () => { fb().stopVoice(); wrap.remove(); };
     fb().cue("streak_cutin");
     if (card) {
       setTimeout(() => {
@@ -252,7 +265,8 @@
         <div class="cv-picker">
           <div class="cv-top-acts">
             <button type="button" class="btn ${assistantPref === "auto" ? "" : "secondary"}" data-as-auto="1" style="padding:7px 12px;font-size:12px">✦ 每次连击随机登场${assistantPref === "auto" ? "（当前）" : ""}</button>
-            <button type="button" class="btn secondary" data-as-preview="1" style="padding:7px 12px;font-size:12px">▶ 试播当前斩杀 Cut-in</button>
+            <button type="button" class="btn secondary" data-as-preview="1" style="padding:7px 12px;font-size:12px">▶ 试播斩杀</button>
+            <button type="button" class="btn ${cutinOn ? "" : "secondary"}" data-as-toggle-cutin="1" style="padding:7px 12px;font-size:12px">${cutinOn ? "🔊 连对斩杀：开" : "🔇 连对斩杀：关"}</button>
           </div>
           <div class="lore-era-tabs">
             ${eras.map(([id, name]) => `<button type="button" class="chip ${filterEra === id ? "on" : ""}" data-as-era="${id}">${esc(name)}</button>`).join("")}
@@ -274,6 +288,14 @@
       closeModal();
       renderHome();
     };
+    const asTog = mask.querySelector("[data-as-toggle-cutin]");
+    if (asTog) {
+      asTog.onclick = () => {
+        setCutinOn(!cutinOn);
+        asTog.classList.toggle("secondary", !cutinOn);
+        asTog.textContent = cutinOn ? "🔊 连对斩杀：开" : "🔇 连对斩杀：关";
+      };
+    }
     mask.querySelector("[data-as-preview]").onclick = () => {
       showStreakCutin(0, resolveAssistantCard(false));
     };
@@ -998,6 +1020,10 @@
             <div><b>主题专属切页转场动效</b><small>女神异闻录主题用斜切闪影，国风主题用水墨淡入</small></div>
             <button type="button" class="switch-btn ${pageFxOn ? "on" : ""}" id="btn-pagefx">${pageFxOn ? "已开启" : "已精简"}</button>
           </div>
+          <div class="toggle-row" style="margin-top:8px">
+            <div><b>连对斩杀动画与语录播报</b><small>答题连对时触发助阵名家 Cut-in 与配音；关闭后刷题更安静专注</small></div>
+            <button type="button" class="switch-btn ${cutinOn ? "on" : ""}" id="btn-cutin">${cutinOn ? "已开启" : "已关闭"}</button>
+          </div>
         </div>
         <div class="set-group">
           <h4>原声乐厅与音量 <small>浪漫主题 · 自带交响/奏鸣 · 自选流行</small></h4>
@@ -1054,6 +1080,14 @@
         setPageFx(!pageFxOn);
         pfxBtn.classList.toggle("on", pageFxOn);
         pfxBtn.textContent = pageFxOn ? "已开启" : "已精简";
+      };
+    }
+    const cutBtn = mask.querySelector("#btn-cutin");
+    if (cutBtn) {
+      cutBtn.onclick = () => {
+        setCutinOn(!cutinOn);
+        cutBtn.classList.toggle("on", cutinOn);
+        cutBtn.textContent = cutinOn ? "已开启" : "已关闭";
       };
     }
     const mhBtn = mask.querySelector("#btn-open-musichall");
