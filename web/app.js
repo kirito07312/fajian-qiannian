@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v4.5.0 正式版";
-  const APP_BUILD = 31;
+  const APP_VERSION = "v4.6.0 正式版";
+  const APP_BUILD = 32;
   const ASSISTANT_KEY = "fazhi-assistant-v1";
   let assistantPref = "auto";
   try {
@@ -1995,7 +1995,7 @@
             ${icon("download")}
             <div>
               <b>下载安卓离线客户端 <em data-web-dl-ver="1">v${esc(webReleaseInfo.versionName)}</em></b>
-              <small>98 立绘 · 98 人物配音 · 14 首内置交响 · 应用内自动更新</small>
+              <small>98 立绘 · 98 斩杀立绘 · 98 配音 · 15 首交响含浪漫主题序曲</small>
             </div>
           </div>
           <div class="web-dl-acts">

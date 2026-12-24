@@ -29,8 +29,9 @@
     try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {}
   };
 
-  // 14 首 48 kHz 立体声中西合璧交响曲 & 奏鸣曲原声带（7 朝代 × 2 乐章，离线自动无感回退 Web Audio）
+  // 15 首 48 kHz 立体声中西合璧交响曲 & 奏鸣曲原声带（1 首浪漫主义入门主题序曲 + 7 朝代 × 2 乐章）
   const OST_TRACKS = {
+    "overture-main":     { name: "入门主题曲 · 律动山河（浪漫主义交响）", desc: "D小调至D大调 · 编钟大提琴圆号全编制史诗", era: "home", kind: "symphony" },
     "xianqin-symphony":  { name: "先秦 · 礼乐青铜交响曲", desc: "编钟磬鼓 × 铜管低音弦乐", era: "xianqin", kind: "symphony" },
     "xianqin-sonata":    { name: "先秦 · 竹简古琴奏鸣曲", desc: "古琴古埙 × 大提琴室内乐", era: "xianqin", kind: "sonata" },
     "qinhan-symphony":   { name: "秦汉 · 咸阳铁律交响曲", desc: "建鼓筚篥 × 宏伟铜管定音鼓", era: "qinhan", kind: "symphony" },
@@ -577,6 +578,9 @@
     const synthFallback = TRACKS[activeScene] ? activeScene : "home";
     if (prefs.bgmStyle === "synth") {
       return { type: "synth", key: synthFallback, synthFallback };
+    }
+    if (activeScene === "home" && OST_TRACKS["overture-main"] && prefs.bgmStyle !== "sonata") {
+      return { type: "ost", key: "overture-main", synthFallback: "home" };
     }
     const eraMap = {
       xianqin: "xianqin", qinhan: "qinhan", weijin: "weijin",
