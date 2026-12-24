@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v5.1.1 正式版";
-  const APP_BUILD = 41;
+  const APP_VERSION = "v5.1.2 正式版";
+  const APP_BUILD = 42;
   const TITLE_KEY = "fazhi-title-v1";
   let equippedTitleId = "";
   try { equippedTitleId = localStorage.getItem(TITLE_KEY) || ""; } catch (_) {}
@@ -1024,6 +1024,14 @@
             <div><b>连对斩杀动画与语录播报</b><small>答题连对时触发助阵名家 Cut-in 与配音；关闭后刷题更安静专注</small></div>
             <button type="button" class="switch-btn ${cutinOn ? "on" : ""}" id="btn-cutin">${cutinOn ? "已开启" : "已关闭"}</button>
           </div>
+          ${typeof AndroidHotUpdate !== "undefined" ? (() => {
+            let hs = {};
+            try { hs = JSON.parse(AndroidHotUpdate.getStatus() || "{}"); } catch (_) {}
+            return `<div class="toggle-row" style="margin-top:8px">
+              <div><b>软件内热更新（无需装 APK）</b><small id="hot-ota-status">壳 Build ${hs.shellCode || APP_BUILD} · 资源 Build ${hs.hotVersion || APP_BUILD} · ${esc(hs.lastStatus || "就绪")}</small></div>
+              <button type="button" class="switch-btn on" id="btn-check-hot">检查更新</button>
+            </div>`;
+          })() : ""}
         </div>
         <div class="set-group">
           <h4>原声乐厅与音量 <small>浪漫主题 · 自带交响/奏鸣 · 自选流行</small></h4>
@@ -1088,6 +1096,20 @@
         setCutinOn(!cutinOn);
         cutBtn.classList.toggle("on", cutinOn);
         cutBtn.textContent = cutinOn ? "已开启" : "已关闭";
+      };
+    }
+    const hotChkBtn = mask.querySelector("#btn-check-hot");
+    if (hotChkBtn && typeof AndroidHotUpdate !== "undefined") {
+      hotChkBtn.onclick = () => {
+        AndroidHotUpdate.checkNow();
+        setTimeout(() => {
+          const stEl = mask.querySelector("#hot-ota-status");
+          if (!stEl) return;
+          try {
+            const hs = JSON.parse(AndroidHotUpdate.getStatus() || "{}");
+            stEl.textContent = `壳 Build ${hs.shellCode || APP_BUILD} · 资源 Build ${hs.hotVersion || APP_BUILD} · ${hs.lastStatus || "已检查"}`;
+          } catch (_) {}
+        }, 2500);
       };
     }
     const mhBtn = mask.querySelector("#btn-open-musichall");
