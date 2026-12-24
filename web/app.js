@@ -1,8 +1,10 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v4.8.0 正式版";
-  const APP_BUILD = 34;
+  const APP_VERSION = "v4.9.0 正式版";
+  const APP_BUILD = 35;
+  let skipGachaAnim = false;
+  const lookupState = { query: "", era: "all", rarity: "all", gender: "all", owned: "all", view: "cutin" };
   const PAGEFX_KEY = "fazhi-pagefx-v1";
   let pageFxOn = true;
   let hasRenderedOnce = false;
@@ -1474,6 +1476,11 @@
     for (let i = 0; i < n; i++) results.push(rollOneCard(packKey));
     save();
     activePull = { packKey, results };
+    if (skipGachaAnim) {
+      fb().cue("pack_open");
+      renderCards(true);
+      return;
+    }
     playPackOpeningCinematic(packKey, results, () => {
       renderCards(true);
     });
@@ -1689,10 +1696,21 @@
           <span>图鉴 <b>${ownedCardCount()} / ${CARDS.length}</b></span>
           <span>总星级 <b>${totalCardStars()} / ${CARDS.length * 5}</b></span>
           <span>星尘 <b>${store.gacha.dust}</b></span>
-          <span>保底 SSR+ <b>${pityLeft} 抽内</b></span>
           <button type="button" class="bond-entry-btn ${claimableBondCount() > 0 ? "has-claim" : ""}" data-open-bonds="1">
             ${claimableBondCount() > 0 ? '<i class="red-dot"></i>' : ""}✦ 卡牌羁绊 (${allBonds.filter((b) => bondProgress(b).done).length}/${allBonds.length}) ›
           </button>
+        </div>
+        <div class="gacha-pity-bar">
+          <div class="gacha-pity-top">
+            <span>SSR+ 保底进度：<b>${store.gacha.pity} / 10</b>（再抽 <b>${pityLeft}</b> 次必得 SSR/UR）</span>
+            <span>UR 概率 8% · SSR 22%</span>
+          </div>
+          <div class="gacha-pity-track"><i style="width:${Math.min(100, store.gacha.pity * 10)}%"></i></div>
+          <div class="gacha-ctrl-row">
+            <button type="button" class="gacha-pill-btn on" data-open-lookup="1">🔍 独立卡片查询台 ›</button>
+            <button type="button" class="gacha-pill-btn ${skipGachaAnim ? "on" : ""}" data-toggle-skipgacha="1">${skipGachaAnim ? "✓ 已开启跳过开包动画" : "跳过开包动画"}</button>
+            <button type="button" class="gacha-pill-btn" data-gacha-rates="1">概率与规则</button>
+          </div>
         </div>
       </section>
       ${pullHtml}
@@ -1704,8 +1722,8 @@
             <strong>${esc(packName(k))}</strong>
             <small>${cnt > 0 ? `待开启 ${cnt} 包` : k === "all" ? "答对 5 题即得" : "对应朝代闯关获赠"}</small>
             <div class="pack-actions">
-              <button data-open-pack="${k}" data-open-n="1" ${cnt < 1 ? "disabled" : ""}>单抽</button>
-              <button class="multi5" data-open-pack="${k}" data-open-n="5" ${cnt < 5 ? "disabled" : ""}>五连</button>
+              <button class="gacha-btn-1" data-open-pack="${k}" data-open-n="1" ${cnt < 1 ? "disabled" : ""}><span>单抽 ×1</span><small>${cnt >= 1 ? "消耗 1 包" : "卡包不足"}</small></button>
+              <button class="gacha-btn-5 multi5" data-open-pack="${k}" data-open-n="5" ${cnt < 5 ? "disabled" : ""}><span>五连 ×5</span><small>${cnt >= 5 ? "极速五连开" : `还差 ${5 - cnt} 包`}</small></button>
             </div>
           </div>`;
         }).join("")}
@@ -1747,6 +1765,22 @@
     app.querySelectorAll("[data-open-pack]").forEach((b) => {
       b.onclick = () => openPacks(b.dataset.openPack, Number(b.dataset.openN));
     });
+    const lkEntry = app.querySelector("[data-open-lookup]");
+    if (lkEntry) lkEntry.onclick = () => renderCardLookup(false);
+    const skipBtn = app.querySelector("[data-toggle-skipgacha]");
+    if (skipBtn) skipBtn.onclick = () => { skipGachaAnim = !skipGachaAnim; fb().cue("tab"); renderCards(true); };
+    const rateBtn = app.querySelector("[data-gacha-rates]");
+    if (rateBtn) {
+      rateBtn.onclick = () => showModal({
+        title: "法史群英谱 · 卡池概率与保底规则",
+        bodyHtml: `<ul class="wdl-tips" style="font-size:13.5px;color:var(--ink)">
+          <li><b>传世 UR（34 位）</b>：基础概率 <b>8%</b>，含 P3/P4/P5 风格二次元斩杀立绘与专属中文配音。</li>
+          <li><b>绝品 SSR（38 位）</b>：基础概率 <b>22%</b>；每 <b>10 抽</b> 必触发 SSR 及以上保底。</li>
+          <li><b>珍品 SR（20 位） / 凡品 R（6 位）</b>：合计 <b>70%</b>。</li>
+          <li><b>满星转化星尘</b>：卡牌升至 5★ 后重复抽取自动转化为法典星尘，可定向合成任意未收录历史名家。</li>
+        </ul>`,
+      });
+    }
     app.querySelectorAll("[data-pull-i]").forEach((el) => {
       el.onclick = () => {
         const item = activePull && activePull.results[Number(el.dataset.pullI)];
@@ -1989,6 +2023,112 @@
     }
   }
 
+  function renderCardLookup(skipFx = false) {
+    stopTimer();
+    game = null;
+    fb().setScene("home");
+    if (!skipFx) playPageTransition();
+    const q = (lookupState.query || "").trim().toLowerCase();
+    const list = CARDS.filter((c) => {
+      if (lookupState.era !== "all" && c.era !== lookupState.era) return false;
+      if (lookupState.rarity !== "all" && c.rarity !== lookupState.rarity) return false;
+      if (lookupState.gender === "f" && !c.female) return false;
+      if (lookupState.gender === "m" && c.female) return false;
+      const owned = (store.gacha.cards[c.id] || 0) > 0;
+      if (lookupState.owned === "yes" && !owned) return false;
+      if (lookupState.owned === "no" && owned) return false;
+      if (q) {
+        const hay = `${c.name} ${c.epithet} ${eraOf(c.era).name} ${c.deeds} ${c.quote} ${c.culture || ""} ${c.bio || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    app.innerHTML = topbar("卡片查询台") + `
+      <section class="folio lookup-page">
+        <div class="lookup-head-bar">
+          <input type="search" class="lookup-search" id="lk-search" placeholder="搜姓名、朝代、法制功绩、语录（如：商鞅、唐律、巾帼、变法）…" value="${esc(lookupState.query)}" />
+          <div class="lookup-view-toggle">
+            <button type="button" class="${lookupState.view === "cutin" ? "on" : ""}" data-lk-view="cutin">斩杀立绘</button>
+            <button type="button" class="${lookupState.view === "portrait" ? "on" : ""}" data-lk-view="portrait">国风立绘</button>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <button type="button" class="chip ${lookupState.era === "all" ? "on" : ""}" data-lk-era="all">全朝代</button>
+          ${ERAS.map((e) => `<button type="button" class="chip ${lookupState.era === e.id ? "on" : ""}" data-lk-era="${e.id}">${esc(e.name)}</button>`).join("")}
+        </div>
+        <div class="filter-bar">
+          ${[["all", "全稀有度"], ["UR", "UR 传世"], ["SSR", "SSR 绝品"], ["SR", "SR 珍品"], ["R", "R 凡品"]].map(([k, lbl]) =>
+            `<button type="button" class="chip ${lookupState.rarity === k ? "on" : ""}" data-lk-rar="${k}">${lbl}</button>`).join("")}
+          ${[["all", "全部性别"], ["f", "女性名家"], ["m", "男性名家"]].map(([k, lbl]) =>
+            `<button type="button" class="chip ${lookupState.gender === k ? "on" : ""}" data-lk-gen="${k}">${lbl}</button>`).join("")}
+          ${[["all", "全部状态"], ["yes", "已收录"], ["no", "未收录"]].map(([k, lbl]) =>
+            `<button type="button" class="chip ${lookupState.owned === k ? "on" : ""}" data-lk-own="${k}">${lbl}</button>`).join("")}
+        </div>
+        <div class="lookup-count">共查询到 <b>${list.length}</b> / ${CARDS.length} 位历史名家 · 点击图片可直览列传或试播斩杀</div>
+        <div class="lookup-list">
+          ${list.length ? list.map((c) => {
+            const rar = CARD_RARITIES[c.rarity];
+            const cnt = store.gacha.cards[c.id] || 0;
+            const st = cardStars(cnt);
+            const imgSrc = lookupState.view === "cutin" ? cardCutinSrc(c.id) : cardPortraitSrc(c.id);
+            const isAs = assistantPref === c.id;
+            return `<article class="lk-card ${lookupState.view === "cutin" ? "cutin-mode" : "portrait-mode"} ${cnt ? "" : "locked"}">
+              <div class="lk-media" data-lk-bio="${c.id}">
+                <img src="${imgSrc}" alt="${esc(c.name)}" loading="lazy" />
+                <span class="lk-rar-badge" style="background:${rar.color}">${rar.code} · ${esc(eraOf(c.era).name)}</span>
+              </div>
+              <div class="lk-body">
+                <div class="lk-top">
+                  <strong>${esc(c.name)}</strong>
+                  <span style="font-size:11.5px;color:var(--gold)">${cnt ? starText(st, 5) : "未收录"}</span>
+                </div>
+                <div class="lk-epi">${esc(c.epithet)}</div>
+                <div class="lk-quote">“${esc(c.quote)}”</div>
+                <div class="lk-deeds">${esc(c.deeds)}</div>
+                <div class="lk-acts">
+                  <button type="button" class="lk-btn primary" data-lk-bio="${c.id}">列传</button>
+                  <button type="button" class="lk-btn" data-lk-voice="${c.id}" data-silent="1">🔊 语音</button>
+                  <button type="button" class="lk-btn" data-lk-cutin="${c.id}" data-silent="1">▶ 斩杀</button>
+                  ${cnt ? `<button type="button" class="lk-btn" data-lk-assist="${c.id}">${isAs ? "✓ 助阵中" : "✦ 设助阵"}</button>` : ""}
+                </div>
+              </div>
+            </article>`;
+          }).join("") : `<p class="notice">未检索到匹配的卡片，换个关键词或清空筛选试试。</p>`}
+        </div>
+      </section>`;
+
+    bindPrefs();
+    app.querySelector(".back").onclick = () => renderCards(false);
+    const inp = app.querySelector("#lk-search");
+    if (inp) {
+      inp.oninput = () => {
+        lookupState.query = inp.value;
+        renderCardLookup(true);
+        const ni = app.querySelector("#lk-search");
+        if (ni) { ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); }
+      };
+    }
+    app.querySelectorAll("[data-lk-view]").forEach((b) => { b.onclick = () => { lookupState.view = b.dataset.lkView; renderCardLookup(true); }; });
+    app.querySelectorAll("[data-lk-era]").forEach((b) => { b.onclick = () => { lookupState.era = b.dataset.lkEra; renderCardLookup(true); }; });
+    app.querySelectorAll("[data-lk-rar]").forEach((b) => { b.onclick = () => { lookupState.rarity = b.dataset.lkRar; renderCardLookup(true); }; });
+    app.querySelectorAll("[data-lk-gen]").forEach((b) => { b.onclick = () => { lookupState.gender = b.dataset.lkGen; renderCardLookup(true); }; });
+    app.querySelectorAll("[data-lk-own]").forEach((b) => { b.onclick = () => { lookupState.owned = b.dataset.lkOwn; renderCardLookup(true); }; });
+    app.querySelectorAll("[data-lk-bio]").forEach((el) => {
+      el.onclick = () => { const c = CARDS.find((x) => x.id === el.dataset.lkBio); if (c) openCardBio(c); };
+    });
+    app.querySelectorAll("[data-lk-voice]").forEach((el) => {
+      el.onclick = () => fb().playVoice(el.dataset.lkVoice, { force: true, toggle: true });
+    });
+    app.querySelectorAll("[data-lk-cutin]").forEach((el) => {
+      el.onclick = () => { const c = CARDS.find((x) => x.id === el.dataset.lkCutin); if (c) showStreakCutin(0, c); };
+    });
+    app.querySelectorAll("[data-lk-assist]").forEach((el) => {
+      el.onclick = () => { setAssistantCard(el.dataset.lkAssist); renderCardLookup(true); };
+    });
+    if (!skipFx) window.scrollTo(0, 0);
+  }
+
   // ---------- 首页 ----------
   function renderHome() {
     stopTimer();
@@ -2098,6 +2238,7 @@
               <button type="button" class="assist-btn primary" data-act="assist-cutin" data-silent="1">▶ 斩杀演示</button>
               <button type="button" class="assist-btn" data-act="assist-voice" data-silent="1">🔊 听语音</button>
               <button type="button" class="assist-btn" data-act="assist-pick">更换助阵 ▾</button>
+              <button type="button" class="assist-btn" data-act="card-lookup">🔍 卡片查询</button>
             </div>
           </div>
         </div>` : ""}
@@ -2139,6 +2280,8 @@
       if (av) av.onclick = () => fb().playVoice(asCard.id, { force: true, toggle: true });
       const ap = app.querySelector('[data-act="assist-pick"]');
       if (ap) ap.onclick = () => openAssistantPicker("all");
+      const cl = app.querySelector('[data-act="card-lookup"]');
+      if (cl) cl.onclick = () => renderCardLookup(false);
     }
     if (IS_WEB) {
       const wdlBtn = app.querySelector('[data-act="webdl"]');

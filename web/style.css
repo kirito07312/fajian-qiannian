@@ -1478,3 +1478,63 @@ mark.kw-miss-mark{background:var(--opt-omit-bg);color:var(--opt-omit-fg);padding
   .persona-cutin,.page-fx-overlay{display:none !important}
   .app.view-enter-persona,.app.view-enter-guofeng{animation:none !important}
 }
+
+/* =====================================================================
+   v4.9.0：抽卡界面与按键质感升级 + 独立「卡片查询」多维检索界面
+   ===================================================================== */
+.gacha-pity-bar{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.22);border:1px solid rgba(245,206,116,.24);display:flex;flex-direction:column;gap:7px}
+.gacha-pity-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#efe7d3}
+.gacha-pity-top b{color:#ffe082}
+.gacha-pity-track{height:7px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.gacha-pity-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#e64833,#ffd04d);transition:width .35s var(--ease)}
+.gacha-ctrl-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:2px}
+.gacha-pill-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid rgba(245,206,116,.42);background:rgba(255,255,255,.08);color:#fff7e2;transition:all .16s var(--ease)}
+.gacha-pill-btn:hover{background:rgba(230,57,38,.78);border-color:#ffe600}
+.gacha-pill-btn.on{background:linear-gradient(135deg,#d4921c,#f0c24f);color:#1f1303;border-color:#ffe680}
+
+.pack-shelf{gap:12px}
+.pack-item{border-radius:13px;padding:15px 13px;border:1.5px solid var(--rule);background:linear-gradient(160deg,var(--card) 0%,color-mix(in srgb,var(--accent) 5%,var(--surface)) 100%);box-shadow:0 6px 20px rgba(0,0,0,.1);transition:transform .18s var(--ease),border-color .18s,box-shadow .18s}
+.pack-item.has{border-color:color-mix(in srgb,var(--gold) 70%,var(--accent));box-shadow:0 10px 26px color-mix(in srgb,var(--accent) 18%,transparent)}
+.pack-item.has:hover{transform:translateY(-2px)}
+.pack-actions{display:grid;grid-template-columns:1fr 1.18fr;gap:8px;margin-top:12px;width:100%}
+.pack-actions button{position:relative;overflow:hidden;min-height:44px;padding:8px 10px;border-radius:9px;font-weight:800;font-size:13.5px;letter-spacing:.04em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1.5px solid transparent;transition:transform .14s var(--ease),box-shadow .18s,filter .15s}
+.pack-actions button small{font-size:10px;font-weight:700;opacity:.88;letter-spacing:.02em}
+.pack-actions button.gacha-btn-1{background:linear-gradient(135deg,#d93825 0%,#a61d14 100%);color:#fff;border-color:rgba(255,220,160,.45);box-shadow:0 5px 14px rgba(190,36,24,.36),inset 0 1px 0 rgba(255,255,255,.32)}
+.pack-actions button.gacha-btn-5{background:linear-gradient(135deg,#f5c84c 0%,#d18812 100%);color:#1f1202;border-color:rgba(255,248,210,.78);box-shadow:0 6px 18px rgba(214,142,18,.42),inset 0 1px 0 rgba(255,255,255,.65)}
+.pack-actions button:not(:disabled)::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.32) 48%,transparent 70%);transform:translateX(-120%);transition:transform .5s var(--ease);pointer-events:none}
+.pack-actions button:not(:disabled):hover::after{transform:translateX(120%)}
+.pack-actions button:not(:disabled):hover{transform:translateY(-1.5px);filter:brightness(1.06)}
+.pack-actions button:not(:disabled):active{transform:scale(.96)}
+.pack-actions button:disabled{background:var(--muted-bg);color:var(--soft);border-color:var(--rule);box-shadow:none;opacity:.62}
+
+/* 独立「卡片查询」界面 */
+.lookup-page{display:flex;flex-direction:column;gap:12px}
+.lookup-head-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lookup-search{flex:1;min-width:200px;padding:10px 13px;border-radius:10px;border:1.5px solid var(--rule);background:var(--card);color:var(--ink);font:14px inherit}
+.lookup-search:focus{outline:none;border-color:var(--accent)}
+.lookup-view-toggle{display:inline-flex;border-radius:10px;overflow:hidden;border:1.5px solid var(--rule);background:var(--surface)}
+.lookup-view-toggle button{padding:8px 12px;font-size:12.5px;font-weight:800;color:var(--soft);background:transparent}
+.lookup-view-toggle button.on{background:var(--accent);color:#fff}
+.lookup-count{font-size:12.5px;color:var(--soft)}
+.lookup-count b{color:var(--accent)}
+.lookup-list{display:grid;grid-template-columns:1fr;gap:11px}
+@media(min-width:680px){.lookup-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lk-card{border-radius:12px;border:1px solid var(--rule);background:var(--card);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 14px rgba(0,0,0,.06);transition:transform .16s var(--ease),border-color .16s}
+.lk-card:hover{transform:translateY(-2px);border-color:var(--accent)}
+.lk-card.portrait-mode{display:grid;grid-template-columns:104px 1fr}
+.lk-media{position:relative;background:#0e1214;overflow:hidden;cursor:pointer}
+.lk-card.portrait-mode .lk-media{height:100%;min-height:138px}
+.lk-card.cutin-mode .lk-media{width:100%;aspect-ratio:16/9}
+.lk-media img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}
+.lk-card.locked .lk-media img{filter:grayscale(.85) brightness(.55)}
+.lk-rar-badge{position:absolute;left:7px;top:7px;padding:2px 7px;border-radius:4px;font:800 10.5px/1.2 Arial,sans-serif;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.lk-body{padding:10px 12px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.lk-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.lk-top strong{font:800 15.5px/1.2 var(--serif);color:var(--ink)}
+.lk-epi{font-size:12px;color:var(--accent);font-weight:700}
+.lk-deeds{font-size:12px;color:var(--soft);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lk-quote{font:600 12px/1.45 var(--serif);color:var(--ink);opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:4px}
+.lk-btn{padding:4px 9px;border-radius:6px;font-size:11.5px;font-weight:700;border:1px solid var(--rule);background:var(--surface);color:var(--ink)}
+.lk-btn:hover{border-color:var(--accent);color:var(--accent)}
+.lk-btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
