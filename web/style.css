@@ -1170,3 +1170,30 @@ button:active:not(:disabled){transform:scale(.97)}
 .vignette-stage .vg-six-cols g:nth-child(4){animation-delay:.24s}
 .vignette-stage .vg-six-cols g:nth-child(5){animation-delay:.32s}
 .vignette-stage .vg-six-cols g:nth-child(6){animation-delay:.4s}
+
+/* v4.3.0：22 套可切换朝代封面画卷主题与画廊 */
+.cover{background:radial-gradient(ellipse 85% 48% at 50% 18%,color-mix(in srgb,var(--cover-bg,#161d1c) 70%,#2a3833),var(--cover-bg,#161d1c) 68%,#0d1211 100%)}
+.hero.hero-dark{color:#f7f1df}
+.hero.hero-dark .mast{color:#f7f1df}
+.hero.hero-dark .mast>span:before{box-shadow:4px 0 rgba(255,255,255,.15),6px 0 #e35843;background:#e35843}
+.hero.hero-dark h1{text-shadow:0 4px 20px rgba(0,0,0,.55)}
+.hero.hero-dark h1:after{color:#f5ce74;border-color:#f5ce74}
+.cover-switch-pill{position:absolute;right:5%;bottom:14px;z-index:8;padding:5px 12px;border-radius:99px;background:rgba(16,22,20,.64);border:1px solid rgba(245,206,116,.48);color:#f9efd8;font-size:11.5px;font-weight:700;letter-spacing:.08em;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,.28);transition:transform .16s,background .16s}
+.cover-switch-pill:hover{background:rgba(201,50,32,.86);border-color:#ffe494;transform:translateY(-1px)}
+.cover-art-custom .cv-drift{animation:vgCloud 12s ease-in-out infinite alternate}
+.cover-art-custom .cv-sway{transform-box:fill-box;transform-origin:bottom center;animation:vgSway 4.2s ease-in-out infinite alternate}
+.cover-art-custom .cv-rise{animation:vgEmber 4.8s ease-in-out infinite alternate}
+.cover-art-custom .cv-snow circle,.cover-art-custom .cv-snow polygon{animation:vgPetalFloat 3.8s ease-in-out infinite alternate}
+.cover-art-custom .cv-stars circle{animation:heroSunPulse 2.8s ease-in-out infinite alternate}
+.cover-art-custom .cv-spin{transform-box:fill-box;transform-origin:center;animation:haloSpin 26s linear infinite}
+
+.cv-picker{display:flex;flex-direction:column;gap:10px}
+.cv-top-acts{display:flex;gap:8px;flex-wrap:wrap}
+.cv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-height:54vh;overflow-y:auto;padding-right:2px}
+.cv-card{border-radius:10px;border:1.5px solid var(--rule);background:var(--card);overflow:hidden;text-align:left;cursor:pointer;display:flex;flex-direction:column;transition:transform .15s,border-color .15s}
+.cv-card:hover{transform:translateY(-1px);border-color:var(--accent)}
+.cv-card.on{border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 35%,transparent)}
+.cv-thumb{width:100%;aspect-ratio:1.9;overflow:hidden;position:relative;background:#161d1c}
+.cv-thumb svg{width:100%;height:100%;display:block}
+.cv-meta{padding:7px 9px;display:flex;flex-direction:column;gap:3px}
+.cv-meta strong{font:700 12.5px/1.35 var(--serif);color:var(--ink)}

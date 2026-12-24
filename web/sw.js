@@ -1,4 +1,4 @@
-const CACHE = "fazhi-quiz-v28";
+const CACHE = "fazhi-quiz-v29";
 const MUSIC_CACHE = "fazhi-music-v2";
 const ASSETS = [
   "./",
@@ -13,7 +13,7 @@ const ASSETS = [
   "./data/mingqing.js",
   "./data/jindai.js",
   "./data/cases.js", "./data/archives.js", "./audio.js",
-  "./scenes.js", "./cards.js", "./lore.js", "./subjective.js", "./app.js",
+  "./scenes.js", "./covers.js", "./cards.js", "./lore.js", "./subjective.js", "./app.js",
   "./manifest.webmanifest",
   "./icon.svg",
   "./icon-192.png",

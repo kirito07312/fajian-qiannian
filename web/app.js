@@ -1,8 +1,23 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v4.2.0 正式版";
-  const APP_BUILD = 28;
+  const APP_VERSION = "v4.3.0 正式版";
+  const APP_BUILD = 29;
+  const COVER_KEY = "fazhi-cover-v1";
+  let coverPref = "classic";
+  try {
+    const cv = localStorage.getItem(COVER_KEY);
+    if (cv) coverPref = cv;
+  } catch (_) {}
+  function resolveCoverTheme() {
+    const listCv = typeof COVER_THEMES !== "undefined" ? COVER_THEMES : [];
+    if (!listCv.length) return { id: "classic", name: "执卷问法 · 经典墨山", dark: false, coverBg: "#161d1c" };
+    if (coverPref === "auto") {
+      const idx = (new Date().getDate() + new Date().getMonth() * 3) % listCv.length;
+      return listCv[idx];
+    }
+    return listCv.find((x) => x.id === coverPref) || listCv[0];
+  }
   const IS_WEB = typeof location !== "undefined" && location.protocol !== "file:";
   let webReleaseInfo = { versionCode: APP_BUILD, versionName: APP_VERSION.replace(/^v/, ""), sha256: "" };
   if (IS_WEB && typeof fetch === "function") {
@@ -1658,6 +1673,63 @@
     });
   }
 
+  function openCoverPicker(filterEra = "all") {
+    const listCv = typeof COVER_THEMES !== "undefined" ? COVER_THEMES : [];
+    const cur = resolveCoverTheme();
+    const shown = filterEra === "all" ? listCv : listCv.filter((x) => x.era === filterEra || x.id === "classic");
+    const eraTabs = [["all", `全部 (${listCv.length})`], ...ERAS.map((e) => [e.id, e.name])];
+    const mask = showModal({
+      title: "封面画卷 · 22 套朝代主题",
+      bodyHtml: `
+        <div class="cv-picker">
+          <div class="cv-top-acts">
+            <button type="button" class="chip ${coverPref === "auto" ? "on" : ""}" data-cv-pick="auto">✦ 每日自动轮换</button>
+            <button type="button" class="chip" data-cv-rand="1">随机换一幅 ↻</button>
+          </div>
+          <div class="filter-bar">
+            ${eraTabs.map(([k, lbl]) => `<button type="button" class="chip ${filterEra === k ? "on" : ""}" data-cv-era="${k}">${esc(lbl)}</button>`).join("")}
+          </div>
+          <div class="cv-grid">
+            ${shown.map((t) => {
+              const active = coverPref === t.id || (coverPref === "auto" && cur.id === t.id);
+              return `<button type="button" class="cv-card ${active ? "on" : ""}" data-cv-pick="${t.id}">
+                <div class="cv-thumb">${typeof renderCoverArtSvg === "function" ? renderCoverArtSvg(t.id) : ""}</div>
+                <div class="cv-meta">
+                  <span class="lore-era-pill">${esc(t.tag)}</span>
+                  <strong>${esc(t.name)}</strong>
+                </div>
+              </button>`;
+            }).join("")}
+          </div>
+        </div>`,
+      actions: [{ label: "完成", secondary: true }],
+    });
+    mask.querySelectorAll("[data-cv-era]").forEach((b) => {
+      b.onclick = () => { mask.remove(); openCoverPicker(b.dataset.cvEra); };
+    });
+    mask.querySelectorAll("[data-cv-pick]").forEach((b) => {
+      b.onclick = () => {
+        coverPref = b.dataset.cvPick;
+        try { localStorage.setItem(COVER_KEY, coverPref); } catch (_) {}
+        fb().cue("page");
+        mask.remove();
+        renderHome();
+      };
+    });
+    const rBtn = mask.querySelector("[data-cv-rand]");
+    if (rBtn && listCv.length) {
+      rBtn.onclick = () => {
+        const pool = listCv.filter((x) => x.id !== cur.id);
+        const pick = pool[Math.floor(Math.random() * pool.length)] || listCv[0];
+        coverPref = pick.id;
+        try { localStorage.setItem(COVER_KEY, coverPref); } catch (_) {}
+        fb().cue("page");
+        mask.remove();
+        renderHome();
+      };
+    }
+  }
+
   // ---------- 首页 ----------
   function renderHome() {
     stopTimer();
@@ -1687,12 +1759,17 @@
     const mUnread = mailUnreadCount();
     const nUnread = noticeUnreadCount();
     const latestNotice = allNotices[0];
+    const cov = resolveCoverTheme();
+    const covArt = typeof renderCoverArtSvg === "function" ? renderCoverArtSvg(cov.id) : document.getElementById("landscape").innerHTML;
     app.innerHTML = `
-      <div class="cover">
-        <section class="hero">
-          ${document.getElementById("landscape").innerHTML}
+      <div class="cover" style="--cover-bg:${cov.coverBg || "#161d1c"}">
+        <section class="hero ${cov.dark ? "hero-dark" : ""}">
+          ${covArt}
           <div class="mast"><span>中国法制史 · ${APP_VERSION}</span>${prefControls("home-prefs")}</div>
           <h1 aria-label="法鉴千年"><span>法鉴</span><span>千年</span></h1>
+          <button type="button" class="cover-switch-pill" data-act="cover-picker" title="点击切换 22 套朝代封面主题">
+            ✦ 画卷 · ${esc(cov.name.split("·")[0].trim())} ▾
+          </button>
         </section>
         <button type="button" class="stats-bar clickable" data-act="analytics" title="点击查看七朝代学情雷达图与一键补弱">
           <span><b>${QUESTIONS.length}</b>题库</span>
@@ -1769,6 +1846,7 @@
     on("notices", () => renderAnnouncements());
     on("analytics", () => renderAnalytics());
     on("subjective", () => renderSubjectiveHub());
+    on("cover-picker", () => openCoverPicker("all"));
     if (IS_WEB) {
       const wdlBtn = app.querySelector('[data-act="webdl"]');
       if (wdlBtn) wdlBtn.onclick = openWebDownloadModal;
