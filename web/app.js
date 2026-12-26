@@ -1,8 +1,52 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v5.4.0 正式版";
-  const APP_BUILD = 46;
+  const APP_VERSION = "v5.5.0 正式版";
+  const APP_BUILD = 47;
+  // v5.5.0 流畅搜索辅助：中文拼音 IME 合成保护 + 防抖 + 无跳动焦点恢复
+  function restoreSearchFocus(selector) {
+    const el = app.querySelector(selector);
+    if (!el) return;
+    try { el.focus({ preventScroll: true }); } catch (_) { el.focus(); }
+    const len = el.value.length;
+    try { el.setSelectionRange(len, len); } catch (_) {}
+  }
+  function bindSmoothSearch(inputEl, onCommit, delay = 140) {
+    if (!inputEl) return;
+    let composing = false;
+    let timer = null;
+    const fire = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => onCommit(inputEl.value), delay);
+    };
+    inputEl.addEventListener("compositionstart", () => { composing = true; clearTimeout(timer); });
+    inputEl.addEventListener("compositionend", () => { composing = false; fire(); });
+    inputEl.addEventListener("input", () => { if (!composing) fire(); });
+  }
+  function copyTextSafe(text, okTitle = "已复制", okSub = "") {
+    const done = () => showRewardToast(okTitle, okSub);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.cssText = "position:fixed;opacity:0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (_) {}
+        ta.remove();
+        done();
+      });
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.cssText = "position:fixed;opacity:0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (_) {}
+      ta.remove();
+      done();
+    }
+  }
   const TITLE_KEY = "fazhi-title-v1";
   let equippedTitleId = "";
   try { equippedTitleId = localStorage.getItem(TITLE_KEY) || ""; } catch (_) {}
@@ -2243,14 +2287,11 @@
     bindPrefs();
     app.querySelector(".back").onclick = () => renderCards(false);
     const inp = app.querySelector("#lk-search");
-    if (inp) {
-      inp.oninput = () => {
-        lookupState.query = inp.value;
-        renderCardLookup(true);
-        const ni = app.querySelector("#lk-search");
-        if (ni) { ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); }
-      };
-    }
+    bindSmoothSearch(inp, (val) => {
+      lookupState.query = val;
+      renderCardLookup(true);
+      restoreSearchFocus("#lk-search");
+    });
     app.querySelectorAll("[data-lk-view]").forEach((b) => { b.onclick = () => { lookupState.view = b.dataset.lkView; renderCardLookup(true); }; });
     app.querySelectorAll("[data-lk-era]").forEach((b) => { b.onclick = () => { lookupState.era = b.dataset.lkEra; renderCardLookup(true); }; });
     app.querySelectorAll("[data-lk-rar]").forEach((b) => { b.onclick = () => { lookupState.rarity = b.dataset.lkRar; renderCardLookup(true); }; });
@@ -3366,11 +3407,6 @@
 
     bindPrefs();
     app.querySelector(".back").onclick = renderHome;
-    const srsBtn = app.querySelector("[data-start-srs]");
-    if (srsBtn) srsBtn.onclick = () => {
-      const qList = srsDueIds();
-      if (qList.length) startGame({ mode: "practice", practiceType: "srs", queue: qList });
-    };
     const claimAllBtn = app.querySelector("[data-claim-all]");
     if (claimAllBtn) claimAllBtn.onclick = () => { if (claimAllMailRewards()) renderMailbox(); };
     app.querySelectorAll("[data-mail-toggle]").forEach((b) => {
@@ -3426,19 +3462,27 @@
               <ul class="ann-items">
                 ${n.items.map((it) => `<li>${esc(it)}</li>`).join("")}
               </ul>
+              ${n.links && n.links.length ? `
+                <div class="ann-links">
+                  ${n.links.map((lk) => `
+                    <span class="ann-link-group">
+                      ${IS_WEB
+                        ? `<a class="ann-link-btn ${lk.primary ? "primary" : ""}" href="${esc(lk.url)}" target="_blank" rel="noopener noreferrer">${esc(lk.label)} ↗</a>`
+                        : `<button type="button" class="ann-link-btn ${lk.primary ? "primary" : ""}" data-ann-copy="${esc(lk.url)}">${esc(lk.label)}（点此复制链接）</button>`}
+                      <button type="button" class="ann-copy-btn" data-ann-copy="${esc(lk.url)}" title="复制链接">复制</button>
+                    </span>`).join("")}
+                </div>` : ""}
             </article>`).join("")}
         </div>
       </section>`;
 
     bindPrefs();
     app.querySelector(".back").onclick = renderHome;
-    const srsBtn = app.querySelector("[data-start-srs]");
-    if (srsBtn) srsBtn.onclick = () => {
-      const qList = srsDueIds();
-      if (qList.length) startGame({ mode: "practice", practiceType: "srs", queue: qList });
-    };
     const goMail = app.querySelector("[data-go-mail]");
     if (goMail) goMail.onclick = renderMailbox;
+    app.querySelectorAll("[data-ann-copy]").forEach((b) => {
+      b.onclick = () => copyTextSafe(b.dataset.annCopy, "已复制链接", IS_WEB ? b.dataset.annCopy : "请粘贴至手机浏览器打开填写");
+    });
     window.scrollTo(0, 0);
   }
 
@@ -3651,11 +3695,6 @@
 
     bindPrefs();
     app.querySelector(".back").onclick = renderHome;
-    const srsBtn = app.querySelector("[data-start-srs]");
-    if (srsBtn) srsBtn.onclick = () => {
-      const qList = srsDueIds();
-      if (qList.length) startGame({ mode: "practice", practiceType: "srs", queue: qList });
-    };
     app.querySelectorAll("[data-ltab]").forEach((b) => {
       b.onclick = () => { loreState.tab = b.dataset.ltab; loreState.query = ""; renderLore(true); };
     });
@@ -3674,14 +3713,11 @@
       b.onclick = () => { const box = b.nextElementSibling; if (box) box.style.display = ""; b.remove(); };
     });
     const inp = app.querySelector("#lore-search-input");
-    if (inp) {
-      inp.oninput = () => {
-        loreState.query = inp.value;
-        renderLore(true);
-        const nextInp = app.querySelector("#lore-search-input");
-        if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(nextInp.value.length, nextInp.value.length); }
-      };
-    }
+    bindSmoothSearch(inp, (val) => {
+      loreState.query = val;
+      renderLore(true);
+      restoreSearchFocus("#lore-search-input");
+    });
     const clr = app.querySelector("[data-lclear]");
     if (clr) clr.onclick = () => { loreState.query = ""; renderLore(true); };
     const prac = app.querySelector("[data-lore-practice]");
@@ -3826,14 +3862,11 @@
     app.querySelectorAll("[data-sera]").forEach((b) => { b.onclick = () => { subFilter.era = b.dataset.sera; renderSubjectiveHub(false); }; });
     app.querySelectorAll("[data-sstat]").forEach((b) => { b.onclick = () => { subFilter.status = b.dataset.sstat; renderSubjectiveHub(false); }; });
     const inp = app.querySelector("#sub-search-input");
-    if (inp) {
-      inp.oninput = () => {
-        subFilter.query = inp.value;
-        renderSubjectiveHub(false);
-        const ni = app.querySelector("#sub-search-input");
-        if (ni) { ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); }
-      };
-    }
+    bindSmoothSearch(inp, (val) => {
+      subFilter.query = val;
+      renderSubjectiveHub(false);
+      restoreSearchFocus("#sub-search-input");
+    });
     const clr = app.querySelector("[data-sub-clear]");
     if (clr) clr.onclick = () => { subFilter.query = ""; renderSubjectiveHub(false); };
     app.querySelectorAll("[data-sub-open]").forEach((b) => {
@@ -5331,8 +5364,11 @@
     });
     const searchEl = app.querySelector("#wb-search");
     if (searchEl) {
-      if (focusSearch) { searchEl.focus(); searchEl.setSelectionRange(searchEl.value.length, searchEl.value.length); }
-      searchEl.oninput = () => { wrongFilter.query = searchEl.value; renderWrongBook(false, true); };
+      if (focusSearch) restoreSearchFocus("#wb-search");
+      bindSmoothSearch(searchEl, (val) => {
+        wrongFilter.query = val;
+        renderWrongBook(false, true);
+      });
     }
     const p = app.querySelector('[data-act="practice"]');
     if (p) p.onclick = () => {
