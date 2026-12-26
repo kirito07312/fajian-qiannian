@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#161d1c" />
+  <title>法鉴千年 · 游戏体验与知识内容勘误反馈问卷</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #f6f4eb;
+      --surface: #fffef9;
+      --muted: #eceadf;
+      --ink: #161d1c;
+      --soft: #555f59;
+      --rule: #d5d7cd;
+      --red: #c93220;
+      --red-dark: #a62516;
+      --gold: #c98a12;
+      --green: #176447;
+      --ease: cubic-bezier(.22, 1, .36, 1);
+      --serif: STKaiti, KaiTi, "Kaiti SC", "Noto Serif CJK SC", SimSun, serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #131817;
+        --surface: #1c2422;
+        --muted: #242e2b;
+        --ink: #ece7d8;
+        --soft: #a4b0a9;
+        --rule: #34403c;
+        --red: #e35843;
+        --red-dark: #c93f2b;
+        --gold: #e5b34b;
+        --green: #49be8a;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; }
+    body {
+      font: 15px/1.65 "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      padding: env(safe-area-inset-top) 16px calc(40px + env(safe-area-inset-bottom));
+      min-height: 100vh;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 14px 0; margin-bottom: 12px;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid color-mix(in srgb, var(--rule) 55%, transparent);
+    }
+    .top-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 14px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--rule);
+      color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 700;
+      transition: transform .16s var(--ease), border-color .16s;
+    }
+    .top-link:hover { border-color: var(--red); }
+    .top-link:active { transform: scale(.97); }
+    .hero {
+      background: linear-gradient(135deg, #1a2321 0%, #271a18 100%);
+      color: #f7f3e8;
+      border-radius: 20px;
+      padding: 24px 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 32px rgba(16, 22, 20, .16);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::after {
+      content: "鉴";
+      position: absolute; right: 18px; bottom: -14px;
+      font: 900 108px/1 var(--serif); color: rgba(255, 232, 185, .07);
+      pointer-events: none;
+    }
+    .hero-tag {
+      display: inline-block; padding: 3px 11px; border-radius: 999px;
+      background: rgba(201, 50, 32, .28); border: 1px solid rgba(235, 118, 98, .55);
+      color: #ffdcd3; font-size: 12px; font-weight: 700; margin-bottom: 10px;
+    }
+    .hero h1 { font: 700 24px/1.3 var(--serif); letter-spacing: 1px; margin-bottom: 8px; }
+    .hero p { font-size: 13.5px; color: rgba(247, 243, 232, .84); line-height: 1.75; }
+    .card {
+      background: var(--surface);
+      border: 1px solid color-mix(in srgb, var(--rule) 75%, transparent);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 16px rgba(20, 30, 28, .05);
+    }
+    .label {
+      display: flex; align-items: baseline; justify-content: space-between;
+      font-size: 14.5px; font-weight: 700; margin-bottom: 10px;
+    }
+    .label small { font-size: 12px; font-weight: 500; color: var(--soft); }
+    .req { color: var(--red); margin-left: 3px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: 7px 14px; border-radius: 999px;
+      border: 1px solid var(--rule); background: var(--bg); color: var(--soft);
+      font: 600 13px/1.3 inherit; cursor: pointer; touch-action: manipulation;
+      transition: transform .15s var(--ease), background .15s, color .15s, border-color .15s;
+    }
+    .chip:active { transform: scale(.96); }
+    .chip.on { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 4px 12px rgba(201, 50, 32, .24); }
+    .stars { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .star-btn {
+      width: 42px; height: 42px; border-radius: 12px;
+      border: 1px solid var(--rule); background: var(--bg);
+      font-size: 22px; color: var(--rule); cursor: pointer;
+      display: grid; place-items: center; touch-action: manipulation;
+      transition: transform .15s var(--ease), color .15s, border-color .15s, background .15s;
+    }
+    .star-btn.lit { color: #e5a11a; border-color: rgba(229, 161, 26, .55); background: rgba(229, 161, 26, .1); }
+    .star-btn:active { transform: scale(.93); }
+    .star-text { font-size: 13px; color: var(--soft); margin-left: 4px; font-weight: 600; }
+    input[type="text"], textarea {
+      width: 100%; font: 14.5px/1.6 inherit; color: var(--ink);
+      background: var(--bg); border: 1px solid var(--rule);
+      border-radius: 12px; padding: 11px 14px; outline: none;
+      transition: border-color .18s, box-shadow .18s;
+    }
+    input[type="text"]:focus, textarea:focus {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 16%, transparent);
+    }
+    textarea { min-height: 148px; resize: vertical; }
+    .actions { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+    .btn {
+      width: 100%; min-height: 48px; padding: 12px 18px; border: 0; border-radius: 14px;
+      font: 700 15px/1.3 inherit; cursor: pointer; touch-action: manipulation;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform .16s var(--ease), opacity .16s, box-shadow .18s;
+    }
+    .btn:active { transform: scale(.985); }
+    .btn.primary { background: var(--red); color: #fff; box-shadow: 0 8px 20px rgba(201, 50, 32, .22); }
+    .btn.primary:hover { background: var(--red-dark); }
+    .btn.secondary { background: var(--surface); color: var(--ink); border: 1px solid var(--rule); }
+    .toast {
+      position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(16px); opacity: 0; pointer-events: none;
+      background: #161d1c; color: #fff7ea; padding: 10px 18px; border-radius: 999px;
+      font-size: 13.5px; font-weight: 600; box-shadow: 0 10px 28px rgba(0, 0, 0, .28);
+      transition: opacity .22s var(--ease), transform .22s var(--ease); z-index: 30;
+      max-width: 90vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .foot { text-align: center; font-size: 12.5px; color: var(--soft); margin-top: 18px; line-height: 1.7; }
+    .foot a { color: var(--red); text-decoration: none; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="top-link" href="/">← 返回《法鉴千年》</a>
+      <a class="top-link" href="https://github.com/kirito07312/fajian-qiannian" target="_blank" rel="noopener noreferrer">GitHub 仓库主页 ↗</a>
+    </header>
+
+    <section class="hero">
+      <span class="hero-tag">法鉴千年 · 玩家反馈与勘误问卷</span>
+      <h1>游戏体验 & 法史知识内容勘误</h1>
+      <p>非常感谢您游玩《法鉴千年》！因开发者目前正忙于期末考试与离台准备事项，2026 年底至 2027 年初暂缓更新；您在此提交的每一条体验建议与法史知识勘误，都会在忙完学业后逐条核对完善。</p>
+    </section>
+
+    <form id="fb-form" novalidate>
+      <div class="card">
+        <div class="label"><span>1. 反馈类型<span class="req">*</span></span><small>单选</small></div>
+        <div class="chips" id="type-chips">
+          <button type="button" class="chip on" data-val="游戏体验优化建议">游戏体验优化建议</button>
+          <button type="button" class="chip" data-val="题目与知识内容勘误">题目与知识内容勘误</button>
+          <button type="button" class="chip" data-val="界面与功能 Bug">界面与功能 Bug</button>
+          <button type="button" class="chip" data-val="新学科/新功能许愿">新学科 / 新功能许愿</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label"><span>2. 涉及板块 / 朝代</span><small>单选</small></div>
+        <div class="chips" id="mod-chips">
+          <button type="button" class="chip on" data-val="整体体验">整体体验</button>
+          <button type="button" class="chip" data-val="先秦">先秦</button>
+          <button type="button" class="chip" data-val="秦汉">秦汉</button>
+          <button type="button" class="chip" data-val="魏晋南北朝">魏晋南北朝</button>
+          <button type="button" class="chip" data-val="隋唐">隋唐</button>
+          <button type="button" class="chip" data-val="宋元">宋元</button>
+          <button type="button" class="chip" data-val="明清">明清</button>
+          <button type="button" class="chip" data-val="近代">近代</button>
+          <button type="button" class="chip" data-val="主观题与名词解释">主观题与名词解释</button>
+          <button type="button" class="chip" data-val="抽卡/语音/音乐">抽卡 / 语音 / 音乐</button>
+          <button type="button" class="chip" data-val="界面与热更新">界面与热更新</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label"><span>3. 当前整体体验评分</span><small>点击星级</small></div>
+        <div class="stars" id="star-row">
+          <button type="button" class="star-btn lit" data-star="1">★</button>
+          <button type="button" class="star-btn lit" data-star="2">★</button>
+          <button type="button" class="star-btn lit" data-star="3">★</button>
+          <button type="button" class="star-btn lit" data-star="4">★</button>
+          <button type="button" class="star-btn lit" data-star="5">★</button>
+          <span class="star-text" id="star-label">5 分 · 非常满意</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label"><label for="fb-loc">4. 具体题号或页面位置</label><small>选填</small></div>
+        <input type="text" id="fb-loc" placeholder="例如：H5301 / T12 / 法史典览-秦汉 / 抽卡页面" />
+      </div>
+
+      <div class="card">
+        <div class="label"><label for="fb-detail">5. 详细反馈或知识勘误说明<span class="req">*</span></label><small>草稿自动保存</small></div>
+        <textarea id="fb-detail" placeholder="欢迎写下您的使用感受、卡顿/显示问题，或希望新增的功能建议…"></textarea>
+      </div>
+
+      <div class="card">
+        <div class="label"><label for="fb-contact">6. 您的称呼 / 联系方式</label><small>选填</small></div>
+        <input type="text" id="fb-contact" placeholder="例如：昵称 / GitHub ID / 邮箱（方便后续回复致谢）" />
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="btn primary">提交至 GitHub 反馈箱 →</button>
+        <button type="button" class="btn secondary" id="btn-copy">无 GitHub 账号？一键复制结构化反馈单</button>
+      </div>
+    </form>
+
+    <p class="foot">
+      提交时将自动生成排版好的反馈单并打开 <a href="https://github.com/kirito07312/fajian-qiannian/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>；<br/>
+      若暂无 GitHub 账号，可点「一键复制」后发给开发者私信留言。感谢每一位同好！
+    </p>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const DRAFT_KEY = "fazhi-feedback-draft-v1";
+      const STAR_LABELS = ["", "1 分 · 急需改进", "2 分 · 有待打磨", "3 分 · 整体尚可", "4 分 · 体验良好", "5 分 · 非常满意"];
+      const state = { type: "游戏体验优化建议", mod: "整体体验", rating: 5 };
+      const locEl = document.getElementById("fb-loc");
+      const detailEl = document.getElementById("fb-detail");
+      const contactEl = document.getElementById("fb-contact");
+      const starLabel = document.getElementById("star-label");
+      const toastEl = document.getElementById("toast");
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+      }
+
+      function updatePlaceholder() {
+        detailEl.placeholder = state.type === "题目与知识内容勘误"
+          ? "请尽量写明：\n1. 原题干 / 选项 / 解析或典览原文；\n2. 认为存在偏差之处及建议修改表述；\n3. 参考教材、真题或史料典籍依据（如法硕指南 / 《唐律疏议》等）。"
+          : "欢迎写下您的使用感受、界面建议、遇到的问题或希望后续新增的科目/功能…";
+      }
+
+      function saveDraft() {
+        try {
+          localStorage.setItem(DRAFT_KEY, JSON.stringify({
+            type: state.type, mod: state.mod, rating: state.rating,
+            loc: locEl.value, detail: detailEl.value, contact: contactEl.value
+          }));
+        } catch (_) {}
+      }
+
+      function syncUi() {
+        document.querySelectorAll("#type-chips .chip").forEach((b) => b.classList.toggle("on", b.dataset.val === state.type));
+        document.querySelectorAll("#mod-chips .chip").forEach((b) => b.classList.toggle("on", b.dataset.val === state.mod));
+        document.querySelectorAll("#star-row .star-btn").forEach((b) => b.classList.toggle("lit", Number(b.dataset.star) <= state.rating));
+        starLabel.textContent = STAR_LABELS[state.rating] || "";
+        updatePlaceholder();
+      }
+
+      try {
+        const raw = localStorage.getItem(DRAFT_KEY);
+        if (raw) {
+          const d = JSON.parse(raw);
+          if (d.type) state.type = d.type;
+          if (d.mod) state.mod = d.mod;
+          if (d.rating) state.rating = Number(d.rating) || 5;
+          if (d.loc) locEl.value = d.loc;
+          if (d.detail) detailEl.value = d.detail;
+          if (d.contact) contactEl.value = d.contact;
+        }
+      } catch (_) {}
+      syncUi();
+
+      document.querySelectorAll("#type-chips .chip").forEach((b) => {
+        b.onclick = () => { state.type = b.dataset.val; syncUi(); saveDraft(); };
+      });
+      document.querySelectorAll("#mod-chips .chip").forEach((b) => {
+        b.onclick = () => { state.mod = b.dataset.val; syncUi(); saveDraft(); };
+      });
+      document.querySelectorAll("#star-row .star-btn").forEach((b) => {
+        b.onclick = () => { state.rating = Number(b.dataset.star); syncUi(); saveDraft(); };
+      });
+      [locEl, detailEl, contactEl].forEach((el) => el.addEventListener("input", saveDraft));
+
+      function buildPayload() {
+        const detail = detailEl.value.trim();
+        if (!detail) {
+          showToast("请先填写「详细反馈或知识勘误说明」");
+          detailEl.focus();
+          return null;
+        }
+        const prefix = state.type === "题目与知识内容勘误" ? "[知识勘误]" : "[体验反馈]";
+        const brief = (locEl.value.trim() || state.mod) + " · " + detail.replace(/\s+/g, " ").slice(0, 28);
+        const title = `${prefix} ${brief}`;
+        const body = [
+          `### 反馈类型`,
+          `- **分类**：${state.type}`,
+          `- **涉及板块 / 朝代**：${state.mod}`,
+          `- **整体评分**：${"★".repeat(state.rating)}${"☆".repeat(5 - state.rating)}（${state.rating}/5）`,
+          locEl.value.trim() ? `- **题号 / 页面位置**：${locEl.value.trim()}` : null,
+          contactEl.value.trim() ? `- **称呼 / 联系方式**：${contactEl.value.trim()}` : null,
+          ``,
+          `### 详细反馈 / 知识勘误内容`,
+          detail,
+          ``,
+          `---`,
+          `> 提交自《法鉴千年》官方反馈问卷（https://msrfzs.top/feedback.html）`
+        ].filter((x) => x !== null).join("\n");
+        return { title, body };
+      }
+
+      document.getElementById("fb-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const p = buildPayload();
+        if (!p) return;
+        const url = `https://github.com/kirito07312/fajian-qiannian/issues/new?title=${encodeURIComponent(p.title)}&body=${encodeURIComponent(p.body)}`;
+        window.open(url, "_blank", "noopener,noreferrer");
+        showToast("已打开 GitHub 反馈页面，点击 Submit 即可完成提交！");
+      });
+
+      document.getElementById("btn-copy").onclick = async () => {
+        const p = buildPayload();
+        if (!p) return;
+        const full = `${p.title}\n\n${p.body}`;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(full);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = full;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+          }
+          showToast("已复制结构化反馈单，可直接发给开发者私信！");
+        } catch (_) {
+          showToast("复制失败，请手动全选复制");
+        }
+      };
+    })();
+  </script>
+</body>
+</html>
