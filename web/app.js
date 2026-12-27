@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v5.6.0 正式版";
-  const APP_BUILD = 48;
+  const APP_VERSION = "v5.6.1 正式版";
+  const APP_BUILD = 49;
   // v5.6.0 更新红点与未更新强提醒状态（兼容安卓原生热更与网页端）
   const updateAlert = { hasUpdate: false, remoteVer: 0, remoteName: "" };
   function syncUpdateAlert() {
@@ -55,19 +55,6 @@
       })
       .catch(() => {});
   }
-  // v5.6.0 七朝时代潮流宣传画配置
-  const ERA_POSTERS = [
-    { era: "xianqin", file: "P_xianqin.jpg", name: "先秦 · 铸鼎启律", tag: "青铜国潮", sub: "明德慎罚 · 子产铸刑书 · 李悝《法经》" },
-    { era: "qinhan", file: "P_qinhan.jpg", name: "秦汉 · 关山一统", tag: "玄甲星河", sub: "约法三章 · 废除肉刑 · 春秋决狱" },
-    { era: "weijin", file: "P_weijin.jpg", name: "魏晋南北朝 · 竹林清律", tag: "水墨幻境", sub: "准五服以制罪 · 八议官当 · 律学巅峰" },
-    { era: "suitang", file: "P_suitang.jpg", name: "隋唐 · 贞观万象", tag: "长安鎏金", sub: "一准乎礼 · 唐律疏议 · 中华法系之巅" },
-    { era: "songyuan", file: "P_songyuan.jpg", name: "宋元 · 汴水洗冤", tag: "汝窑天青", sub: "鞫谳分司 · 翻异别勘 · 洗冤集录" },
-    { era: "mingqing", file: "P_mingqing.jpg", name: "明清 · 紫禁衡平", tag: "瑞雪红金", sub: "六部分篇 · 律例并行 · 秋审慎刑" },
-    { era: "jindai", file: "P_jindai.jpg", name: "近代 · 宪政晨曦", tag: "摩登法堂", sub: "罪刑法定 · 临时约法 · 人民司法" },
-  ];
-  const eraPosterSrc = (file) => (typeof location !== "undefined" && location.protocol === "file:" ? "" : "posters/") + file;
-  let homePosterIdx = 0;
-  let homePosterTimer = null;
   // v5.5.0 流畅搜索辅助：中文拼音 IME 合成保护 + 防抖 + 无跳动焦点恢复
   function restoreSearchFocus(selector) {
     const el = app.querySelector(selector);
@@ -192,14 +179,14 @@
     fb().cue("theme_switch");
   }
   const COVER_KEY = "fazhi-cover-v1";
-  let coverPref = "classic";
+  let coverPref = "poster_xianqin";
   try {
     const cv = localStorage.getItem(COVER_KEY);
     if (cv) coverPref = cv;
   } catch (_) {}
   function resolveCoverTheme() {
     const listCv = typeof COVER_THEMES !== "undefined" ? COVER_THEMES : [];
-    if (!listCv.length) return { id: "classic", name: "执卷问法 · 经典墨山", dark: false, coverBg: "#161d1c" };
+    if (!listCv.length) return { id: "poster_xianqin", name: "先秦 · 铸鼎启律", dark: true, coverBg: "#121817" };
     if (coverPref === "auto") {
       const idx = (new Date().getDate() + new Date().getMonth() * 3) % listCv.length;
       return listCv[idx];
@@ -2284,10 +2271,10 @@
   function openCoverPicker(filterEra = "all") {
     const listCv = typeof COVER_THEMES !== "undefined" ? COVER_THEMES : [];
     const cur = resolveCoverTheme();
-    const shown = filterEra === "all" ? listCv : listCv.filter((x) => x.era === filterEra || x.id === "classic");
+    const shown = filterEra === "all" ? listCv : listCv.filter((x) => x.era === filterEra);
     const eraTabs = [["all", `全部 (${listCv.length})`], ...ERAS.map((e) => [e.id, e.name])];
     const mask = showModal({
-      title: "封面画卷 · 22 套朝代主题",
+      title: "封面画卷 · 7 大朝代宣传画",
       bodyHtml: `
         <div class="cv-picker">
           <div class="cv-top-acts">
@@ -2484,7 +2471,7 @@
             <button type="button" class="cover-switch-pill theme-pill" data-act="theme-picker" title="点击切换国风 & 女神异闻录系列界面主题">
               ✦ 主题 · ${esc(currentThemeObj().name)} ▾
             </button>
-            <button type="button" class="cover-switch-pill" data-act="cover-picker" title="点击切换 22 套朝代封面主题">
+            <button type="button" class="cover-switch-pill" data-act="cover-picker" title="点击切换 7 套朝代宣传画封面">
               ✦ 画卷 · ${esc(cov.name.split("·")[0].trim())} ▾
             </button>
             <button type="button" class="cover-switch-pill" data-act="music-hall" title="打开法鉴原声乐厅（浪漫交响 / 自带曲库 / 自选流行）">
@@ -2547,33 +2534,6 @@
             ${tp > 0 ? '<i class="dot"></i>' : ""}法史群英谱 · ${tp > 0 ? `待开 ${tp} 包` : `${ownedCardCount()}/${CARDS.length}`} ›
           </button>
         </div>
-        <section class="era-gallery-card" aria-label="七朝法史时代宣传画廊">
-          <div class="eg-stage" id="eg-stage">
-            <img id="eg-img" src="${eraPosterSrc(ERA_POSTERS[homePosterIdx].file)}" alt="${esc(ERA_POSTERS[homePosterIdx].name)}" />
-            <div class="eg-scrim"></div>
-            <button type="button" class="eg-nav prev" data-eg-step="-1" aria-label="上一朝">‹</button>
-            <button type="button" class="eg-nav next" data-eg-step="1" aria-label="下一朝">›</button>
-            <div class="eg-overlay">
-              <div class="eg-top-row">
-                <span class="eg-tag" id="eg-tag">${esc(ERA_POSTERS[homePosterIdx].tag)}</span>
-                <span class="eg-idx" id="eg-idx">${homePosterIdx + 1} / ${ERA_POSTERS.length}</span>
-              </div>
-              <div class="eg-bottom-row">
-                <div>
-                  <h3 id="eg-title">${esc(ERA_POSTERS[homePosterIdx].name)}</h3>
-                  <p id="eg-sub">${esc(ERA_POSTERS[homePosterIdx].sub)}</p>
-                </div>
-                <div class="eg-acts">
-                  <button type="button" class="eg-btn primary" data-eg-play="1">闯关此朝 →</button>
-                  <button type="button" class="eg-btn" data-eg-zoom="1">赏析</button>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="eg-dots" id="eg-dots">
-            ${ERA_POSTERS.map((ep, i) => `<button type="button" class="eg-dot ${i === homePosterIdx ? "on" : ""}" data-eg-go="${i}">${esc(ep.name.split("·")[0].trim())}</button>`).join("")}
-          </div>
-        </section>
         ${asCard ? `
         <div class="assist-banner">
           <button type="button" class="assist-thumb" data-act="assist-cutin" data-silent="1" title="点击试播 P5 斩杀 Cut-in">
@@ -2630,53 +2590,6 @@
     on("titles", openTitlePicker);
     const uaBtn = app.querySelector('[data-act="do-update"]');
     if (uaBtn) uaBtn.onclick = triggerUpdateAction;
-    // 七朝时代宣传画廊交互与自动轮播
-    clearInterval(homePosterTimer);
-    const setPosterSlide = (idx) => {
-      homePosterIdx = (idx + ERA_POSTERS.length) % ERA_POSTERS.length;
-      const ep = ERA_POSTERS[homePosterIdx];
-      const img = app.querySelector("#eg-img");
-      if (!img) return;
-      img.classList.add("fading");
-      setTimeout(() => {
-        if (!img.isConnected) return;
-        img.src = eraPosterSrc(ep.file);
-        img.alt = ep.name;
-        img.classList.remove("fading");
-      }, 140);
-      const tEl = app.querySelector("#eg-title"); if (tEl) tEl.textContent = ep.name;
-      const sEl = app.querySelector("#eg-sub"); if (sEl) sEl.textContent = ep.sub;
-      const gEl = app.querySelector("#eg-tag"); if (gEl) gEl.textContent = ep.tag;
-      const iEl = app.querySelector("#eg-idx"); if (iEl) iEl.textContent = `${homePosterIdx + 1} / ${ERA_POSTERS.length}`;
-      app.querySelectorAll("[data-eg-go]").forEach((d, di) => d.classList.toggle("on", di === homePosterIdx));
-    };
-    app.querySelectorAll("[data-eg-step]").forEach((b) => {
-      b.onclick = () => { clearInterval(homePosterTimer); setPosterSlide(homePosterIdx + Number(b.dataset.egStep)); };
-    });
-    app.querySelectorAll("[data-eg-go]").forEach((b) => {
-      b.onclick = () => { clearInterval(homePosterTimer); setPosterSlide(Number(b.dataset.egGo)); };
-    });
-    const egPlay = app.querySelector("[data-eg-play]");
-    if (egPlay) egPlay.onclick = () => {
-      clearInterval(homePosterTimer);
-      const ep = ERA_POSTERS[homePosterIdx];
-      const eraIdx = ERAS.findIndex((e) => e.id === ep.era);
-      if (eraIdx >= 0 && eraIdx < store.unlocked) startLevel(ep.era);
-      else startFreeQuizForEra(ep.era);
-    };
-    const egZoom = app.querySelector("[data-eg-zoom]");
-    if (egZoom) egZoom.onclick = () => {
-      clearInterval(homePosterTimer);
-      const ep = ERA_POSTERS[homePosterIdx];
-      const mask = document.createElement("div");
-      mask.className = "lightbox-mask";
-      mask.innerHTML = `<div class="lightbox-card" style="max-width:min(94vw,760px)"><img src="${eraPosterSrc(ep.file)}" alt="${esc(ep.name)}" style="width:100%;border-radius:16px;box-shadow:0 16px 44px rgba(0,0,0,.55)" /><p style="margin-top:12px">${esc(ep.name)} · ${esc(ep.tag)}</p><small>${esc(ep.sub)} · 点击任意处关闭</small></div>`;
-      mask.onclick = () => mask.remove();
-      document.body.appendChild(mask);
-    };
-    homePosterTimer = setInterval(() => {
-      if (app.querySelector("#eg-img") && !activeModal && !document.hidden) setPosterSlide(homePosterIdx + 1);
-    }, 6200);
     if (asCard) {
       app.querySelectorAll('[data-act="assist-cutin"]').forEach((b) => { b.onclick = () => showStreakCutin(0, asCard); });
       const av = app.querySelector('[data-act="assist-voice"]');
