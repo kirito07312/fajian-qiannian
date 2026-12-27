@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v5.6.4 正式版";
-  const APP_BUILD = 52;
+  const APP_VERSION = "v5.7.0 正式版";
+  const APP_BUILD = 53;
   // v5.6.0 更新红点与未更新强提醒状态（兼容安卓原生热更与网页端）
   const updateAlert = { hasUpdate: false, remoteVer: 0, remoteName: "" };
   function syncUpdateAlert() {
@@ -121,6 +121,19 @@
     const pfx = localStorage.getItem(PAGEFX_KEY);
     if (pfx === "0") pageFxOn = false;
   } catch (_) {}
+  const LIVE_COVER_KEY = "fazhi-livecover-v1";
+  let liveCoverOn = true;
+  try {
+    const lc = localStorage.getItem(LIVE_COVER_KEY);
+    if (lc === "0") liveCoverOn = false;
+  } catch (_) {}
+  window.fzLiveCoverOn = liveCoverOn;
+  function setLiveCover(on) {
+    liveCoverOn = !!on;
+    window.fzLiveCoverOn = liveCoverOn;
+    try { localStorage.setItem(LIVE_COVER_KEY, liveCoverOn ? "1" : "0"); } catch (_) {}
+    fb().cue("tap");
+  }
   const CUTIN_KEY = "fazhi-cutin-v1";
   let cutinOn = true;
   try {
@@ -1180,6 +1193,10 @@
             <button type="button" class="switch-btn ${pageFxOn ? "on" : ""}" id="btn-pagefx">${pageFxOn ? "已开启" : "已精简"}</button>
           </div>
           <div class="toggle-row" style="margin-top:8px">
+            <div><b>首页动态视频封面（4 秒无缝循环）</b><small>七大朝代封面将以 4 秒微动效循环播放；关闭后改用静态高清原画更省电</small></div>
+            <button type="button" class="switch-btn ${liveCoverOn ? "on" : ""}" id="btn-livecover">${liveCoverOn ? "已开启" : "静态"}</button>
+          </div>
+          <div class="toggle-row" style="margin-top:8px">
             <div><b>连对斩杀动画与语录播报</b><small>答题连对时触发助阵名家 Cut-in 与配音；关闭后刷题更安静专注</small></div>
             <button type="button" class="switch-btn ${cutinOn ? "on" : ""}" id="btn-cutin">${cutinOn ? "已开启" : "已关闭"}</button>
           </div>
@@ -1259,6 +1276,15 @@
         setPageFx(!pageFxOn);
         pfxBtn.classList.toggle("on", pageFxOn);
         pfxBtn.textContent = pageFxOn ? "已开启" : "已精简";
+      };
+    }
+    const lcBtn = mask.querySelector("#btn-livecover");
+    if (lcBtn) {
+      lcBtn.onclick = () => {
+        setLiveCover(!liveCoverOn);
+        lcBtn.classList.toggle("on", liveCoverOn);
+        lcBtn.textContent = liveCoverOn ? "已开启" : "静态";
+        if (app.querySelector(".hero")) renderHome();
       };
     }
     const cutBtn = mask.querySelector("#btn-cutin");
@@ -2289,7 +2315,7 @@
     const shown = filterEra === "all" ? listCv : listCv.filter((x) => x.era === filterEra);
     const eraTabs = [["all", `全部 (${listCv.length})`], ...ERAS.map((e) => [e.id, e.name])];
     const mask = showModal({
-      title: "封面画卷 · 7 大朝代宣传画",
+      title: "封面画卷 · 7 大朝代动态宣传画",
       bodyHtml: `
         <div class="cv-picker">
           <div class="cv-top-acts">
@@ -2303,7 +2329,7 @@
             ${shown.map((t) => {
               const active = coverPref === t.id || (coverPref === "auto" && cur.id === t.id);
               return `<button type="button" class="cv-card ${active ? "on" : ""}" data-cv-pick="${t.id}">
-                <div class="cv-thumb">${typeof renderCoverArtSvg === "function" ? renderCoverArtSvg(t.id) : ""}</div>
+                <div class="cv-thumb">${typeof renderCoverArtSvg === "function" ? renderCoverArtSvg(t.id, { animated: false }) : ""}<span class="cv-live-tag">▶ 动态</span></div>
                 <div class="cv-meta">
                   <span class="lore-era-pill">${esc(t.tag)}</span>
                   <strong>${esc(t.name)}</strong>
@@ -2475,7 +2501,7 @@
     const latestNotice = allNotices[0];
     const cov = resolveCoverTheme();
     const asCard = resolveAssistantCard(false);
-    const covArt = typeof renderCoverArtSvg === "function" ? renderCoverArtSvg(cov.id) : document.getElementById("landscape").innerHTML;
+    const covArt = typeof renderCoverArtSvg === "function" ? renderCoverArtSvg(cov.id, { animated: liveCoverOn }) : document.getElementById("landscape").innerHTML;
     app.innerHTML = `
       <div class="cover" style="--cover-bg:${cov.coverBg || "#161d1c"}">
         <section class="hero ${cov.dark ? "hero-dark" : ""}">
@@ -2486,7 +2512,7 @@
             <button type="button" class="cover-switch-pill theme-pill" data-act="theme-picker" title="点击切换国风 & 女神异闻录系列界面主题">
               ✦ 主题 · ${esc(currentThemeObj().name)} ▾
             </button>
-            <button type="button" class="cover-switch-pill" data-act="cover-picker" title="点击切换 7 套朝代宣传画封面">
+            <button type="button" class="cover-switch-pill" data-act="cover-picker" title="点击切换 7 套朝代动态画卷封面">
               ✦ 画卷 · ${esc(cov.name.split("·")[0].trim())} ▾
             </button>
             <button type="button" class="cover-switch-pill" data-act="music-hall" title="打开法鉴原声乐厅（浪漫交响 / 自带曲库 / 自选流行）">
@@ -2583,6 +2609,13 @@
         <div class="records"><button class="title-seal-pill" data-act="titles" title="点击佩戴或切换专属称号"><i>印</i>${esc(getEquippedTitle() ? getEquippedTitle().name : "挑选称号")}</button><button class="album" data-act="honors">成就 <b>${known.size}/${honors().length}</b> ›</button><span>群英 <b>${ownedCardCount()}/${CARDS.length}</b></span><span>限时 <b>${store.best.timed}</b></span></div>
       </div>`;
     bindPrefs();
+    const covVid = app.querySelector(".cover-video");
+    if (covVid) {
+      covVid.muted = true;
+      if (covVid.readyState >= 2) covVid.classList.add("ready");
+      const vp = covVid.play();
+      if (vp && typeof vp.catch === "function") vp.catch(() => {});
+    }
     const on = (act, fn) => { app.querySelector(`[data-act="${act}"]`).onclick = fn; };
     on("fresh", () => startGame({ mode: "practice", practiceType: "fresh", queue: pickFreshQueue() }));
     on("levels", renderLevels);
@@ -4706,6 +4739,11 @@
     background = hidden;
     const nowFrozen = isClockFrozen();
     if (fb().pause) fb().pause(nowFrozen);
+    const covVid = app.querySelector(".cover-video");
+    if (covVid) {
+      if (hidden) { try { covVid.pause(); } catch (_) {} }
+      else { const p = covVid.play(); if (p && typeof p.catch === "function") p.catch(() => {}); }
+    }
     if (!game) return;
     if (!wasFrozen && nowFrozen) game.pausedAt = performance.now();
     else if (wasFrozen && !nowFrozen && game.pausedAt != null) {
