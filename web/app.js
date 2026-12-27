@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v5.6.2 正式版";
-  const APP_BUILD = 50;
+  const APP_VERSION = "v5.6.3 正式版";
+  const APP_BUILD = 51;
   // v5.6.0 更新红点与未更新强提醒状态（兼容安卓原生热更与网页端）
   const updateAlert = { hasUpdate: false, remoteVer: 0, remoteName: "" };
   function syncUpdateAlert() {
@@ -232,7 +232,7 @@
     TRACKS: {},
     OST_TRACKS: {},
     cue: () => {}, playSfx: () => {}, playVoice: () => false, stopVoice: () => {}, vibrate: () => {}, spawnSparks: () => {},
-    toggle: () => false, setScene: () => {}, setUrgent: () => {}, setVolume: () => {}, setTrackLock: () => {}, setBgmStyle: () => {}, currentTrack: () => "ost:songyuan-sonata", currentTrackLabel: () => "书院雅韵",
+    toggle: () => false, setScene: () => {}, setUrgent: () => {}, setVolume: () => {}, setTrackLock: () => {}, setBgmStyle: () => {}, currentTrack: () => "ost:overture-main", currentTrackLabel: () => "律动山河",
   };
 
   // ---------- 界面主题工坊（经典国风 × 6 款女神异闻录系列风格 UI）与字号 ----------
@@ -1032,40 +1032,30 @@
   function openMusicHall(activeTab = "theme") {
     const p = fb().prefs || {};
     const ostTracks = fb().OST_TRACKS || {};
-    const synthTracks = fb().TRACKS || {};
     const curKey = fb().currentTrack ? fb().currentTrack() : "ost:overture-main";
-    const curName = fb().currentTrackLabel ? fb().currentTrackLabel() : "入门主题曲 · 律动山河";
+    const curName = fb().currentTrackLabel ? fb().currentTrackLabel() : "律动山河";
     const isLocked = p.trackLock && p.trackLock !== "auto";
     const bgmStyle = p.bgmStyle || "auto";
 
-    const ERA_SHORT = { home: "序曲", xianqin: "先秦", qinhan: "秦汉", weijin: "魏晋", suitang: "隋唐", songyuan: "宋元", mingqing: "明清", jindai: "近代", timed: "竞速", exam: "考场" };
     const TABS = [
       { id: "theme",    label: "主题乐章", sub: "9 首",  desc: "首页序章、七朝时代与限时竞速主题乐章" },
       { id: "pop",      label: "自选曲目", sub: "7 首",  desc: "轻盈现代自选曲目，仅在手动点播时播放" },
       { id: "symphony", label: "交响乐章", sub: "7 首",  desc: "七大朝代宏阔器乐合奏" },
       { id: "sonata",   label: "室内清韵", sub: "7 首",  desc: "七大朝代舒缓雅集清韵" },
-      { id: "synth",    label: "古风雅韵", sub: "10 套", desc: "纯离线古风丝竹合成曲库" },
     ];
     const curTabObj = TABS.find((x) => x.id === activeTab) || TABS[0];
 
-    let items = [];
-    if (activeTab === "synth") {
-      items = Object.entries(synthTracks).map(([k, t]) => ({
-        lockKey: k, kind: "synth", name: t.name, desc: t.desc
+    const items = Object.entries(ostTracks)
+      .filter(([, t]) => t.kind === curTabObj.id)
+      .map(([k, t]) => ({
+        lockKey: "ost:" + k,
+        kind: t.kind,
+        name: t.name,
+        desc: t.desc
       }));
-    } else {
-      items = Object.entries(ostTracks)
-        .filter(([, t]) => t.kind === activeTab)
-        .map(([k, t]) => ({
-          lockKey: "ost:" + k,
-          kind: t.kind,
-          name: t.name,
-          desc: t.desc
-        }));
-    }
 
     const mask = showModal({
-      title: "法鉴原声乐厅 · 30 首原声 & 10 套雅韵",
+      title: "法鉴原声乐厅 · 30 首离线原声",
       bodyHtml: `
         <div class="mh-hall">
           <div class="mh-now-banner">
@@ -1079,7 +1069,7 @@
           </div>
 
           <div class="mh-cat-tabs">
-            ${TABS.map((t) => `<button type="button" class="mh-cat-btn ${t.id === "pop" ? "pop-tab" : ""} ${activeTab === t.id ? "on" : ""}" data-mh-tab="${t.id}"><span>${t.label}</span><small>${t.sub}</small></button>`).join("")}
+            ${TABS.map((t) => `<button type="button" class="mh-cat-btn ${t.id === "pop" ? "pop-tab" : ""} ${curTabObj.id === t.id ? "on" : ""}" data-mh-tab="${t.id}"><span>${t.label}</span><small>${t.sub}</small></button>`).join("")}
           </div>
 
           <div class="mh-cat-desc"><span>${esc(curTabObj.desc)}</span></div>
@@ -1100,8 +1090,8 @@
 
           <div class="mh-auto-box">
             <h5>自动切曲偏好（未锁定单曲时生效）</h5>
-            <div class="seg-row" style="grid-template-columns:repeat(5,1fr)">
-              ${[["auto", "智能乐章"], ["theme", "主题乐章"], ["symphony", "交响乐章"], ["sonata", "室内清韵"], ["synth", "古风雅韵"]].map(([k, lbl]) =>
+            <div class="seg-row" style="grid-template-columns:repeat(4,1fr)">
+              ${[["auto", "智能乐章"], ["theme", "主题乐章"], ["symphony", "交响乐章"], ["sonata", "室内清韵"]].map(([k, lbl]) =>
                 `<button type="button" class="seg-btn ${bgmStyle === k && !isLocked ? "on" : ""}" data-mh-style="${k}">${lbl}</button>`).join("")}
             </div>
           </div>
@@ -1135,7 +1125,7 @@
 
   function openSettingsModal() {
     const p = fb().prefs;
-    const curName = fb().currentTrackLabel ? fb().currentTrackLabel() : "书院雅韵";
+    const curName = fb().currentTrackLabel ? fb().currentTrackLabel() : "律动山河";
     const isLocked = p.trackLock && p.trackLock !== "auto";
 
     const mask = showModal({
@@ -1192,7 +1182,7 @@
           })()}
         </div>
         <div class="set-group">
-          <h4>原声乐厅与音量 <small>30 首离线原声 · 10 套古风雅韵</small></h4>
+          <h4>原声乐厅与音量 <small>30 首离线原声</small></h4>
           <button type="button" class="mh-mini-card" id="btn-open-musichall">
             <div class="mh-disc"></div>
             <div class="mh-mini-info">
