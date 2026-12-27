@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v5.6.1 正式版";
-  const APP_BUILD = 49;
+  const APP_VERSION = "v5.6.2 正式版";
+  const APP_BUILD = 50;
   // v5.6.0 更新红点与未更新强提醒状态（兼容安卓原生热更与网页端）
   const updateAlert = { hasUpdate: false, remoteVer: 0, remoteName: "" };
   function syncUpdateAlert() {
@@ -1040,7 +1040,7 @@
 
     const ERA_SHORT = { home: "序曲", xianqin: "先秦", qinhan: "秦汉", weijin: "魏晋", suitang: "隋唐", songyuan: "宋元", mingqing: "明清", jindai: "近代", timed: "竞速", exam: "考场" };
     const TABS = [
-      { id: "theme",    label: "主题乐章", sub: "8 首",  desc: "首页序章与七朝时代主题乐章" },
+      { id: "theme",    label: "主题乐章", sub: "9 首",  desc: "首页序章、七朝时代与限时竞速主题乐章" },
       { id: "pop",      label: "自选曲目", sub: "7 首",  desc: "轻盈现代自选曲目，仅在手动点播时播放" },
       { id: "symphony", label: "交响乐章", sub: "7 首",  desc: "七大朝代宏阔器乐合奏" },
       { id: "sonata",   label: "室内清韵", sub: "7 首",  desc: "七大朝代舒缓雅集清韵" },
@@ -1065,7 +1065,7 @@
     }
 
     const mask = showModal({
-      title: "法鉴原声乐厅 · 29 首原声 & 10 套雅韵",
+      title: "法鉴原声乐厅 · 30 首原声 & 10 套雅韵",
       bodyHtml: `
         <div class="mh-hall">
           <div class="mh-now-banner">
@@ -1192,12 +1192,12 @@
           })()}
         </div>
         <div class="set-group">
-          <h4>原声乐厅与音量 <small>29 首离线原声 · 10 套古风雅韵</small></h4>
+          <h4>原声乐厅与音量 <small>30 首离线原声 · 10 套古风雅韵</small></h4>
           <button type="button" class="mh-mini-card" id="btn-open-musichall">
             <div class="mh-disc"></div>
             <div class="mh-mini-info">
               <strong>${esc(curName)}</strong>
-              <small><span>${isLocked ? "已锁定单曲" : "随朝代自动切换"}</span><span>· 共 29 首离线原声曲目</span></small>
+              <small><span>${isLocked ? "已锁定单曲" : "随朝代自动切换"}</span><span>· 共 30 首离线原声曲目</span></small>
             </div>
             <span class="mh-mini-cta">♪ 选曲 ›</span>
           </button>
