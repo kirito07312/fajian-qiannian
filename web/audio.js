@@ -19,8 +19,8 @@
     prefs = Object.assign({}, defaultPrefs, saved);
     prefs.bgmVol = Math.max(0, Math.min(1, Number.isFinite(prefs.bgmVol) ? prefs.bgmVol : defaultPrefs.bgmVol));
     prefs.sfxVol = Math.max(0, Math.min(1, Number.isFinite(prefs.sfxVol) ? prefs.sfxVol : defaultPrefs.sfxVol));
-    if (typeof prefs.trackLock !== "string") prefs.trackLock = "auto";
-    if (!["auto", "theme", "symphony", "sonata", "synth"].includes(prefs.bgmStyle)) prefs.bgmStyle = "auto";
+    if (typeof prefs.trackLock !== "string" || (prefs.trackLock !== "auto" && !prefs.trackLock.startsWith("ost:"))) prefs.trackLock = "auto";
+    if (!["auto", "theme", "symphony", "sonata"].includes(prefs.bgmStyle)) prefs.bgmStyle = "auto";
     if (!["auto", "persona", "guofeng"].includes(prefs.sfxStyle)) prefs.sfxStyle = "auto";
   } catch (e) {
     prefs = Object.assign({}, defaultPrefs);
@@ -588,12 +588,8 @@
         const slug = prefs.trackLock.slice(4);
         if (OST_TRACKS[slug]) return { type: "ost", key: slug, synthFallback: OST_TRACKS[slug].era };
       }
-      if (TRACKS[prefs.trackLock]) return { type: "synth", key: prefs.trackLock, synthFallback: prefs.trackLock };
     }
     const synthFallback = TRACKS[activeScene] ? activeScene : "home";
-    if (prefs.bgmStyle === "synth") {
-      return { type: "synth", key: synthFallback, synthFallback };
-    }
     if (activeScene === "home" && OST_TRACKS["overture-main"] && prefs.bgmStyle !== "sonata") {
       return { type: "ost", key: "overture-main", synthFallback: "home" };
     }
@@ -1412,7 +1408,7 @@
       savePrefs();
     },
     setBgmStyle(style) {
-      prefs.bgmStyle = ["auto", "theme", "symphony", "sonata", "synth"].includes(style) ? style : "auto";
+      prefs.bgmStyle = ["auto", "theme", "symphony", "sonata"].includes(style) ? style : "auto";
       prefs.trackLock = "auto";
       savePrefs();
       if (prefs.bgm) unlock();
