@@ -1,4 +1,4 @@
-const CACHE = "fazhi-quiz-v53";
+const CACHE = "fazhi-quiz-v54";
 const MUSIC_CACHE = "fazhi-music-v2";
 const ASSETS = [
   "./",
@@ -16,6 +16,7 @@ const ASSETS = [
   "./scenes.js", "./covers.js", "./cards.js", "./lore.js", "./subjective.js", "./app.js",
   "./manifest.webmanifest",
   "./icon.svg",
+  "./icon-180.png",
   "./icon-192.png",
   "./icon-512.png",
   "./portraits/C01.jpg", "./portraits/C02.jpg", "./portraits/C03.jpg", "./portraits/C04.jpg", "./portraits/C05.jpg",
@@ -57,6 +58,7 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith(".mobileconfig")) return;
   if (((url.pathname.includes("/music/") || url.pathname.includes("/voices/")) && url.pathname.endsWith(".mp3")) ||
       (url.pathname.includes("/posters/") && url.pathname.endsWith(".mp4"))) {
     // 48 kHz 交响/奏鸣曲按需流式缓存，不阻塞首屏安装
