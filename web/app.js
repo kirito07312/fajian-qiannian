@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v5.6.3 正式版";
-  const APP_BUILD = 51;
+  const APP_VERSION = "v5.6.4 正式版";
+  const APP_BUILD = 52;
   // v5.6.0 更新红点与未更新强提醒状态（兼容安卓原生热更与网页端）
   const updateAlert = { hasUpdate: false, remoteVer: 0, remoteName: "" };
   function syncUpdateAlert() {
@@ -133,23 +133,43 @@
     fb().cue("tap");
   }
   const PERSONA_THEME_SET = new Set(["p5", "p3", "p4", "velvet", "p5x", "p3p"]);
+  const VALID_FX_THEMES = new Set(["light", "warm", "dark", "p5", "p3", "p4", "velvet", "p5x", "p3p"]);
+  let pageFxTimer = null, viewEnterTimer = null, pageFxRaf = 0, lastPageFxAt = 0;
   function setPageFx(on) {
     pageFxOn = !!on;
     try { localStorage.setItem(PAGEFX_KEY, pageFxOn ? "1" : "0"); } catch (_) {}
   }
-  function playPageTransition() {
-    if (!hasRenderedOnce) { hasRenderedOnce = true; return; }
-    if (!pageFxOn || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const isP = PERSONA_THEME_SET.has(document.documentElement.dataset.theme || "");
+  function playPageTransition(force = false) {
+    if (!force && !hasRenderedOnce) { hasRenderedOnce = true; return; }
+    hasRenderedOnce = true;
+    if (!pageFxOn || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    const now = performance.now();
+    if (!force && now - lastPageFxAt < 140) return;
+    lastPageFxAt = now;
+    if (pageFxTimer) { clearTimeout(pageFxTimer); pageFxTimer = null; }
+    if (viewEnterTimer) { clearTimeout(viewEnterTimer); viewEnterTimer = null; }
+    if (pageFxRaf) { cancelAnimationFrame(pageFxRaf); pageFxRaf = 0; }
     document.querySelectorAll(".page-fx-overlay").forEach((el) => el.remove());
+
+    const rawTheme = document.documentElement.dataset.theme || (darkMQ.matches ? "dark" : "light");
+    const fxTheme = VALID_FX_THEMES.has(rawTheme) ? rawTheme : "light";
+    const enterCls = fxTheme === "velvet" ? "view-enter-velvet" : (PERSONA_THEME_SET.has(fxTheme) ? "view-enter-persona" : "view-enter-guofeng");
+
     const ov = document.createElement("div");
-    ov.className = `page-fx-overlay ${isP ? "fx-persona" : "fx-guofeng"}`;
+    ov.className = `page-fx-overlay fx-${fxTheme}`;
+    ov.innerHTML = '<span class="pfx-a"></span><span class="pfx-b"></span>';
     document.body.appendChild(ov);
-    app.classList.remove("view-enter-persona", "view-enter-guofeng");
-    void app.offsetWidth;
-    app.classList.add(isP ? "view-enter-persona" : "view-enter-guofeng");
-    setTimeout(() => ov.remove(), 420);
-    setTimeout(() => app.classList.remove("view-enter-persona", "view-enter-guofeng"), 380);
+
+    app.classList.remove("view-enter-persona", "view-enter-guofeng", "view-enter-velvet");
+    pageFxRaf = requestAnimationFrame(() => {
+      pageFxRaf = 0;
+      if (!force) app.classList.add(enterCls);
+    });
+    pageFxTimer = setTimeout(() => { ov.remove(); pageFxTimer = null; }, 490);
+    viewEnterTimer = setTimeout(() => {
+      app.classList.remove("view-enter-persona", "view-enter-guofeng", "view-enter-velvet");
+      viewEnterTimer = null;
+    }, 360);
   }
   const ASSISTANT_KEY = "fazhi-assistant-v1";
   let assistantPref = "auto";
@@ -276,7 +296,10 @@
     themePref = next;
     try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
     applyTheme();
-    if (!silent) fb().cue("theme_switch");
+    if (!silent) {
+      fb().cue("theme_switch");
+      playPageTransition(true);
+    }
     const pill = document.querySelector('[data-act="theme-picker"]');
     if (pill) pill.textContent = `✦ 主题 · ${currentThemeObj().name} ▾`;
   }
@@ -1153,7 +1176,7 @@
             <button class="switch-btn ${autoNext ? "on" : ""}" id="btn-autonext">${autoNext ? "已开启" : "关闭"}</button>
           </div>
           <div class="toggle-row" style="margin-top:8px">
-            <div><b>主题专属切页转场动效</b><small>女神异闻录主题用斜切闪影，国风主题用水墨淡入</small></div>
+            <div><b>主题专属切页转场动效</b><small>九款主题各有专属柔和过场（水墨/卷轴/斜刃/棱镜/波普/丝绒/霓虹/绯樱），60帧流畅护眼</small></div>
             <button type="button" class="switch-btn ${pageFxOn ? "on" : ""}" id="btn-pagefx">${pageFxOn ? "已开启" : "已精简"}</button>
           </div>
           <div class="toggle-row" style="margin-top:8px">
@@ -1900,11 +1923,12 @@
     }
   }
 
-  function renderCards(preserveScroll = false) {
+  function renderCards(preserveScroll = false, skipFx = false) {
     const keepY = preserveScroll ? window.scrollY : 0;
     stopTimer();
     game = null;
     fb().setScene("home");
+    if (!preserveScroll && !skipFx) playPageTransition();
 
     const tp = totalPacks();
     const pityLeft = 10 - store.gacha.pity;
@@ -2129,12 +2153,12 @@
     const pullAgain = app.querySelector("[data-pull-again]");
     if (pullAgain) pullAgain.onclick = () => openPacks(activePull.packKey, 1);
     const closePull = app.querySelector("[data-close-pull]");
-    if (closePull) closePull.onclick = () => { activePull = null; renderCards(false); };
+    if (closePull) closePull.onclick = () => { activePull = null; renderCards(false, true); };
 
-    app.querySelectorAll("[data-cera]").forEach((b) => { b.onclick = () => { cardFilter.era = b.dataset.cera; renderCards(false); }; });
-    app.querySelectorAll("[data-crar]").forEach((b) => { b.onclick = () => { cardFilter.rarity = b.dataset.crar; renderCards(false); }; });
-    app.querySelectorAll("[data-cown]").forEach((b) => { b.onclick = () => { cardFilter.owned = b.dataset.cown; renderCards(false); }; });
-    app.querySelectorAll("[data-cfem]").forEach((b) => { b.onclick = () => { cardFilter.female = b.dataset.cfem; renderCards(false); }; });
+    app.querySelectorAll("[data-cera]").forEach((b) => { b.onclick = () => { cardFilter.era = b.dataset.cera; renderCards(false, true); }; });
+    app.querySelectorAll("[data-crar]").forEach((b) => { b.onclick = () => { cardFilter.rarity = b.dataset.crar; renderCards(false, true); }; });
+    app.querySelectorAll("[data-cown]").forEach((b) => { b.onclick = () => { cardFilter.owned = b.dataset.cown; renderCards(false, true); }; });
+    app.querySelectorAll("[data-cfem]").forEach((b) => { b.onclick = () => { cardFilter.female = b.dataset.cfem; renderCards(false, true); }; });
     app.querySelectorAll("[data-cid]").forEach((b) => {
       b.onclick = () => { const c = cardById.get(b.dataset.cid); if (c) openCardBio(c); };
     });
@@ -2144,10 +2168,11 @@
   }
 
   // ---------- 卡牌羁绊系统 ----------
-  function renderCardBonds() {
+  function renderCardBonds(skipFx = false) {
     stopTimer();
     game = null;
     fb().setScene("home");
+    if (!skipFx) playPageTransition();
     const doneCnt = allBonds.filter((b) => bondProgress(b).done).length;
     app.innerHTML = topbar("卡牌羁绊") + `
       <section class="folio comm-page">
@@ -2208,7 +2233,7 @@
     const bc = app.querySelector("[data-back-cards]");
     if (bc) bc.onclick = () => renderCards(false);
     app.querySelectorAll("[data-claim-bond]").forEach((btn) => {
-      btn.onclick = () => { if (claimBond(btn.dataset.claimBond)) renderCardBonds(); };
+      btn.onclick = () => { if (claimBond(btn.dataset.claimBond)) renderCardBonds(true); };
     });
     window.scrollTo(0, 0);
   }
@@ -2670,7 +2695,7 @@
         fb().cue("badge");
         closeModal();
         if (app.querySelector(".hero")) renderHome();
-        else if (app.querySelector(".radar-card")) renderAnalytics();
+        else if (app.querySelector(".radar-card")) renderAnalytics(true);
       };
     });
   }
@@ -3079,10 +3104,11 @@
   }
 
   // ---------- 学情雷达图与一键补弱诊断 ----------
-  function renderAnalytics() {
+  function renderAnalytics(skipFx = false) {
     stopTimer();
     game = null;
     fb().setScene("home");
+    if (!skipFx) playPageTransition();
 
     const eraMetrics = ERAS.map((e) => {
       const qs = QUESTIONS.filter((q) => q.era === e.id);
@@ -3233,10 +3259,11 @@
     });
     return out;
   }
-  function renderFlashcards() {
+  function renderFlashcards(skipFx = false) {
     stopTimer();
     game = null;
     fb().setScene("home");
+    if (!skipFx) playPageTransition();
     const allFc = buildFlashcards();
     const masteredSet = new Set(store.flashMastered);
     const listFc = allFc.filter((c) => {
@@ -3298,15 +3325,15 @@
     bindPrefs();
     app.querySelector(".back").onclick = renderHome;
     app.querySelector("[data-fc-lore]").onclick = () => renderLore();
-    app.querySelectorAll("[data-fcera]").forEach((b) => { b.onclick = () => { fcState.era = b.dataset.fcera; fcState.idx = 0; fcState.flipped = false; renderFlashcards(); }; });
-    app.querySelectorAll("[data-fccat]").forEach((b) => { b.onclick = () => { fcState.cat = b.dataset.fccat; fcState.idx = 0; fcState.flipped = false; renderFlashcards(); }; });
-    app.querySelector("[data-fcunm]").onclick = () => { fcState.onlyUnmastered = !fcState.onlyUnmastered; fcState.idx = 0; fcState.flipped = false; renderFlashcards(); };
+    app.querySelectorAll("[data-fcera]").forEach((b) => { b.onclick = () => { fcState.era = b.dataset.fcera; fcState.idx = 0; fcState.flipped = false; renderFlashcards(true); }; });
+    app.querySelectorAll("[data-fccat]").forEach((b) => { b.onclick = () => { fcState.cat = b.dataset.fccat; fcState.idx = 0; fcState.flipped = false; renderFlashcards(true); }; });
+    app.querySelector("[data-fcunm]").onclick = () => { fcState.onlyUnmastered = !fcState.onlyUnmastered; fcState.idx = 0; fcState.flipped = false; renderFlashcards(true); };
     const flipEl = app.querySelector("[data-fc-flip]");
-    if (flipEl) flipEl.onclick = () => { fcState.flipped = !fcState.flipped; fb().cue("card_flip"); renderFlashcards(); };
+    if (flipEl) flipEl.onclick = () => { fcState.flipped = !fcState.flipped; fb().cue("card_flip"); renderFlashcards(true); };
     const prevBtn = app.querySelector("[data-fc-prev]");
-    if (prevBtn) prevBtn.onclick = () => { fcState.idx = (fcState.idx - 1 + listFc.length) % listFc.length; fcState.flipped = false; renderFlashcards(); };
+    if (prevBtn) prevBtn.onclick = () => { fcState.idx = (fcState.idx - 1 + listFc.length) % listFc.length; fcState.flipped = false; renderFlashcards(true); };
     const nextBtn = app.querySelector("[data-fc-next]");
-    if (nextBtn) nextBtn.onclick = () => { fcState.idx = (fcState.idx + 1) % listFc.length; fcState.flipped = false; renderFlashcards(); };
+    if (nextBtn) nextBtn.onclick = () => { fcState.idx = (fcState.idx + 1) % listFc.length; fcState.flipped = false; renderFlashcards(true); };
     const masterBtn = app.querySelector("[data-fc-master]");
     if (masterBtn && cur) {
       masterBtn.onclick = () => {
@@ -3319,7 +3346,7 @@
         }
         fcState.flipped = false;
         save();
-        renderFlashcards();
+        renderFlashcards(true);
       };
     }
     window.scrollTo(0, 0);
@@ -3352,10 +3379,11 @@
     const ordered = [...shuffle(unseen), ...shuffle(seen)].slice(0, Math.min(20, pool.length));
     if (ordered.length) startGame({ mode: "practice", practiceType: "free", queue: ordered });
   }
-  function renderFreeMode() {
+  function renderFreeMode(skipFx = false) {
     stopTimer();
     game = null;
     fb().setScene("home");
+    if (!skipFx) playPageTransition();
     const matched = freeMatchedIds();
     const eraCounts = {};
     ERAS.forEach((e) => { eraCounts[e.id] = 0; });
@@ -3430,22 +3458,22 @@
         if (freeConf.eras.has(id)) freeConf.eras.delete(id);
         else freeConf.eras.add(id);
         fb().cue("select");
-        renderFreeMode();
+        renderFreeMode(true);
       };
     });
     app.querySelector("[data-free-all]").onclick = () => {
       freeConf.eras = new Set(ERAS.map((e) => e.id));
-      renderFreeMode();
+      renderFreeMode(true);
     };
     app.querySelector("[data-free-inv]").onclick = () => {
       const next = new Set();
       ERAS.forEach((e) => { if (!freeConf.eras.has(e.id)) next.add(e.id); });
       freeConf.eras = next;
-      renderFreeMode();
+      renderFreeMode(true);
     };
-    app.querySelectorAll("[data-ftype]").forEach((b) => { b.onclick = () => { freeConf.type = b.dataset.ftype; renderFreeMode(); }; });
-    app.querySelectorAll("[data-forder]").forEach((b) => { b.onclick = () => { freeConf.order = b.dataset.forder; renderFreeMode(); }; });
-    app.querySelectorAll("[data-fcount]").forEach((b) => { b.onclick = () => { freeConf.count = Number(b.dataset.fcount); renderFreeMode(); }; });
+    app.querySelectorAll("[data-ftype]").forEach((b) => { b.onclick = () => { freeConf.type = b.dataset.ftype; renderFreeMode(true); }; });
+    app.querySelectorAll("[data-forder]").forEach((b) => { b.onclick = () => { freeConf.order = b.dataset.forder; renderFreeMode(true); }; });
+    app.querySelectorAll("[data-fcount]").forEach((b) => { b.onclick = () => { freeConf.count = Number(b.dataset.fcount); renderFreeMode(true); }; });
     const startBtn = app.querySelector("[data-start-free]");
     if (startBtn) {
       startBtn.onclick = () => {
@@ -3470,10 +3498,11 @@
 
   // ---------- 书院邮箱系统 ----------
   let openMailId = null;
-  function renderMailbox() {
+  function renderMailbox(skipFx = false) {
     stopTimer();
     game = null;
     fb().setScene("home");
+    if (!skipFx) playPageTransition();
     const unclaimed = unclaimedMailCount();
     if (!openMailId && allMails.length) openMailId = allMails[0].id;
     app.innerHTML = topbar("书院邮箱") + `
@@ -3526,7 +3555,7 @@
     bindPrefs();
     app.querySelector(".back").onclick = renderHome;
     const claimAllBtn = app.querySelector("[data-claim-all]");
-    if (claimAllBtn) claimAllBtn.onclick = () => { if (claimAllMailRewards()) renderMailbox(); };
+    if (claimAllBtn) claimAllBtn.onclick = () => { if (claimAllMailRewards()) renderMailbox(true); };
     app.querySelectorAll("[data-mail-toggle]").forEach((b) => {
       b.onclick = () => {
         const id = b.dataset.mailToggle;
@@ -3535,11 +3564,11 @@
           store.mail.read.push(id);
           save();
         }
-        renderMailbox();
+        renderMailbox(true);
       };
     });
     app.querySelectorAll("[data-claim-one]").forEach((b) => {
-      b.onclick = () => { if (claimMailReward(b.dataset.claimOne)) renderMailbox(); };
+      b.onclick = () => { if (claimMailReward(b.dataset.claimOne)) renderMailbox(true); };
     });
     window.scrollTo(0, 0);
   }
@@ -3549,6 +3578,7 @@
     stopTimer();
     game = null;
     fb().setScene("home");
+    playPageTransition();
     let changed = false;
     allNotices.forEach((n) => {
       if (!store.seenNotices.includes(n.id)) {
@@ -3892,12 +3922,13 @@
     renderSubjectiveDetail();
   }
 
-  function renderSubjectiveHub(preserveScroll = false) {
+  function renderSubjectiveHub(preserveScroll = false, skipFx = false) {
     const keepY = preserveScroll ? window.scrollY : 0;
     stopTimer();
     game = null;
     subMockQueue = null;
     fb().setScene("home");
+    if (!preserveScroll && !skipFx) playPageTransition();
 
     const listQ = filteredSubjective();
     const shortCnt = allSubjective.filter((x) => x.type === "short").length;
@@ -3975,18 +4006,18 @@
     if (subExBtn) subExBtn.onclick = () => openNotesExportModal("sub");
     const subTermBtn = app.querySelector("[data-sub-terms]");
     if (subTermBtn) subTermBtn.onclick = () => { loreState.tab = "terms"; loreState.query = ""; renderLore(false); };
-    app.querySelectorAll("[data-sexam]").forEach((b) => { b.onclick = () => { subFilter.exam = b.dataset.sexam; renderSubjectiveHub(false); }; });
-    app.querySelectorAll("[data-stype]").forEach((b) => { b.onclick = () => { subFilter.type = b.dataset.stype; renderSubjectiveHub(false); }; });
-    app.querySelectorAll("[data-sera]").forEach((b) => { b.onclick = () => { subFilter.era = b.dataset.sera; renderSubjectiveHub(false); }; });
-    app.querySelectorAll("[data-sstat]").forEach((b) => { b.onclick = () => { subFilter.status = b.dataset.sstat; renderSubjectiveHub(false); }; });
+    app.querySelectorAll("[data-sexam]").forEach((b) => { b.onclick = () => { subFilter.exam = b.dataset.sexam; renderSubjectiveHub(false, true); }; });
+    app.querySelectorAll("[data-stype]").forEach((b) => { b.onclick = () => { subFilter.type = b.dataset.stype; renderSubjectiveHub(false, true); }; });
+    app.querySelectorAll("[data-sera]").forEach((b) => { b.onclick = () => { subFilter.era = b.dataset.sera; renderSubjectiveHub(false, true); }; });
+    app.querySelectorAll("[data-sstat]").forEach((b) => { b.onclick = () => { subFilter.status = b.dataset.sstat; renderSubjectiveHub(false, true); }; });
     const inp = app.querySelector("#sub-search-input");
     bindSmoothSearch(inp, (val) => {
       subFilter.query = val;
-      renderSubjectiveHub(false);
+      renderSubjectiveHub(false, true);
       restoreSearchFocus("#sub-search-input");
     });
     const clr = app.querySelector("[data-sub-clear]");
-    if (clr) clr.onclick = () => { subFilter.query = ""; renderSubjectiveHub(false); };
+    if (clr) clr.onclick = () => { subFilter.query = ""; renderSubjectiveHub(false, true); };
     app.querySelectorAll("[data-sub-open]").forEach((b) => {
       b.onclick = () => {
         subActiveId = b.dataset.subOpen;
@@ -4262,6 +4293,7 @@
     stopTimer();
     game = null;
     fb().setScene("home");
+    playPageTransition();
     const rows = honors();
     app.innerHTML = topbar("成就") + `
       <section class="folio">
@@ -4427,10 +4459,11 @@
     save();
   }
 
-  function renderExamMenu() {
+  function renderExamMenu(skipFx = false) {
     stopTimer();
     game = null;
     fb().setScene("home");
+    if (!skipFx) playPageTransition();
     const draft = store.examDraft;
     const draftHtml = draft ? `
       <div class="draft-card">
@@ -4486,7 +4519,7 @@
         title: "放弃未交卷草稿",
         message: "确定清空当前未交卷的模拟考草稿吗？未交卷记录不会计入错题本和统计。",
         confirmText: "确定放弃",
-        onConfirm: () => { store.examDraft = null; save(); renderExamMenu(); },
+        onConfirm: () => { store.examDraft = null; save(); renderExamMenu(true); },
       });
     }
     app.querySelectorAll("[data-exam]").forEach((b) => {
@@ -4586,6 +4619,7 @@
     stopTimer();
     game = null;
     fb().setScene("home");
+    playPageTransition();
     const items = [
       ["single", "单选题", "四选一，考查基础知识点。"],
       ["multi", "多选题", "选出全部正确项，错选、漏选均不得分。"],
@@ -4639,6 +4673,7 @@
     game.pausedAt = (background || game.userPaused) ? performance.now() : null;
     if (["timed", "exam"].includes(game.mode)) timerId = setInterval(syncClock, 100);
     if (game.mode === "exam") persistExamDraft();
+    playPageTransition();
     renderQuestion();
   }
 
@@ -5232,6 +5267,7 @@
     const g = game;
     game = null;
     fb().setScene("home");
+    playPageTransition();
     const acc = g.run ? Math.round((g.total - g.run.missed.length) * 100 / g.total) : g.answered ? Math.round((g.correct / g.answered) * 100) : 0;
     const rank = rankOf(acc);
     let headline = "", extra = "", review = "", bigScore = g.score, earnedStars = 0, celebrated = false;
@@ -5392,11 +5428,12 @@
   }
 
   // ---------- 错题本与重点收藏夹（双标签 + 搜索 + 筛选 + 自测遮答案） ----------
-  function renderWrongBook(preserveScroll = false, focusSearch = false) {
+  function renderWrongBook(preserveScroll = false, focusSearch = false, skipFx = false) {
     const keepY = preserveScroll ? window.scrollY : 0;
     stopTimer();
     game = null;
     fb().setScene("home");
+    if (!preserveScroll && !focusSearch && !skipFx) playPageTransition();
     const isFavTab = wrongFilter.tab === "fav";
     const wrongIds = Object.keys(store.wrong).sort((a, b) => store.wrong[b] - store.wrong[a]).map((id) => positions.get(id));
     const favIds = Array.from(bookmarks).map((id) => positions.get(id)).filter((i) => i != null);
@@ -5480,14 +5517,14 @@
       if (qList.length) startGame({ mode: "practice", practiceType: "srs", queue: qList });
     };
     app.querySelectorAll("[data-wtab]").forEach((b) => {
-      b.onclick = () => { wrongFilter.tab = b.dataset.wtab; wrongFilter.era = "all"; wrongFilter.type = "all"; renderWrongBook(false); };
+      b.onclick = () => { wrongFilter.tab = b.dataset.wtab; wrongFilter.era = "all"; wrongFilter.type = "all"; renderWrongBook(false, false, true); };
     });
     const searchEl = app.querySelector("#wb-search");
     if (searchEl) {
       if (focusSearch) restoreSearchFocus("#wb-search");
       bindSmoothSearch(searchEl, (val) => {
         wrongFilter.query = val;
-        renderWrongBook(false, true);
+        renderWrongBook(false, true, true);
       });
     }
     const p = app.querySelector('[data-act="practice"]');
@@ -5505,14 +5542,14 @@
         if (isFavTab) { bookmarks.clear(); store.bookmarks = []; }
         else store.wrong = {};
         save();
-        renderWrongBook(false);
+        renderWrongBook(false, false, true);
       },
     });
     app.querySelectorAll("[data-fera]").forEach((b) => {
-      b.onclick = () => { wrongFilter.era = b.dataset.fera; renderWrongBook(false); };
+      b.onclick = () => { wrongFilter.era = b.dataset.fera; renderWrongBook(false, false, true); };
     });
     app.querySelectorAll("[data-ftype]").forEach((b) => {
-      b.onclick = () => { wrongFilter.type = b.dataset.ftype; renderWrongBook(false); };
+      b.onclick = () => { wrongFilter.type = b.dataset.ftype; renderWrongBook(false, false, true); };
     });
     const mBtn = app.querySelector("[data-toggle-mask]");
     if (mBtn) mBtn.onclick = () => { wrongFilter.hideAns = !wrongFilter.hideAns; renderWrongBook(true); };
