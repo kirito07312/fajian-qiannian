@@ -1742,3 +1742,11 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 /* 原声乐厅无标签极简唱片圆点 */
 .mh-note-dot{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--red) 12%,var(--muted-bg));color:var(--red);font-size:16px;font-weight:700;border:1px solid color-mix(in srgb,var(--red) 24%,transparent)}
 .mh-track.playing .mh-note-dot{background:var(--red);color:#fff;box-shadow:0 4px 12px rgba(201,50,32,.32)}
+
+/* v5.6.1 宣传画大封面与缩略图铺满适配 */
+.cover-poster-art{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;background:#111716}
+.cover-poster-art img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+.cover-poster-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,16,15,.42) 0%,rgba(12,16,15,.14) 36%,rgba(12,16,15,.72) 100%),linear-gradient(90deg,rgba(12,16,15,.55) 0%,rgba(12,16,15,.08) 62%,transparent 100%);pointer-events:none}
+.cv-thumb{position:relative;overflow:hidden}
+.cv-thumb .cover-poster-art{position:absolute;inset:0}
+.cv-thumb .cover-poster-scrim{background:linear-gradient(180deg,transparent 40%,rgba(12,16,15,.48) 100%)}
