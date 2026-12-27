@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v5.7.0 正式版";
-  const APP_BUILD = 53;
+  const APP_VERSION = "v5.7.1 正式版";
+  const APP_BUILD = 54;
   // v5.6.0 更新红点与未更新强提醒状态（兼容安卓原生热更与网页端）
   const updateAlert = { hasUpdate: false, remoteVer: 0, remoteName: "" };
   function syncUpdateAlert() {
@@ -227,6 +227,10 @@
     return listCv.find((x) => x.id === coverPref) || listCv[0];
   }
   const IS_WEB = typeof location !== "undefined" && location.protocol !== "file:";
+  const UA_STR = typeof navigator !== "undefined" ? (navigator.userAgent || "") : "";
+  const IS_IOS = /iP(hone|ad|od)/i.test(UA_STR) || (typeof navigator !== "undefined" && navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const IS_STANDALONE = (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || (typeof navigator !== "undefined" && navigator.standalone === true);
+  const IS_INAPP_IOS = IS_IOS && /MicroMessenger|QQ\/|Weibo|XiaoHongShu|xhs|Toutiao|DingTalk|FBAN|FBAV|Line\//i.test(UA_STR);
   let webReleaseInfo = { versionCode: APP_BUILD, versionName: APP_VERSION.replace(/^v/, ""), sha256: "" };
   if (IS_WEB && typeof fetch === "function") {
     fetch("release.json", { cache: "no-cache" })
@@ -1218,7 +1222,21 @@
                 <small id="hot-ota-status" ${hasUp ? 'style="color:var(--red);font-weight:700"' : ""}>${statusTxt}</small>
               </div>
               <button type="button" class="switch-btn ${hasUp ? "urgent-btn" : "on"}" id="btn-check-hot">${hasUp ? "立即更新" : "检查更新"}</button>
-            </div>`;
+            </div>${IS_WEB ? `
+            <div class="toggle-row" style="margin-top:8px">
+              <div>
+                <b>离线缓存动态封面与主题曲</b>
+                <small id="precache-status">将 7 朝动态封面与主题交响曲预缓存至本机（约 8 MB），地铁/图书馆断网也能流畅玩</small>
+              </div>
+              <button type="button" class="switch-btn on" id="btn-precache-media">一键缓存</button>
+            </div>${!IS_STANDALONE ? `
+            <div class="toggle-row" style="margin-top:8px">
+              <div>
+                <b>苹果 iPhone / iPad 桌面安装</b>
+                <small>零费用、永久不掉签，全屏独立图标畅玩并自动同步更新</small>
+              </div>
+              <button type="button" class="switch-btn" id="btn-ios-guide">查看指引</button>
+            </div>` : ""}` : ""}`;
           })()}
         </div>
         <div class="set-group">
@@ -1310,6 +1328,14 @@
           } catch (_) {}
         }, 2500);
       };
+    }
+    const pcBtn = mask.querySelector("#btn-precache-media");
+    if (pcBtn) {
+      pcBtn.onclick = () => precacheOfflineMedia(mask.querySelector("#precache-status"), pcBtn);
+    }
+    const iosGuideBtn = mask.querySelector("#btn-ios-guide");
+    if (iosGuideBtn) {
+      iosGuideBtn.onclick = () => { mask.remove(); openIosInstallModal(); };
     }
     const mhBtn = mask.querySelector("#btn-open-musichall");
     if (mhBtn) mhBtn.onclick = () => openMusicHall("theme");
@@ -2288,15 +2314,16 @@
     const primaryUrl = `https://msrfzs.top/${apkFile}`;
     const backupUrl = `https://fazhi-quiz.vercel.app/${apkFile}`;
     const ghUrl = `https://github.com/kirito07312/fajian-qiannian/releases/tag/v${ver}`;
-    showModal({
+    const mask = showModal({
       title: `下载安卓离线客户端 · v${ver}`,
       bodyHtml: `
         <div class="wdl-modal">
-          <p class="wdl-lead">安装安卓 App 即可享受<strong>全离线秒播</strong>（内置 70 张国风立绘 + 70 段人物人设语音 + 14 首朝代交响原声 + 74 套材料题情景动画），后续版本支持<strong>应用内直接下载更新</strong>且覆盖安装不丢存档。</p>
+          <p class="wdl-lead">安装安卓 App 即可享受<strong>全离线秒播</strong>（内置 98 张国风立绘 + 98 张斩杀立绘 + 98 段人物人设语音 + 30 首交响与流行原声 + 七朝 4 秒动态封面），后续版本支持<strong>软件内自动热更新</strong>且覆盖安装不丢存档。</p>
           <div class="wdl-links">
-            <a class="btn wdl-primary" href="${apkFile}" download="法鉴千年-v${esc(ver)}.apk">主线路高速直连下载（约 26.6 MB）</a>
+            <a class="btn wdl-primary" href="${apkFile}" download="法鉴千年-v${esc(ver)}.apk">主线路高速直连下载（约 91 MB）</a>
             <a class="btn secondary" href="${backupUrl}" target="_blank" rel="noopener">备用线路下载（Vercel）</a>
             <a class="btn secondary" href="${ghUrl}" target="_blank" rel="noopener">GitHub Release 发布页</a>
+            <button type="button" class="btn secondary" data-open-ios-from-wdl="1">苹果 iPhone / iPad 安装指引 →</button>
           </div>
           ${webReleaseInfo.sha256 ? `<div class="wdl-hash"><b>APK SHA-256 校验值：</b><code>${esc(webReleaseInfo.sha256)}</code></div>` : ""}
           <ul class="wdl-tips">
@@ -2307,6 +2334,75 @@
         </div>`,
       actions: [{ label: "关闭", secondary: true }],
     });
+    const toIos = mask.querySelector("[data-open-ios-from-wdl]");
+    if (toIos) toIos.onclick = () => { mask.remove(); openIosInstallModal(); };
+  }
+
+  function openIosInstallModal() {
+    showModal({
+      title: "苹果 iPhone / iPad 桌面安装指引",
+      bodyHtml: `
+        <div class="ios-guide-modal">
+          ${IS_INAPP_IOS ? `<div class="ios-inapp-warn">⚠ <b>检测到您正在微信 / 小红书 / 应用内置浏览器中打开</b>：请先点右上角 <b>「···」</b> → 选择 <b>「在默认浏览器（Safari）中打开」</b>，再按以下步骤 3 秒安装到桌面！</div>` : ""}
+          <div class="ios-step-list">
+            <div class="ios-step-item">
+              <span class="ios-step-num">1</span>
+              <div>用系统自带 <b>Safari 浏览器</b> 打开 <code>https://msrfzs.top</code>，点击底部中间的 <b>「分享」</b> 图标（方框带向上箭头 ⎋）。</div>
+            </div>
+            <div class="ios-step-item">
+              <span class="ios-step-num">2</span>
+              <div>在弹出菜单中向上滑动，找到并点击 <b>「添加到主屏幕」</b>。</div>
+            </div>
+            <div class="ios-step-item">
+              <span class="ios-step-num">3</span>
+              <div>点击右上角 <b>「添加」</b>，桌面即生成《法鉴千年》独立图标！打开后<b>全屏无地址栏、存档独立保存、自动同步最新版</b>，零费用且永久不掉签。</div>
+            </div>
+          </div>
+          <div class="ios-alt-box">
+            <h5>方式二：一键桌面描述文件（免找分享按钮）</h5>
+            <p>点击下方按钮下载并点「允许」→ 前往手机 <b>设置 → 通用 → VPN 与设备管理</b> → 点「法鉴千年」安装即可，与普通 App 一样随时可长按删除。</p>
+            <a class="btn secondary" href="fajian-qiannian-ios.mobileconfig">下载 iOS 桌面描述文件（一键生成图标）</a>
+          </div>
+          <p class="wdl-lead" style="margin:0;font-size:12.5px">💡 <b>离线畅玩小贴士</b>：装好桌面图标后，可在右上角「设置」里点一次 <b>「离线缓存动态封面与主题曲」</b>，地铁或图书馆断网也能流畅刷题与播放动态封面。</p>
+        </div>`,
+      actions: [{ label: "我知道了", secondary: true }],
+    });
+  }
+
+  async function precacheOfflineMedia(statusEl, btnEl) {
+    if (!("caches" in window)) {
+      if (statusEl) statusEl.textContent = "当前浏览器不支持离线缓存，请使用 Safari 或 Chrome。";
+      return;
+    }
+    const eras = ["xianqin", "qinhan", "weijin", "suitang", "songyuan", "mingqing", "jindai"];
+    const urls = [
+      ...eras.map((e) => `posters/P_${e}.jpg`),
+      ...eras.map((e) => `posters/P_${e}.mp4`),
+      "music/overture-main.mp3",
+    ];
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = "缓存中…"; }
+    let ok = 0;
+    try {
+      const cache = await caches.open("fazhi-music-v2");
+      for (let i = 0; i < urls.length; i++) {
+        if (statusEl) statusEl.textContent = `正在缓存离线资源 ${i + 1} / ${urls.length}…`;
+        try {
+          const hit = await cache.match(urls[i], { ignoreSearch: true });
+          if (hit) { ok++; continue; }
+          const res = await fetch(urls[i], { cache: "no-cache" });
+          if (res && res.status === 200) {
+            await cache.put(urls[i], res.clone());
+            ok++;
+          }
+        } catch (_) {}
+      }
+      if (statusEl) statusEl.textContent = `✓ 已完成离线缓存（${ok}/${urls.length}），断网也能流畅播放动态封面与主题曲！`;
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = "已缓存 ✓"; }
+      fb().cue("badge");
+    } catch (_) {
+      if (statusEl) statusEl.textContent = "离线缓存失败，请检查网络连接后重试。";
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = "重试缓存"; }
+    }
   }
 
   function openCoverPicker(filterEra = "all") {
@@ -2539,20 +2635,34 @@
             ${mUnread > 0 ? `<em class="comm-badge">${mUnread}</em>` : '<span class="comm-arrow">›</span>'}
           </button>
         </div>
-        ${IS_WEB ? `
+        ${IS_WEB && !IS_STANDALONE ? (IS_IOS ? `
+        <div class="web-dl-bar ios-install-bar">
+          <div class="web-dl-left">
+            ${icon("download")}
+            <div>
+              <b>安装到 iPhone / iPad 桌面 <em class="ios-badge-pill">零费用 · 永久有效</em></b>
+              <small>${IS_INAPP_IOS ? "请先点右上角「···」→ 在 Safari 中打开，再 3 秒添加到主屏幕" : "全屏无地址栏 · 独立存档 · 自动热更 · 支持离线动态封面"}</small>
+            </div>
+          </div>
+          <div class="web-dl-acts">
+            <button type="button" class="web-dl-btn" data-act="ios-install">安装教程</button>
+            <a class="web-dl-more" href="fajian-qiannian-ios.mobileconfig">一键装桌面</a>
+          </div>
+        </div>` : `
         <div class="web-dl-bar">
           <div class="web-dl-left">
             ${icon("download")}
             <div>
               <b>下载安卓离线客户端 <em data-web-dl-ver="1">v${esc(webReleaseInfo.versionName)}</em></b>
-              <small>98 立绘 · 98 斩杀立绘 · 98 配音 · 26 首交响与自选流行伴奏</small>
+              <small>98 立绘 · 98 斩杀 · 98 配音 · 30 首原声 · 七朝动态封面</small>
             </div>
           </div>
           <div class="web-dl-acts">
             <a class="web-dl-btn" data-web-dl-href="1" href="fazhi-${webReleaseInfo.versionCode}.apk" download="法鉴千年-v${esc(webReleaseInfo.versionName)}.apk">下载 APK</a>
             <button type="button" class="web-dl-more" data-act="webdl">说明</button>
+            <button type="button" class="web-dl-more" data-act="ios-install">苹果安装</button>
           </div>
-        </div>` : ""}
+        </div>`) : ""}
         <div class="update-alert-card" id="home-update-alert" style="display:${updateAlert.hasUpdate ? "flex" : "none"}">
           <div class="ua-left">
             <span class="ua-dot"></span>
@@ -2650,6 +2760,8 @@
     if (IS_WEB) {
       const wdlBtn = app.querySelector('[data-act="webdl"]');
       if (wdlBtn) wdlBtn.onclick = openWebDownloadModal;
+      const iosBtn = app.querySelector('[data-act="ios-install"]');
+      if (iosBtn) iosBtn.onclick = openIosInstallModal;
     }
     const maxBtn = app.querySelector("[data-next-maxim]");
     if (maxBtn) {
