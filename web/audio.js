@@ -29,7 +29,7 @@
     try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {}
   };
 
-  // 29 首 48 kHz 立体声原声带：仅保留歌曲名字与主题
+  // 30 首 48 kHz 立体声原声带：仅保留歌曲名字与主题
   const OST_TRACKS = {
     "overture-main":     { name: "律动山河", desc: "主题：千年法魂 · 首页序章", era: "home", kind: "theme" },
     "xianqin-theme":     { name: "铸鼎启律", desc: "主题：先秦 · 礼法初启", era: "xianqin", kind: "theme" },
@@ -39,6 +39,7 @@
     "songyuan-theme":    { name: "汴水洗冤", desc: "主题：宋元 · 格物求真", era: "songyuan", kind: "theme" },
     "mingqing-theme":    { name: "紫禁衡平", desc: "主题：明清 · 律例衡平", era: "mingqing", kind: "theme" },
     "jindai-theme":      { name: "宪政晨曦", desc: "主题：近现代 · 法治曙光", era: "jindai", kind: "theme" },
+    "timed-rush":        { name: "疾雷催征", desc: "主题：限时竞速 · 争分夺秒", era: "timed", kind: "theme" },
     "pop-theme":         { name: "法耀千年", desc: "主题：星河拾光", era: "home", kind: "pop", manualOnly: true },
     "pop-funk":          { name: "法律节拍", desc: "主题：午夜律动", era: "home", kind: "pop", manualOnly: true },
     "pop-city":          { name: "霓虹法影", desc: "主题：城光微醺", era: "home", kind: "pop", manualOnly: true },
@@ -595,6 +596,9 @@
     }
     if (activeScene === "home" && OST_TRACKS["overture-main"] && prefs.bgmStyle !== "sonata") {
       return { type: "ost", key: "overture-main", synthFallback: "home" };
+    }
+    if (activeScene === "timed" && OST_TRACKS["timed-rush"]) {
+      return { type: "ost", key: "timed-rush", synthFallback: "timed" };
     }
     const eraMap = {
       xianqin: "xianqin", qinhan: "qinhan", weijin: "weijin",
