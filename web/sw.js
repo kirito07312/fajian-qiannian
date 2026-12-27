@@ -1,4 +1,4 @@
-const CACHE = "fazhi-quiz-v52";
+const CACHE = "fazhi-quiz-v53";
 const MUSIC_CACHE = "fazhi-music-v2";
 const ASSETS = [
   "./",
@@ -57,7 +57,8 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
-  if ((url.pathname.includes("/music/") || url.pathname.includes("/voices/")) && url.pathname.endsWith(".mp3")) {
+  if (((url.pathname.includes("/music/") || url.pathname.includes("/voices/")) && url.pathname.endsWith(".mp3")) ||
+      (url.pathname.includes("/posters/") && url.pathname.endsWith(".mp4"))) {
     // 48 kHz 交响/奏鸣曲按需流式缓存，不阻塞首屏安装
     if (e.request.headers.has("range")) {
       e.respondWith(fetch(e.request));
