@@ -1,0 +1,35 @@
+{
+  "name": "法鉴千年 · 中国法制史问答",
+  "short_name": "法鉴千年",
+  "description": "中国法制史闯关问答与法硕/法考备考（519 客观题 + 120+ 主观题 + 30 首原声 + 七朝动态封面，支持离线使用）",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f4eb",
+  "theme_color": "#161d1c",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
+
