@@ -1436,16 +1436,74 @@ button:active:not(:disabled){transform:scale(.97)}
    v4.8.0：主题专属切页转场 + 主观题挖空背诵/踩分自评 + 考前横向对比矩阵
    ===================================================================== */
 
-/* 1. 主题专属切页动效（Persona 斜切闪影 / 国风水墨淡入） */
-.page-fx-overlay{position:fixed;inset:0;z-index:75;pointer-events:none;overflow:hidden}
-.page-fx-overlay.fx-persona::before{content:"";position:absolute;inset:-20% -30%;background:linear-gradient(108deg,transparent 30%,var(--accent) 44%,var(--gold) 50%,#0b0b0e 56%,transparent 70%);transform:translateX(-110%) skewX(-18deg);animation:fxPersonaSlash .36s cubic-bezier(.16,1,.3,1) forwards}
-.page-fx-overlay.fx-guofeng::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--ink) 14%,transparent),color-mix(in srgb,var(--paper) 65%,transparent) 72%);animation:fxInkWash .38s ease-out forwards}
-.app.view-enter-persona{animation:viewPersonaIn .28s cubic-bezier(.16,1,.3,1)}
-.app.view-enter-guofeng{animation:viewInkIn .32s ease-out}
-@keyframes fxPersonaSlash{0%{transform:translateX(-105%) skewX(-18deg);opacity:.95}55%{opacity:.9}100%{transform:translateX(115%) skewX(-18deg);opacity:0}}
-@keyframes fxInkWash{0%{opacity:.85;transform:scale(.96)}100%{opacity:0;transform:scale(1.06)}}
-@keyframes viewPersonaIn{0%{opacity:.25;transform:translateX(18px) skewX(-1.2deg)}100%{opacity:1;transform:none}}
-@keyframes viewInkIn{0%{opacity:.2;transform:translateY(10px);filter:blur(2px)}100%{opacity:1;transform:none;filter:none}}
+/* 1. v5.6.4：九款主题专属柔和切页过场（纯 GPU transform/opacity，零模糊零抖动，护眼流畅） */
+.page-fx-overlay{position:fixed;inset:0;z-index:75;pointer-events:none;overflow:hidden;contain:strict}
+.page-fx-overlay .pfx-a,.page-fx-overlay .pfx-b{position:absolute;pointer-events:none;will-change:transform,opacity;backface-visibility:hidden}
+
+/* 温和的页面入场（起步透明度 0.74-0.78，杜绝闪黑与模糊晕眩） */
+.app.view-enter-guofeng{animation:viewGuofengIn .32s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity}
+.app.view-enter-persona{animation:viewPersonaIn .30s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity}
+.app.view-enter-velvet{animation:viewVelvetIn .34s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity}
+@keyframes viewGuofengIn{0%{opacity:.74;transform:translate3d(0,8px,0) scale(.996)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes viewPersonaIn{0%{opacity:.78;transform:translate3d(11px,0,0) scale(.996)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes viewVelvetIn{0%{opacity:.76;transform:translate3d(0,6px,0) scale(.994)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+
+/* 1) 浅色宣纸 light：宣纸水墨涟漪 + 朱砂金笔轻拂 */
+.page-fx-overlay.fx-light .pfx-a{inset:0;background:radial-gradient(circle at 50% 44%,rgba(22,29,28,.16) 0%,rgba(23,100,71,.09) 42%,rgba(246,244,235,.42) 72%,transparent 100%);animation:fxLightBloom .46s cubic-bezier(.22,1,.36,1) forwards}
+.page-fx-overlay.fx-light .pfx-b{inset:-20% -30%;background:linear-gradient(108deg,transparent 36%,rgba(201,50,32,.34) 48%,rgba(201,138,18,.42) 51%,transparent 62%);animation:fxSweepSoft .44s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes fxLightBloom{0%{opacity:0;transform:scale(.90)}28%{opacity:.44}100%{opacity:0;transform:scale(1.08)}}
+
+/* 2) 暖玉护眼 warm：琥珀卷轴横展 + 鎏金细线 */
+.page-fx-overlay.fx-warm .pfx-a{inset:-10% -25%;background:linear-gradient(90deg,transparent 0%,rgba(244,234,212,.52) 32%,rgba(182,122,18,.18) 68%,transparent 100%);animation:fxWarmScroll .46s cubic-bezier(.22,1,.36,1) forwards}
+.page-fx-overlay.fx-warm .pfx-b{inset:-10% -25%;background:linear-gradient(90deg,transparent 47%,rgba(184,49,31,.38) 49.5%,rgba(182,122,18,.62) 50.5%,transparent 53%);animation:fxWarmLine .45s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes fxWarmScroll{0%{opacity:0;transform:translate3d(-70%,0,0)}30%{opacity:.46}100%{opacity:0;transform:translate3d(85%,0,0)}}
+@keyframes fxWarmLine{0%{opacity:0;transform:translate3d(-66%,0,0)}28%{opacity:.50}100%{opacity:0;transform:translate3d(90%,0,0)}}
+
+/* 3) 深色墨纸 dark：黛墨雾岚 + 暗金微晕（零强光，夜间护眼） */
+.page-fx-overlay.fx-dark .pfx-a{inset:0;background:radial-gradient(ellipse 90% 70% at 50% 45%,rgba(12,18,17,.52) 0%,rgba(22,34,31,.28) 55%,transparent 100%);animation:fxDarkMist .46s cubic-bezier(.22,1,.36,1) forwards}
+.page-fx-overlay.fx-dark .pfx-b{inset:-20% 0;background:linear-gradient(180deg,transparent 32%,rgba(229,179,75,.28) 50%,rgba(227,88,67,.16) 56%,transparent 72%);animation:fxDarkHorizon .45s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes fxDarkMist{0%{opacity:0;transform:scale(.92)}28%{opacity:.48}100%{opacity:0;transform:scale(1.10)}}
+@keyframes fxDarkHorizon{0%{opacity:0;transform:translate3d(0,-65%,0)}30%{opacity:.44}100%{opacity:0;transform:translate3d(0,70%,0)}}
+
+/* 4) 怪盗朱红 p5：柔边双斜刃 + 亮金锋线 */
+.page-fx-overlay.fx-p5 .pfx-a{inset:-25% -35%;background:linear-gradient(108deg,transparent 34%,rgba(230,21,41,.52) 45%,rgba(13,13,17,.58) 51%,rgba(255,230,0,.44) 54%,transparent 62%);animation:fxP5Main .43s cubic-bezier(.22,1,.36,1) forwards}
+.page-fx-overlay.fx-p5 .pfx-b{inset:-25% -35%;background:linear-gradient(108deg,transparent 44%,rgba(255,255,255,.32) 49%,rgba(230,21,41,.36) 51.5%,transparent 56%);animation:fxP5Echo .45s cubic-bezier(.22,1,.36,1) .04s both}
+@keyframes fxP5Main{0%{opacity:0;transform:translate3d(-72%,0,0)}26%{opacity:.54}100%{opacity:0;transform:translate3d(78%,0,0)}}
+@keyframes fxP5Echo{0%{opacity:0;transform:translate3d(-64%,0,0)}30%{opacity:.46}100%{opacity:0;transform:translate3d(84%,0,0)}}
+
+/* 5) 午夜苍蓝 p3：P3R 苍蓝棱镜流波 + 玻璃涟漪 */
+.page-fx-overlay.fx-p3 .pfx-a{inset:-20% -30%;background:linear-gradient(116deg,transparent 32%,rgba(0,212,255,.36) 46%,rgba(28,100,255,.42) 53%,rgba(238,248,255,.32) 56%,transparent 67%);animation:fxP3Wave .45s cubic-bezier(.22,1,.36,1) forwards}
+.page-fx-overlay.fx-p3 .pfx-b{right:-20%;top:-20%;width:120vmax;height:120vmax;border-radius:50%;background:radial-gradient(circle,transparent 48%,rgba(0,212,255,.34) 55%,rgba(28,100,255,.16) 62%,transparent 70%);animation:fxP3Ripple .48s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes fxP3Wave{0%{opacity:0;transform:translate3d(-72%,0,0)}28%{opacity:.52}100%{opacity:0;transform:translate3d(76%,0,0)}}
+@keyframes fxP3Ripple{0%{opacity:0;transform:scale(.35)}26%{opacity:.48}100%{opacity:0;transform:scale(1.18)}}
+
+/* 6) 黄金电视 p4：P4G 柔和三色波普彩带 + 频道微光 */
+.page-fx-overlay.fx-p4 .pfx-a{inset:-20% -35%;background:linear-gradient(104deg,transparent 30%,rgba(255,208,0,.46) 40%,rgba(255,208,0,.46) 46%,rgba(230,34,61,.38) 46.5%,rgba(230,34,61,.38) 51%,rgba(24,186,178,.36) 51.5%,rgba(24,186,178,.36) 56%,rgba(20,20,24,.30) 56.5%,transparent 64%);animation:fxP4Bands .45s cubic-bezier(.22,1,.36,1) forwards}
+.page-fx-overlay.fx-p4 .pfx-b{inset:0;background:repeating-linear-gradient(180deg,rgba(255,208,0,.12) 0 2px,transparent 2px 7px);animation:fxP4Scan .44s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes fxP4Bands{0%{opacity:0;transform:translate3d(-70%,0,0)}28%{opacity:.48}100%{opacity:0;transform:translate3d(78%,0,0)}}
+@keyframes fxP4Scan{0%{opacity:0;transform:scaleY(.98)}32%{opacity:.34}100%{opacity:0;transform:scaleY(1.02)}}
+
+/* 7) 天鹅绒室 velvet：皇家丝绒蓝金帷幕 + 星纱斜光 */
+.page-fx-overlay.fx-velvet .pfx-a{inset:0;background:radial-gradient(ellipse 100% 80% at 50% 35%,rgba(21,32,86,.48) 0%,rgba(11,17,51,.56) 65%,transparent 100%);animation:fxVelvetVeil .48s cubic-bezier(.22,1,.36,1) forwards}
+.page-fx-overlay.fx-velvet .pfx-b{inset:-25% -30%;background:linear-gradient(122deg,transparent 36%,rgba(230,194,91,.18) 46%,rgba(249,226,156,.52) 50%,rgba(230,194,91,.18) 54%,transparent 64%);animation:fxVelvetSheen .48s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes fxVelvetVeil{0%{opacity:0;transform:scale(.94)}30%{opacity:.50}100%{opacity:0;transform:scale(1.08)}}
+@keyframes fxVelvetSheen{0%{opacity:0;transform:translate3d(-65%,0,0)}30%{opacity:.52}100%{opacity:0;transform:translate3d(68%,0,0)}}
+
+/* 8) 幻影霓虹 p5x：绯红魅紫双光轨交错 */
+.page-fx-overlay.fx-p5x .pfx-a{inset:-25% -35%;background:linear-gradient(110deg,transparent 35%,rgba(255,38,99,.46) 47%,rgba(162,77,255,.42) 53%,transparent 64%);animation:fxP5xFwd .44s cubic-bezier(.22,1,.36,1) forwards}
+.page-fx-overlay.fx-p5x .pfx-b{inset:-25% -35%;background:linear-gradient(70deg,transparent 42%,rgba(162,77,255,.30) 48%,rgba(255,210,102,.46) 50.5%,transparent 57%);animation:fxP5xRev .45s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes fxP5xFwd{0%{opacity:0;transform:translate3d(-72%,0,0)}28%{opacity:.50}100%{opacity:0;transform:translate3d(76%,0,0)}}
+@keyframes fxP5xRev{0%{opacity:0;transform:translate3d(68%,0,0)}28%{opacity:.46}100%{opacity:0;transform:translate3d(-72%,0,0)}}
+
+/* 9) 绯樱月影 p3p：绯樱霞带 + 暖金月晕斜拂 */
+.page-fx-overlay.fx-p3p .pfx-a{inset:-22% -32%;background:linear-gradient(114deg,transparent 32%,rgba(255,79,139,.44) 46%,rgba(176,34,92,.30) 53%,rgba(255,209,102,.38) 57%,transparent 68%);animation:fxP3pSilk .46s cubic-bezier(.22,1,.36,1) forwards}
+.page-fx-overlay.fx-p3p .pfx-b{left:-15%;top:-15%;width:110vmax;height:110vmax;border-radius:50%;background:radial-gradient(circle,rgba(255,209,102,.28) 0%,rgba(255,79,139,.22) 38%,transparent 68%);animation:fxP3pGlow .48s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes fxP3pSilk{0%{opacity:0;transform:translate3d(-70%,0,0)}28%{opacity:.50}100%{opacity:0;transform:translate3d(74%,0,0)}}
+@keyframes fxP3pGlow{0%{opacity:0;transform:scale(.45)}28%{opacity:.44}100%{opacity:0;transform:scale(1.12)}}
+
+@keyframes fxSweepSoft{0%{opacity:0;transform:translate3d(-75%,0,0)}28%{opacity:.46}100%{opacity:0;transform:translate3d(75%,0,0)}}
+
+@media (prefers-reduced-motion: reduce){.page-fx-overlay{display:none !important}.app.view-enter-guofeng,.app.view-enter-persona,.app.view-enter-velvet{animation:none !important}}
 
 /* 2. 主观题一键挖空背诵与草稿踩分点比对 */
 .sub-tools-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;border:1px dashed var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--card));margin-bottom:4px}
