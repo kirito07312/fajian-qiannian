@@ -1,8 +1,73 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v5.5.0 正式版";
-  const APP_BUILD = 47;
+  const APP_VERSION = "v5.6.0 正式版";
+  const APP_BUILD = 48;
+  // v5.6.0 更新红点与未更新强提醒状态（兼容安卓原生热更与网页端）
+  const updateAlert = { hasUpdate: false, remoteVer: 0, remoteName: "" };
+  function syncUpdateAlert() {
+    if (typeof AndroidHotUpdate !== "undefined") {
+      try {
+        const hs = JSON.parse(AndroidHotUpdate.getStatus() || "{}");
+        const cur = Math.max(APP_BUILD, Number(hs.hotVersion || 0), Number(hs.shellCode || 0));
+        const rem = Number(hs.lastRemoteVer || 0);
+        updateAlert.hasUpdate = !!(hs.hasUpdate || (rem > cur));
+        updateAlert.remoteVer = rem;
+        updateAlert.remoteName = hs.remoteName || (rem > 0 ? String(rem) : "");
+      } catch (_) {}
+    }
+  }
+  function refreshUpdateBadges() {
+    document.querySelectorAll(".pref-red-dot").forEach((el) => {
+      el.style.display = updateAlert.hasUpdate ? "" : "none";
+    });
+    const banner = document.getElementById("home-update-alert");
+    if (banner) {
+      banner.style.display = updateAlert.hasUpdate ? "flex" : "none";
+      const vEl = banner.querySelector("[data-ua-ver]");
+      if (vEl && updateAlert.remoteName) vEl.textContent = "v" + updateAlert.remoteName;
+    }
+  }
+  window.fzSyncUpdateBadge = () => { syncUpdateAlert(); refreshUpdateBadges(); };
+  function triggerUpdateAction() {
+    if (typeof AndroidHotUpdate !== "undefined") {
+      AndroidHotUpdate.checkNow();
+      setTimeout(() => { syncUpdateAlert(); refreshUpdateBadges(); }, 2500);
+    } else if (IS_WEB) {
+      if ("caches" in window) {
+        caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k)))).finally(() => location.reload(true));
+      } else {
+        location.reload(true);
+      }
+    }
+  }
+  syncUpdateAlert();
+  if (typeof location !== "undefined" && /^https?:/.test(location.protocol)) {
+    fetch("hot-manifest.json?t=" + Date.now(), { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((m) => {
+        if (m && Number(m.hotVersion || 0) > APP_BUILD) {
+          updateAlert.hasUpdate = true;
+          updateAlert.remoteVer = Number(m.hotVersion);
+          updateAlert.remoteName = String(m.versionName || m.hotVersion);
+          refreshUpdateBadges();
+        }
+      })
+      .catch(() => {});
+  }
+  // v5.6.0 七朝时代潮流宣传画配置
+  const ERA_POSTERS = [
+    { era: "xianqin", file: "P_xianqin.jpg", name: "先秦 · 铸鼎启律", tag: "青铜国潮", sub: "明德慎罚 · 子产铸刑书 · 李悝《法经》" },
+    { era: "qinhan", file: "P_qinhan.jpg", name: "秦汉 · 关山一统", tag: "玄甲星河", sub: "约法三章 · 废除肉刑 · 春秋决狱" },
+    { era: "weijin", file: "P_weijin.jpg", name: "魏晋南北朝 · 竹林清律", tag: "水墨幻境", sub: "准五服以制罪 · 八议官当 · 律学巅峰" },
+    { era: "suitang", file: "P_suitang.jpg", name: "隋唐 · 贞观万象", tag: "长安鎏金", sub: "一准乎礼 · 唐律疏议 · 中华法系之巅" },
+    { era: "songyuan", file: "P_songyuan.jpg", name: "宋元 · 汴水洗冤", tag: "汝窑天青", sub: "鞫谳分司 · 翻异别勘 · 洗冤集录" },
+    { era: "mingqing", file: "P_mingqing.jpg", name: "明清 · 紫禁衡平", tag: "瑞雪红金", sub: "六部分篇 · 律例并行 · 秋审慎刑" },
+    { era: "jindai", file: "P_jindai.jpg", name: "近代 · 宪政晨曦", tag: "摩登法堂", sub: "罪刑法定 · 临时约法 · 人民司法" },
+  ];
+  const eraPosterSrc = (file) => (typeof location !== "undefined" && location.protocol === "file:" ? "" : "posters/") + file;
+  let homePosterIdx = 0;
+  let homePosterTimer = null;
   // v5.5.0 流畅搜索辅助：中文拼音 IME 合成保护 + 防抖 + 无跳动焦点恢复
   function restoreSearchFocus(selector) {
     const el = app.querySelector(selector);
@@ -830,6 +895,60 @@
     });
   }
 
+  // v5.6.0 高质感立体退出提示窗口（答题离卷 / 首页退出软件通用）
+  const EXIT_MAXIMS = [
+    "行百里者半九十，且留青史待再续。",
+    "温故而知新，暂歇片刻更明法理。",
+    "卷帙已妥善封存，待君归来再续华章。",
+    "法海无涯勤作舟，劳逸相济方致远。",
+  ];
+  function openExitDialog({ mode = "quiz", onConfirm }) {
+    const isApp = mode === "app";
+    const d = ensureDaily();
+    const maxim = EXIT_MAXIMS[Math.floor(Math.random() * EXIT_MAXIMS.length)];
+    let statsHtml = "";
+    if (isApp) {
+      statsHtml = `
+        <div class="exit-stats">
+          <div><b>${d.count}/${DAILY_GOAL}</b><span>今日打卡</span></div>
+          <div><b>${d.streak || 0} 天</b><span>连续研习</span></div>
+          <div><b>${store.totalCorrect}</b><span>累计答对</span></div>
+        </div>`;
+    } else if (game) {
+      const doneCnt = game.answered || Object.keys(game.answers || {}).length || 0;
+      const totCnt = (game.queue && game.queue.length) || 0;
+      const curAcc = doneCnt > 0 ? Math.round(((game.correct || 0) / doneCnt) * 100) : 100;
+      statsHtml = `
+        <div class="exit-stats">
+          <div><b>${doneCnt}/${totCnt || "∞"}</b><span>本局已答</span></div>
+          <div><b>${curAcc}%</b><span>当前正确率</span></div>
+          <div><b>${game.maxCombo || 0}</b><span>最高连对</span></div>
+        </div>`;
+    }
+    const mask = showModal({
+      title: isApp ? "暂别法鉴书院" : "暂且离卷",
+      bodyHtml: `
+        <div class="exit-rich">
+          <div class="exit-banner">
+            <div class="exit-seal">${isApp ? "暂别" : "离卷"}</div>
+            <div class="exit-head-copy">
+              <h4>${isApp ? "确定要退出《法鉴千年》吗？" : "确定离开当前答题返回首页吗？"}</h4>
+              <p>“${esc(maxim)}”</p>
+            </div>
+          </div>
+          ${statsHtml}
+          <div class="exit-safe-pill">✓ 您的答题进度、错题本与全部群英卡牌存档均已自动安全保存</div>
+        </div>`,
+      actions: [
+        { label: isApp ? "继续留下来刷题" : "继续作答", onClick: () => {} },
+        { label: isApp ? "退出法鉴千年" : "确认离卷", secondary: true, onClick: onConfirm },
+      ],
+    });
+    const btns = mask.querySelectorAll(".modal-actions button");
+    if (btns[0]) btns[0].classList.remove("secondary");
+    return mask;
+  }
+
   // ---------- 存档导出/导入校验码 ----------
   function hashText(str) {
     let h = 5381;
@@ -906,7 +1025,7 @@
     return `<div class="pref-bar ${extraClass}">
       ${[["bgm", "背景音乐"], ["sfx", "交互音效"], ["haptic", "触控震感"]].map(([k, label]) =>
         `<button class="pref-btn ${p[k] ? "on" : "off"}" data-pref="${k}" title="${label}" aria-label="${label}">${icon(k)}</button>`).join("")}
-      <button class="pref-btn" data-open-settings="1" title="设置（护眼主题、字号、曲目与存档）" aria-label="设置">${icon("settings")}</button>
+      <button class="pref-btn" data-open-settings="1" title="${updateAlert.hasUpdate ? "有新版本尚未更新，点击立即更新！" : "设置（护眼主题、字号、曲目与存档）"}" aria-label="设置">${icon("settings")}<i class="pref-red-dot" ${updateAlert.hasUpdate ? "" : 'style="display:none"'}></i></button>
     </div>`;
   }
   function bindPrefs() {
@@ -934,36 +1053,32 @@
 
     const ERA_SHORT = { home: "序曲", xianqin: "先秦", qinhan: "秦汉", weijin: "魏晋", suitang: "隋唐", songyuan: "宋元", mingqing: "明清", jindai: "近代", timed: "竞速", exam: "考场" };
     const TABS = [
-      { id: "theme",    label: "浪漫主题", sub: "8 首",  desc: "全新 48 kHz 浪漫主义交响套曲（含首页入门序曲与七朝时代主题，自动播放）" },
-      { id: "pop",      label: "现代流行", sub: "4 首",  desc: "鲜明区别于古典交响的 4 首纯器乐流行伴奏（Neo-Pop / Funk / 都市迷幻 / 治愈风 · 仅手动点播）" },
-      { id: "symphony", label: "自带交响", sub: "7 首",  desc: "原有七大朝代中西合璧交响曲（48 kHz 立体声全离线内置）" },
-      { id: "sonata",   label: "自带奏鸣", sub: "7 首",  desc: "原有七大朝代舒缓室内奏鸣曲（适合静心精读与考场模拟）" },
-      { id: "synth",    label: "离线古风", sub: "10 套", desc: "纯 Web Audio 古筝/古琴/琵琶/编钟实时合成（零流量兜底）" },
+      { id: "theme",    label: "主题乐章", sub: "8 首",  desc: "首页序章与七朝时代主题乐章" },
+      { id: "pop",      label: "自选曲目", sub: "7 首",  desc: "轻盈现代自选曲目，仅在手动点播时播放" },
+      { id: "symphony", label: "交响乐章", sub: "7 首",  desc: "七大朝代宏阔器乐合奏" },
+      { id: "sonata",   label: "室内清韵", sub: "7 首",  desc: "七大朝代舒缓雅集清韵" },
+      { id: "synth",    label: "古风雅韵", sub: "10 套", desc: "纯离线古风丝竹合成曲库" },
     ];
     const curTabObj = TABS.find((x) => x.id === activeTab) || TABS[0];
 
     let items = [];
     if (activeTab === "synth") {
       items = Object.entries(synthTracks).map(([k, t]) => ({
-        lockKey: k, tag: ERA_SHORT[k] || "古风", kind: "synth",
-        name: t.name, desc: t.desc, badge: "合成", manual: false
+        lockKey: k, kind: "synth", name: t.name, desc: t.desc
       }));
     } else {
       items = Object.entries(ostTracks)
         .filter(([, t]) => t.kind === activeTab)
         .map(([k, t]) => ({
           lockKey: "ost:" + k,
-          tag: k === "pop-theme" ? "POP" : k === "pop-funk" ? "FUNK" : k === "pop-city" ? "迷幻" : k === "pop-healing" ? "治愈" : (k === "overture-main" ? "序曲" : (ERA_SHORT[t.era] || "乐章")),
           kind: t.kind,
-          name: t.name.replace(/（.*?）/g, "").trim(),
-          desc: t.desc,
-          badge: k === "overture-main" ? "入门自带" : t.manualOnly ? "仅手动点播" : t.kind === "theme" ? "浪漫交响" : t.kind === "symphony" ? "自带交响" : "自带奏鸣",
-          manual: !!t.manualOnly
+          name: t.name,
+          desc: t.desc
         }));
     }
 
     const mask = showModal({
-      title: "法鉴原声乐厅 · 26 首立体声 & 10 套古风",
+      title: "法鉴原声乐厅 · 29 首原声 & 10 套雅韵",
       bodyHtml: `
         <div class="mh-hall">
           <div class="mh-now-banner">
@@ -971,7 +1086,7 @@
             <div class="mh-now-meta">
               <div class="mh-now-kicker"><span class="mh-eq"><i></i><i></i><i></i></span><span>${isLocked ? "单曲循环锁定中" : "随朝代智能切曲中"}</span></div>
               <strong>${esc(curName)}</strong>
-              <small>${p.bgm ? "背景乐律已开启 · 48 kHz 离线内置" : "当前背景音乐已静音（点播曲目将自动开启）"}</small>
+              <small>${p.bgm ? "背景乐律已开启 · 全离线内置" : "当前背景音乐已静音（点播曲目将自动开启）"}</small>
             </div>
             ${isLocked ? `<button type="button" class="mh-restore-btn" data-mh-auto="1">恢复自动</button>` : ""}
           </div>
@@ -986,9 +1101,9 @@
             ${items.map((it) => {
               const isPlaying = curKey === it.lockKey;
               return `<button type="button" class="mh-track ${isPlaying ? "playing" : ""}" data-mh-play="${esc(it.lockKey)}">
-                <span class="mh-era-tag k-${it.kind}">${esc(it.tag)}</span>
+                <span class="mh-note-dot">♪</span>
                 <div class="mh-track-info">
-                  <div class="mh-track-title"><strong>${esc(it.name)}</strong><span class="mh-badge ${it.manual ? "manual" : ""}">${esc(it.badge)}</span></div>
+                  <div class="mh-track-title"><strong>${esc(it.name)}</strong></div>
                   <small>${esc(it.desc)}</small>
                 </div>
                 <span class="mh-play-pill">${isPlaying ? '<span class="mh-eq"><i></i><i></i><i></i></span>播放中' : "▶ 点播"}</span>
@@ -997,9 +1112,9 @@
           </div>
 
           <div class="mh-auto-box">
-            <h5>自动切曲风格偏好（未锁定单曲时生效 · 绝不自动播流行曲）</h5>
+            <h5>自动切曲偏好（未锁定单曲时生效）</h5>
             <div class="seg-row" style="grid-template-columns:repeat(5,1fr)">
-              ${[["auto", "智能乐章"], ["theme", "浪漫主题"], ["symphony", "自带交响"], ["sonata", "自带奏鸣"], ["synth", "离线古风"]].map(([k, lbl]) =>
+              ${[["auto", "智能乐章"], ["theme", "主题乐章"], ["symphony", "交响乐章"], ["sonata", "室内清韵"], ["synth", "古风雅韵"]].map(([k, lbl]) =>
                 `<button type="button" class="seg-btn ${bgmStyle === k && !isLocked ? "on" : ""}" data-mh-style="${k}">${lbl}</button>`).join("")}
             </div>
           </div>
@@ -1068,22 +1183,34 @@
             <div><b>连对斩杀动画与语录播报</b><small>答题连对时触发助阵名家 Cut-in 与配音；关闭后刷题更安静专注</small></div>
             <button type="button" class="switch-btn ${cutinOn ? "on" : ""}" id="btn-cutin">${cutinOn ? "已开启" : "已关闭"}</button>
           </div>
-          ${typeof AndroidHotUpdate !== "undefined" ? (() => {
+          ${(() => {
+            syncUpdateAlert();
             let hs = {};
-            try { hs = JSON.parse(AndroidHotUpdate.getStatus() || "{}"); } catch (_) {}
-            return `<div class="toggle-row" style="margin-top:8px">
-              <div><b>软件内热更新（无需装 APK）</b><small id="hot-ota-status">壳 Build ${hs.shellCode || APP_BUILD} · 资源 Build ${hs.hotVersion || APP_BUILD} · ${esc(hs.lastStatus || "就绪")}</small></div>
-              <button type="button" class="switch-btn on" id="btn-check-hot">检查更新</button>
+            if (typeof AndroidHotUpdate !== "undefined") {
+              try { hs = JSON.parse(AndroidHotUpdate.getStatus() || "{}"); } catch (_) {}
+            }
+            const hasUp = updateAlert.hasUpdate;
+            const statusTxt = hasUp
+              ? `⚠ 发现新版本 v${esc(updateAlert.remoteName || "最新")} 尚未更新，强烈建议立即更新！`
+              : (typeof AndroidHotUpdate !== "undefined"
+                ? `壳 Build ${hs.shellCode || APP_BUILD} · 资源 Build ${hs.hotVersion || APP_BUILD} · ${esc(hs.lastStatus || "当前已是最新版本")}`
+                : `当前版本 ${APP_VERSION}（Build ${APP_BUILD}）· 已是最新`);
+            return `<div class="toggle-row ${hasUp ? "update-urgent-row" : ""}" style="margin-top:8px">
+              <div>
+                <b>${hasUp ? '<i class="inline-red-dot"></i>' : ""}版本更新状态${typeof AndroidHotUpdate !== "undefined" ? "（软件内热更）" : ""}</b>
+                <small id="hot-ota-status" ${hasUp ? 'style="color:var(--red);font-weight:700"' : ""}>${statusTxt}</small>
+              </div>
+              <button type="button" class="switch-btn ${hasUp ? "urgent-btn" : "on"}" id="btn-check-hot">${hasUp ? "立即更新" : "检查更新"}</button>
             </div>`;
-          })() : ""}
+          })()}
         </div>
         <div class="set-group">
-          <h4>原声乐厅与音量 <small>浪漫主题 · 自带交响/奏鸣 · 自选流行</small></h4>
+          <h4>原声乐厅与音量 <small>29 首离线原声 · 10 套古风雅韵</small></h4>
           <button type="button" class="mh-mini-card" id="btn-open-musichall">
             <div class="mh-disc"></div>
             <div class="mh-mini-info">
               <strong>${esc(curName)}</strong>
-              <small><span>${isLocked ? "已锁定单曲" : "随朝代自动切换"}</span><span>· 含 8 首浪漫交响 + 4 首自选流行伴奏</span></small>
+              <small><span>${isLocked ? "已锁定单曲" : "随朝代自动切换"}</span><span>· 共 29 首离线原声曲目</span></small>
             </div>
             <span class="mh-mini-cta">♪ 选曲 ›</span>
           </button>
@@ -1143,15 +1270,17 @@
       };
     }
     const hotChkBtn = mask.querySelector("#btn-check-hot");
-    if (hotChkBtn && typeof AndroidHotUpdate !== "undefined") {
+    if (hotChkBtn) {
       hotChkBtn.onclick = () => {
-        AndroidHotUpdate.checkNow();
+        triggerUpdateAction();
         setTimeout(() => {
           const stEl = mask.querySelector("#hot-ota-status");
-          if (!stEl) return;
+          if (!stEl || typeof AndroidHotUpdate === "undefined") return;
           try {
             const hs = JSON.parse(AndroidHotUpdate.getStatus() || "{}");
-            stEl.textContent = `壳 Build ${hs.shellCode || APP_BUILD} · 资源 Build ${hs.hotVersion || APP_BUILD} · ${hs.lastStatus || "已检查"}`;
+            stEl.textContent = hs.hasUpdate
+              ? `⚠ 发现新版本 v${hs.remoteName || "最新"} 尚未更新，请立即更新！`
+              : `壳 Build ${hs.shellCode || APP_BUILD} · 资源 Build ${hs.hotVersion || APP_BUILD} · ${hs.lastStatus || "已检查"}`;
           } catch (_) {}
         }, 2500);
       };
@@ -2396,6 +2525,16 @@
             <button type="button" class="web-dl-more" data-act="webdl">说明</button>
           </div>
         </div>` : ""}
+        <div class="update-alert-card" id="home-update-alert" style="display:${updateAlert.hasUpdate ? "flex" : "none"}">
+          <div class="ua-left">
+            <span class="ua-dot"></span>
+            <div>
+              <b>发现新版本 <em data-ua-ver="1">${updateAlert.remoteName ? "v" + esc(updateAlert.remoteName) : "最新"}</em> 尚未更新</b>
+              <small>建议立即更新，以获取最新题库、宣传画廊与体验优化！</small>
+            </div>
+          </div>
+          <button type="button" class="ua-btn" data-act="do-update">立即更新 →</button>
+        </div>
         <div class="daily-strip">
           <div class="daily-left">
             <div class="daily-ring" style="--p:${dailyPct}"><span>${Math.min(d.count, DAILY_GOAL)}</span></div>
@@ -2408,6 +2547,33 @@
             ${tp > 0 ? '<i class="dot"></i>' : ""}法史群英谱 · ${tp > 0 ? `待开 ${tp} 包` : `${ownedCardCount()}/${CARDS.length}`} ›
           </button>
         </div>
+        <section class="era-gallery-card" aria-label="七朝法史时代宣传画廊">
+          <div class="eg-stage" id="eg-stage">
+            <img id="eg-img" src="${eraPosterSrc(ERA_POSTERS[homePosterIdx].file)}" alt="${esc(ERA_POSTERS[homePosterIdx].name)}" />
+            <div class="eg-scrim"></div>
+            <button type="button" class="eg-nav prev" data-eg-step="-1" aria-label="上一朝">‹</button>
+            <button type="button" class="eg-nav next" data-eg-step="1" aria-label="下一朝">›</button>
+            <div class="eg-overlay">
+              <div class="eg-top-row">
+                <span class="eg-tag" id="eg-tag">${esc(ERA_POSTERS[homePosterIdx].tag)}</span>
+                <span class="eg-idx" id="eg-idx">${homePosterIdx + 1} / ${ERA_POSTERS.length}</span>
+              </div>
+              <div class="eg-bottom-row">
+                <div>
+                  <h3 id="eg-title">${esc(ERA_POSTERS[homePosterIdx].name)}</h3>
+                  <p id="eg-sub">${esc(ERA_POSTERS[homePosterIdx].sub)}</p>
+                </div>
+                <div class="eg-acts">
+                  <button type="button" class="eg-btn primary" data-eg-play="1">闯关此朝 →</button>
+                  <button type="button" class="eg-btn" data-eg-zoom="1">赏析</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="eg-dots" id="eg-dots">
+            ${ERA_POSTERS.map((ep, i) => `<button type="button" class="eg-dot ${i === homePosterIdx ? "on" : ""}" data-eg-go="${i}">${esc(ep.name.split("·")[0].trim())}</button>`).join("")}
+          </div>
+        </section>
         ${asCard ? `
         <div class="assist-banner">
           <button type="button" class="assist-thumb" data-act="assist-cutin" data-silent="1" title="点击试播 P5 斩杀 Cut-in">
@@ -2462,6 +2628,55 @@
     on("theme-picker", openThemePicker);
     on("music-hall", () => openMusicHall("theme"));
     on("titles", openTitlePicker);
+    const uaBtn = app.querySelector('[data-act="do-update"]');
+    if (uaBtn) uaBtn.onclick = triggerUpdateAction;
+    // 七朝时代宣传画廊交互与自动轮播
+    clearInterval(homePosterTimer);
+    const setPosterSlide = (idx) => {
+      homePosterIdx = (idx + ERA_POSTERS.length) % ERA_POSTERS.length;
+      const ep = ERA_POSTERS[homePosterIdx];
+      const img = app.querySelector("#eg-img");
+      if (!img) return;
+      img.classList.add("fading");
+      setTimeout(() => {
+        if (!img.isConnected) return;
+        img.src = eraPosterSrc(ep.file);
+        img.alt = ep.name;
+        img.classList.remove("fading");
+      }, 140);
+      const tEl = app.querySelector("#eg-title"); if (tEl) tEl.textContent = ep.name;
+      const sEl = app.querySelector("#eg-sub"); if (sEl) sEl.textContent = ep.sub;
+      const gEl = app.querySelector("#eg-tag"); if (gEl) gEl.textContent = ep.tag;
+      const iEl = app.querySelector("#eg-idx"); if (iEl) iEl.textContent = `${homePosterIdx + 1} / ${ERA_POSTERS.length}`;
+      app.querySelectorAll("[data-eg-go]").forEach((d, di) => d.classList.toggle("on", di === homePosterIdx));
+    };
+    app.querySelectorAll("[data-eg-step]").forEach((b) => {
+      b.onclick = () => { clearInterval(homePosterTimer); setPosterSlide(homePosterIdx + Number(b.dataset.egStep)); };
+    });
+    app.querySelectorAll("[data-eg-go]").forEach((b) => {
+      b.onclick = () => { clearInterval(homePosterTimer); setPosterSlide(Number(b.dataset.egGo)); };
+    });
+    const egPlay = app.querySelector("[data-eg-play]");
+    if (egPlay) egPlay.onclick = () => {
+      clearInterval(homePosterTimer);
+      const ep = ERA_POSTERS[homePosterIdx];
+      const eraIdx = ERAS.findIndex((e) => e.id === ep.era);
+      if (eraIdx >= 0 && eraIdx < store.unlocked) startLevel(ep.era);
+      else startFreeQuizForEra(ep.era);
+    };
+    const egZoom = app.querySelector("[data-eg-zoom]");
+    if (egZoom) egZoom.onclick = () => {
+      clearInterval(homePosterTimer);
+      const ep = ERA_POSTERS[homePosterIdx];
+      const mask = document.createElement("div");
+      mask.className = "lightbox-mask";
+      mask.innerHTML = `<div class="lightbox-card" style="max-width:min(94vw,760px)"><img src="${eraPosterSrc(ep.file)}" alt="${esc(ep.name)}" style="width:100%;border-radius:16px;box-shadow:0 16px 44px rgba(0,0,0,.55)" /><p style="margin-top:12px">${esc(ep.name)} · ${esc(ep.tag)}</p><small>${esc(ep.sub)} · 点击任意处关闭</small></div>`;
+      mask.onclick = () => mask.remove();
+      document.body.appendChild(mask);
+    };
+    homePosterTimer = setInterval(() => {
+      if (app.querySelector("#eg-img") && !activeModal && !document.hidden) setPosterSlide(homePosterIdx + 1);
+    }, 6200);
     if (asCard) {
       app.querySelectorAll('[data-act="assist-cutin"]').forEach((b) => { b.onclick = () => showStreakCutin(0, asCard); });
       const av = app.querySelector('[data-act="assist-voice"]');
@@ -4609,12 +4824,16 @@
     if (lb) { lb.remove(); return true; }
     if (activeModal) { closeModal(); return true; }
     if (game && game.userPaused) { toggleTimedPause(false); return true; }
-    if (app.querySelector(".hero")) return false;
+    if (app.querySelector(".hero")) {
+      if (typeof AndroidApp !== "undefined") {
+        openExitDialog({ mode: "app", onConfirm: () => AndroidApp.exitApp() });
+        return true;
+      }
+      return false;
+    }
     if (game && !app.querySelector(".result")) {
-      showConfirm({
-        title: "退出当前作答",
-        message: "确定离开当前答题并返回首页吗？（闯关与模拟考进度会自动保留）",
-        confirmText: "返回首页",
+      openExitDialog({
+        mode: "quiz",
         onConfirm: () => { stopTimer(); game = null; renderHome(); },
       });
       return true;
@@ -4779,10 +4998,8 @@
     app.querySelector(".back").onclick = () => {
       if (game.run) { renderLevels(); return; }
       if (isExam) { persistExamDraft(); renderExamMenu(); return; }
-      showConfirm({
-        title: "退出本局",
-        message: "确定退出本局吗？已答的题目会保留学习记录与卡包进度。",
-        confirmText: "确定退出",
+      openExitDialog({
+        mode: "quiz",
         onConfirm: renderHome,
       });
     };
