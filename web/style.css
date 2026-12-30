@@ -1795,143 +1795,269 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
   .hero .mast{padding-top:max(8px,env(safe-area-inset-top))}
 }
 
-/* ===== v5.7.3 典藏级抽卡卡片边框升级（四阶金属渐变外框 + 描金内框 + 雅致角纹） ===== */
+/* ===== v5.7.4 立体浮雕实体卡框（厚重金属倒角 + 卡身物理厚度边 + 画芯内凹深槽 + 四角立体铆钉 + 3D 倾角反光） ===== */
 .hcard[data-rarity="R"],.ccard[data-rarity="R"]{
-  --card-rim:linear-gradient(135deg,#d8ebe1 0%,#5f947f 34%,#264539 68%,#9ec7b6 100%);
-  --card-inner:rgba(212,235,224,.36);
-  --card-corner:rgba(226,245,236,.68);
-  --card-glow:rgba(78,136,112,.22);
+  --card-rim:linear-gradient(140deg,#eefaf3 0%,#8ec2ad 18%,#3a6655 48%,#b4d9c9 74%,#254539 100%);
+  --card-side:#234035;--card-side-deep:#13241d;
+  --card-hi:rgba(235,250,242,.74);--card-sh:rgba(8,22,16,.80);
+  --card-inner-hi:rgba(226,246,236,.64);--card-inner-sh:rgba(12,30,22,.72);
+  --card-stud:radial-gradient(circle at 32% 28%,#ffffff 0%,#bfe3d3 36%,#4b7e6b 72%,#193027 100%);
+  --card-corner:rgba(226,245,236,.72);--card-glow:rgba(78,136,112,.26);
 }
 .hcard[data-rarity="SR"],.ccard[data-rarity="SR"]{
-  --card-rim:linear-gradient(135deg,#e4f4ff 0%,#5fa4f0 28%,#1c4786 56%,#9ed0ff 82%,#3a78c4 100%);
-  --card-inner:rgba(190,224,255,.52);
-  --card-corner:rgba(224,242,255,.84);
-  --card-glow:rgba(83,140,212,.34);
+  --card-rim:linear-gradient(140deg,#f0f9ff 0%,#88c2ff 18%,#245499 48%,#b6dcff 74%,#163566 100%);
+  --card-side:#1b437d;--card-side-deep:#0e2447;
+  --card-hi:rgba(232,246,255,.84);--card-sh:rgba(6,18,42,.84);
+  --card-inner-hi:rgba(218,238,255,.76);--card-inner-sh:rgba(8,22,52,.76);
+  --card-stud:radial-gradient(circle at 32% 28%,#ffffff 0%,#b8dcff 35%,#3f7bc7 70%,#122b52 100%);
+  --card-corner:rgba(224,242,255,.86);--card-glow:rgba(83,140,212,.38);
 }
 .hcard[data-rarity="SSR"],.ccard[data-rarity="SSR"]{
-  --card-rim:linear-gradient(135deg,#ffe2cf 0%,#f06848 26%,#9c1d12 52%,#f7b072 78%,#cf3622 100%);
-  --card-inner:rgba(255,204,174,.62);
-  --card-corner:rgba(255,232,206,.90);
-  --card-glow:rgba(232,88,62,.42);
+  --card-rim:linear-gradient(140deg,#fff0e4 0%,#f78362 18%,#9c1d12 46%,#f8ba82 72%,#6b1008 100%);
+  --card-side:#8c1a10;--card-side-deep:#4a0b06;
+  --card-hi:rgba(255,232,216,.88);--card-sh:rgba(48,6,2,.86);
+  --card-inner-hi:rgba(255,222,202,.82);--card-inner-sh:rgba(56,10,6,.78);
+  --card-stud:radial-gradient(circle at 32% 28%,#fff9f2 0%,#ffd0b0 34%,#d6462e 70%,#570c06 100%);
+  --card-corner:rgba(255,232,206,.92);--card-glow:rgba(232,88,62,.46);
 }
 .hcard[data-rarity="UR"],.ccard[data-rarity="UR"]{
-  --card-rim:linear-gradient(135deg,#fff9d6 0%,#f7cb52 22%,#a9680c 48%,#ffefaa 74%,#d49218 100%);
-  --card-inner:rgba(255,234,154,.78);
-  --card-corner:rgba(255,248,208,.96);
-  --card-glow:rgba(247,203,82,.54);
+  --card-rim:linear-gradient(140deg,#fffdf0 0%,#ffe074 16%,#9e5e07 45%,#fff2b2 70%,#6e3e03 100%);
+  --card-side:#8a5308;--card-side-deep:#472802;
+  --card-hi:rgba(255,252,226,.95);--card-sh:rgba(54,28,0,.88);
+  --card-inner-hi:rgba(255,244,184,.90);--card-inner-sh:rgba(66,34,0,.80);
+  --card-stud:radial-gradient(circle at 32% 28%,#ffffff 0%,#fff0a8 32%,#d8951a 68%,#593202 100%);
+  --card-corner:rgba(255,248,208,.96);--card-glow:rgba(247,203,82,.56);
 }
 
-/* 抽卡正面卡：金属渐变外框 + 同心描金细框 + 四角精雕角纹 */
+/* 抽卡正面卡：厚重物理金属倒角 + 卡身 3D 厚度边 + 画芯内凹阴影 + 四角立体铆钉 */
 .hcard .hcard-front{
-  border:2.5px solid transparent;
-  background:linear-gradient(155deg,var(--cbg,#f7f3e8),var(--cbg,#f7f3e8)) padding-box,var(--card-rim,linear-gradient(135deg,#d8ebe1,#5f947f)) border-box;
-  box-shadow:0 10px 26px rgba(0,0,0,.42),0 0 18px var(--card-glow,rgba(0,0,0,.18)),inset 0 0 0 1px rgba(255,255,255,.22);
+  border:4.5px solid transparent;
+  background:linear-gradient(155deg,var(--cbg,#f7f3e8),var(--cbg,#f7f3e8)) padding-box,var(--card-rim,linear-gradient(140deg,#eefaf3,#3a6655)) border-box;
+  box-shadow:
+    0 2px 0 var(--card-side,#234035),
+    0 4.5px 0 var(--card-side-deep,#13241d),
+    0 14px 28px rgba(0,0,0,.58),
+    0 0 20px var(--card-glow,rgba(0,0,0,.2)),
+    inset 1.5px 1.5px 1px var(--card-hi,rgba(255,255,255,.72)),
+    inset -1.5px -2px 2px var(--card-sh,rgba(0,0,0,.78)),
+    inset 0 5px 11px rgba(0,0,0,.64),
+    inset 0 -2px 5px rgba(255,255,255,.16);
 }
 .hcard[data-rarity="UR"] .hcard-front{
-  border-width:3px;
+  border-width:5px;
   background:linear-gradient(155deg,#fff8e2,#f6e1a7 52%,#fcedc5) padding-box,var(--card-rim) border-box;
-  box-shadow:0 12px 28px rgba(0,0,0,.48),0 0 24px var(--card-glow),inset 0 0 0 1px rgba(255,250,224,.55);
+  box-shadow:
+    0 2.5px 0 var(--card-side),
+    0 5px 0 var(--card-side-deep),
+    0 16px 32px rgba(0,0,0,.62),
+    0 0 26px var(--card-glow),
+    inset 1.5px 1.5px 1px var(--card-hi),
+    inset -1.5px -2px 2px var(--card-sh),
+    inset 0 5px 12px rgba(0,0,0,.62),
+    inset 0 -2px 6px rgba(255,244,196,.24);
 }
 .hcard[data-rarity="SSR"] .hcard-front{
   background:linear-gradient(160deg,#fff3ee,#f8dcd2) padding-box,var(--card-rim) border-box;
-  box-shadow:0 10px 26px rgba(0,0,0,.44),0 0 18px var(--card-glow),inset 0 0 0 1px rgba(255,222,206,.35);
 }
 .hcard.has-art .hcard-front{
-  background:linear-gradient(#151c1b,#151c1b) padding-box,var(--card-rim,linear-gradient(135deg,#d8ebe1,#5f947f)) border-box;
+  background:linear-gradient(#151c1b,#151c1b) padding-box,var(--card-rim,linear-gradient(140deg,#eefaf3,#3a6655)) border-box;
 }
-.hcard.has-art .hc-top{padding:10px 10px 0}
-.hcard.has-art .hc-foot{padding:8px 10px 11px}
+.hcard.has-art .hc-top{padding:11px 11px 0}
+.hcard.has-art .hc-foot{padding:8px 11px 12px}
 .hcard .hcard-front:after{
-  content:"";position:absolute;inset:5px;border-radius:10px;border:1px solid var(--card-inner,rgba(255,255,255,.32));
+  content:"";position:absolute;inset:5px;border-radius:9px;
+  border-width:1.5px;border-style:solid;
+  border-top-color:var(--card-inner-hi);border-left-color:var(--card-inner-hi);
+  border-bottom-color:var(--card-inner-sh);border-right-color:var(--card-inner-sh);
+  box-shadow:inset 1px 1px 1px rgba(255,255,255,.34),inset -1px -1px 1.5px rgba(0,0,0,.56),0 1px 1px rgba(255,255,255,.18);
   background:
-    linear-gradient(var(--card-corner),var(--card-corner)) left top/12px 1.5px no-repeat,
-    linear-gradient(var(--card-corner),var(--card-corner)) left top/1.5px 12px no-repeat,
-    linear-gradient(var(--card-corner),var(--card-corner)) right top/12px 1.5px no-repeat,
-    linear-gradient(var(--card-corner),var(--card-corner)) right top/1.5px 12px no-repeat,
-    linear-gradient(var(--card-corner),var(--card-corner)) left bottom/12px 1.5px no-repeat,
-    linear-gradient(var(--card-corner),var(--card-corner)) left bottom/1.5px 12px no-repeat,
-    linear-gradient(var(--card-corner),var(--card-corner)) right bottom/12px 1.5px no-repeat,
-    linear-gradient(var(--card-corner),var(--card-corner)) right bottom/1.5px 12px no-repeat;
+    var(--card-stud) 3px 3px/6px 6px no-repeat,
+    var(--card-stud) calc(100% - 3px) 3px/6px 6px no-repeat,
+    var(--card-stud) 3px calc(100% - 3px)/6px 6px no-repeat,
+    var(--card-stud) calc(100% - 3px) calc(100% - 3px)/6px 6px no-repeat,
+    linear-gradient(var(--card-corner),var(--card-corner)) left top/13px 1.5px no-repeat,
+    linear-gradient(var(--card-corner),var(--card-corner)) left top/1.5px 13px no-repeat,
+    linear-gradient(var(--card-corner),var(--card-corner)) right top/13px 1.5px no-repeat,
+    linear-gradient(var(--card-corner),var(--card-corner)) right top/1.5px 13px no-repeat,
+    linear-gradient(var(--card-corner),var(--card-corner)) left bottom/13px 1.5px no-repeat,
+    linear-gradient(var(--card-corner),var(--card-corner)) left bottom/1.5px 13px no-repeat,
+    linear-gradient(var(--card-corner),var(--card-corner)) right bottom/13px 1.5px no-repeat,
+    linear-gradient(var(--card-corner),var(--card-corner)) right bottom/1.5px 13px no-repeat;
   pointer-events:none;z-index:4;
 }
-.hcard[data-rarity="UR"] .hcard-front:after{box-shadow:inset 0 0 16px rgba(255,214,102,.32)}
-.hcard[data-rarity="SSR"] .hcard-front:after{box-shadow:inset 0 0 10px rgba(240,104,72,.22)}
+.hcard[data-rarity="UR"] .hcard-front:after{
+  box-shadow:inset 1px 1px 1px rgba(255,250,224,.46),inset -1px -1px 2px rgba(42,20,0,.64),inset 0 0 18px rgba(255,214,102,.32),0 1px 1px rgba(255,244,196,.24);
+}
+.hcard[data-rarity="SSR"] .hcard-front:after{
+  box-shadow:inset 1px 1px 1px rgba(255,226,210,.38),inset -1px -1px 2px rgba(48,8,4,.62),inset 0 0 12px rgba(240,104,72,.24),0 1px 1px rgba(255,210,190,.2);
+}
 
-/* 抽卡背面卡：同步升级四阶金属双框（保留星盘流光旋转） */
+/* 抽卡正面 3D 物理倾角交互与动态高光反射 */
+.hc-3d-glare{
+  position:absolute;inset:0;pointer-events:none;z-index:5;opacity:0;
+  transition:opacity .2s ease;mix-blend-mode:screen;
+  background:radial-gradient(circle at var(--gx,50%) var(--gy,30%),rgba(255,252,232,.44) 0%,rgba(255,224,132,.18) 28%,transparent 62%);
+}
+.hcard.tilting .hc-3d-glare{opacity:1}
+.hcard.flipped:not(.tilting) .hcard-inner{transition:transform .42s cubic-bezier(.22,1,.36,1)}
+.hcard.tilting .hcard-inner{
+  transition:transform .08s linear;
+  transform:rotateY(calc(180deg + var(--ry,0deg))) rotateX(var(--rx,0deg)) translateZ(6px);
+}
+
+/* 抽卡背面卡：厚重浮雕卡板 + 立体凸起印章徽章 */
 .hcard .hcard-back{
-  border:2.5px solid transparent;
-  background:linear-gradient(155deg,#222b29,#121817) padding-box,var(--card-rim,linear-gradient(135deg,#9aa8a1,#4b5954)) border-box;
-  box-shadow:0 10px 24px rgba(0,0,0,.44),0 0 18px var(--card-glow,transparent),inset 0 0 0 4px rgba(10,14,13,.65),inset 0 0 0 5px var(--card-inner,rgba(214,208,190,.35));
+  border:4.5px solid transparent;
+  background:linear-gradient(155deg,#222b29,#121817) padding-box,var(--card-rim,linear-gradient(140deg,#eefaf3,#3a6655)) border-box;
+  box-shadow:
+    0 2px 0 var(--card-side,#234035),
+    0 4.5px 0 var(--card-side-deep,#13241d),
+    0 14px 26px rgba(0,0,0,.56),
+    0 0 20px var(--card-glow,transparent),
+    inset 1.5px 1.5px 1px var(--card-hi,rgba(255,255,255,.65)),
+    inset -1.5px -2px 2px var(--card-sh,rgba(0,0,0,.78)),
+    inset 0 0 0 5px rgba(10,14,13,.72),
+    inset 0 0 0 6.5px var(--card-inner-hi,rgba(214,208,190,.42));
 }
 .hcard[data-rarity="SR"] .hcard-back{background:radial-gradient(circle at 50% 42%,#19304d,#0f1826 72%) padding-box,var(--card-rim) border-box}
 .hcard[data-rarity="SSR"] .hcard-back{background:radial-gradient(circle at 50% 42%,#481915,#190d0d 72%) padding-box,var(--card-rim) border-box}
 .hcard[data-rarity="UR"] .hcard-back{
-  border-width:3px;
+  border-width:5px;
   background:radial-gradient(circle at 50% 42%,#4e3711,#1b1407 72%) padding-box,var(--card-rim) border-box;
 }
+.hcard-back i{
+  box-shadow:0 3px 8px rgba(0,0,0,.6),0 0 18px currentColor,inset 1.5px 1.5px 2px rgba(255,255,255,.55),inset -1.5px -2px 3px rgba(0,0,0,.65);
+}
 
-/* 群英图鉴小卡：轻巧金属渐变外框 + 精细内描边（未解锁保持克制哑光） */
+/* 群英图鉴小卡：实体 3D 浮雕金属卡框 + 厚度底座 + 四角微铆钉（未解锁克制哑光） */
 .ccard:not(.locked){
-  border:2px solid transparent;
-  background:linear-gradient(155deg,var(--cbg,var(--surface)),var(--cbg,var(--surface))) padding-box,var(--card-rim,linear-gradient(135deg,#d8ebe1,#5f947f)) border-box;
-  box-shadow:0 5px 16px rgba(0,0,0,.22),0 0 10px var(--card-glow,transparent);
+  border:3px solid transparent;
+  background:linear-gradient(155deg,var(--cbg,var(--surface)),var(--cbg,var(--surface))) padding-box,var(--card-rim,linear-gradient(140deg,#eefaf3,#3a6655)) border-box;
+  box-shadow:
+    0 1.5px 0 var(--card-side,#234035),
+    0 3px 0 var(--card-side-deep,#13241d),
+    0 8px 18px rgba(0,0,0,.32),
+    0 0 10px var(--card-glow,transparent),
+    inset 1px 1px 0 var(--card-hi,rgba(255,255,255,.65)),
+    inset -1px -1.5px 1.5px var(--card-sh,rgba(0,0,0,.74)),
+    inset 0 3px 7px rgba(0,0,0,.55);
 }
 .ccard[data-rarity="UR"]:not(.locked){
-  border-width:2.5px;
+  border-width:3.5px;
   background:linear-gradient(155deg,#fff8e2,#f6e1a7) padding-box,var(--card-rim) border-box;
-  box-shadow:0 6px 18px rgba(0,0,0,.26),0 0 14px var(--card-glow);
+  box-shadow:
+    0 2px 0 var(--card-side),
+    0 3.5px 0 var(--card-side-deep),
+    0 9px 20px rgba(0,0,0,.36),
+    0 0 15px var(--card-glow),
+    inset 1px 1px 0 var(--card-hi),
+    inset -1px -1.5px 1.5px var(--card-sh),
+    inset 0 3px 7px rgba(0,0,0,.55);
 }
 .ccard.has-art:not(.locked){
-  background:linear-gradient(#161d1c,#161d1c) padding-box,var(--card-rim,linear-gradient(135deg,#d8ebe1,#5f947f)) border-box;
+  background:linear-gradient(#161d1c,#161d1c) padding-box,var(--card-rim,linear-gradient(140deg,#eefaf3,#3a6655)) border-box;
 }
 .ccard:not(.locked):after{
-  content:"";position:absolute;inset:3.5px;border-radius:10px;border:1px solid var(--card-inner,rgba(255,255,255,.32));pointer-events:none;z-index:4;
+  content:"";position:absolute;inset:3.5px;border-radius:9px;
+  border-width:1px;border-style:solid;
+  border-top-color:var(--card-inner-hi);border-left-color:var(--card-inner-hi);
+  border-bottom-color:var(--card-inner-sh);border-right-color:var(--card-inner-sh);
+  background:
+    var(--card-stud) 2px 2px/4.5px 4.5px no-repeat,
+    var(--card-stud) calc(100% - 2px) 2px/4.5px 4.5px no-repeat,
+    var(--card-stud) 2px calc(100% - 2px)/4.5px 4.5px no-repeat,
+    var(--card-stud) calc(100% - 2px) calc(100% - 2px)/4.5px 4.5px no-repeat;
+  pointer-events:none;z-index:4;
 }
-.ccard.has-art:not(.locked) .hc-top{padding:7px 7px 0}
-.ccard.has-art:not(.locked) .hc-foot{padding:5px 6px 7px}
+.ccard.has-art:not(.locked) .hc-top{padding:8px 8px 0}
+.ccard.has-art:not(.locked) .hc-foot{padding:5px 7px 8px}
 .ccard.has-art.locked{border:1.5px solid color-mix(in srgb,var(--rule) 85%,transparent);background:#161d1c}
 @media(hover:hover){
-  .ccard:not(.locked):hover{box-shadow:0 10px 24px rgba(0,0,0,.32),0 0 16px var(--card-glow,rgba(0,0,0,.12))}
+  .ccard:not(.locked):hover{
+    transform:translateY(-3px);
+    box-shadow:
+      0 2px 0 var(--card-side,#234035),
+      0 4px 0 var(--card-side-deep,#13241d),
+      0 13px 26px rgba(0,0,0,.42),
+      0 0 18px var(--card-glow,rgba(0,0,0,.14)),
+      inset 1px 1px 0 var(--card-hi,rgba(255,255,255,.7)),
+      inset -1px -1.5px 1.5px var(--card-sh,rgba(0,0,0,.75)),
+      inset 0 3px 7px rgba(0,0,0,.55);
+  }
 }
 
-/* UR / SSR 传世出金特写大卡 & 3D 赏析大图：典藏重工鎏金双框 + 精致四角 */
+/* UR / SSR 传世出金特写大卡 & 3D 赏析大图：重工 3D 浮雕金框 + 立体包角铆钉 */
 .rs-card{
-  border:3.5px solid transparent;border-radius:16px;
-  background:linear-gradient(#15120b,#15120b) padding-box,linear-gradient(135deg,#fff9d6 0%,#f7cb52 22%,#a9680c 48%,#ffefaa 74%,#d49218 100%) border-box;
-  box-shadow:0 0 48px rgba(247,203,82,.58),0 24px 60px rgba(0,0,0,.78),inset 0 0 0 1px rgba(255,250,224,.45);
+  border:5.5px solid transparent;border-radius:17px;
+  background:linear-gradient(#15120b,#15120b) padding-box,linear-gradient(140deg,#fffdf0 0%,#ffe074 16%,#9e5e07 45%,#fff2b2 70%,#6e3e03 100%) border-box;
+  box-shadow:
+    0 3px 0 #8a5308,
+    0 6px 0 #472802,
+    0 0 52px rgba(247,203,82,.60),
+    0 26px 62px rgba(0,0,0,.82),
+    inset 2px 2px 1.5px rgba(255,252,226,.92),
+    inset -2px -2.5px 3px rgba(48,22,0,.86),
+    inset 0 7px 14px rgba(0,0,0,.68);
 }
 .rarity-showcase.ssr .rs-card{
-  background:linear-gradient(#190d0d,#190d0d) padding-box,linear-gradient(135deg,#ffe2cf 0%,#f06848 26%,#9c1d12 52%,#f7b072 78%,#cf3622 100%) border-box;
-  box-shadow:0 0 40px rgba(232,88,62,.54),0 24px 60px rgba(0,0,0,.78),inset 0 0 0 1px rgba(255,222,206,.38);
+  background:linear-gradient(#190d0d,#190d0d) padding-box,linear-gradient(140deg,#fff0e4 0%,#f78362 18%,#9c1d12 46%,#f8ba82 72%,#6b1008 100%) border-box;
+  box-shadow:
+    0 3px 0 #8c1a10,
+    0 6px 0 #4a0b06,
+    0 0 44px rgba(232,88,62,.56),
+    0 26px 62px rgba(0,0,0,.82),
+    inset 2px 2px 1.5px rgba(255,232,216,.88),
+    inset -2px -2.5px 3px rgba(48,6,2,.86),
+    inset 0 7px 14px rgba(0,0,0,.68);
 }
 .rs-card:after{
-  content:"";position:absolute;inset:7px;border-radius:10px;border:1.2px solid rgba(255,236,166,.78);
+  content:"";position:absolute;inset:7px;border-radius:10px;
+  border-width:1.5px;border-style:solid;
+  border-top-color:rgba(255,248,204,.92);border-left-color:rgba(255,244,190,.86);
+  border-bottom-color:rgba(68,36,0,.82);border-right-color:rgba(68,36,0,.78);
   background:
-    linear-gradient(#fff6cf,#fff6cf) left top/16px 2px no-repeat,
-    linear-gradient(#fff6cf,#fff6cf) left top/2px 16px no-repeat,
-    linear-gradient(#fff6cf,#fff6cf) right top/16px 2px no-repeat,
-    linear-gradient(#fff6cf,#fff6cf) right top/2px 16px no-repeat,
-    linear-gradient(#fff6cf,#fff6cf) left bottom/16px 2px no-repeat,
-    linear-gradient(#fff6cf,#fff6cf) left bottom/2px 16px no-repeat,
-    linear-gradient(#fff6cf,#fff6cf) right bottom/16px 2px no-repeat,
-    linear-gradient(#fff6cf,#fff6cf) right bottom/2px 16px no-repeat;
-  box-shadow:inset 0 0 22px rgba(255,216,108,.28);pointer-events:none;z-index:6;
+    radial-gradient(circle at 32% 28%,#ffffff 0%,#fff0a8 32%,#d8951a 68%,#593202 100%) 4px 4px/8px 8px no-repeat,
+    radial-gradient(circle at 32% 28%,#ffffff 0%,#fff0a8 32%,#d8951a 68%,#593202 100%) calc(100% - 4px) 4px/8px 8px no-repeat,
+    radial-gradient(circle at 32% 28%,#ffffff 0%,#fff0a8 32%,#d8951a 68%,#593202 100%) 4px calc(100% - 4px)/8px 8px no-repeat,
+    radial-gradient(circle at 32% 28%,#ffffff 0%,#fff0a8 32%,#d8951a 68%,#593202 100%) calc(100% - 4px) calc(100% - 4px)/8px 8px no-repeat,
+    linear-gradient(#fff6cf,#fff6cf) left top/18px 2px no-repeat,
+    linear-gradient(#fff6cf,#fff6cf) left top/2px 18px no-repeat,
+    linear-gradient(#fff6cf,#fff6cf) right top/18px 2px no-repeat,
+    linear-gradient(#fff6cf,#fff6cf) right top/2px 18px no-repeat,
+    linear-gradient(#fff6cf,#fff6cf) left bottom/18px 2px no-repeat,
+    linear-gradient(#fff6cf,#fff6cf) left bottom/2px 18px no-repeat,
+    linear-gradient(#fff6cf,#fff6cf) right bottom/18px 2px no-repeat,
+    linear-gradient(#fff6cf,#fff6cf) right bottom/2px 18px no-repeat;
+  box-shadow:inset 1px 1px 1.5px rgba(255,252,232,.46),inset -1.5px -1.5px 2px rgba(48,22,0,.72),inset 0 0 22px rgba(255,216,108,.30);
+  pointer-events:none;z-index:6;
 }
 .rarity-showcase.ssr .rs-card:after{
-  border-color:rgba(255,204,174,.68);
+  border-top-color:rgba(255,224,206,.86);border-left-color:rgba(255,216,196,.8);
+  border-bottom-color:rgba(60,10,6,.82);border-right-color:rgba(60,10,6,.78);
   background:
-    linear-gradient(#ffe5d4,#ffe5d4) left top/16px 2px no-repeat,
-    linear-gradient(#ffe5d4,#ffe5d4) left top/2px 16px no-repeat,
-    linear-gradient(#ffe5d4,#ffe5d4) right top/16px 2px no-repeat,
-    linear-gradient(#ffe5d4,#ffe5d4) right top/2px 16px no-repeat,
-    linear-gradient(#ffe5d4,#ffe5d4) left bottom/16px 2px no-repeat,
-    linear-gradient(#ffe5d4,#ffe5d4) left bottom/2px 16px no-repeat,
-    linear-gradient(#ffe5d4,#ffe5d4) right bottom/16px 2px no-repeat,
-    linear-gradient(#ffe5d4,#ffe5d4) right bottom/2px 16px no-repeat;
-  box-shadow:inset 0 0 18px rgba(240,104,72,.24);
+    radial-gradient(circle at 32% 28%,#fff9f2 0%,#ffd0b0 34%,#d6462e 70%,#570c06 100%) 4px 4px/8px 8px no-repeat,
+    radial-gradient(circle at 32% 28%,#fff9f2 0%,#ffd0b0 34%,#d6462e 70%,#570c06 100%) calc(100% - 4px) 4px/8px 8px no-repeat,
+    radial-gradient(circle at 32% 28%,#fff9f2 0%,#ffd0b0 34%,#d6462e 70%,#570c06 100%) 4px calc(100% - 4px)/8px 8px no-repeat,
+    radial-gradient(circle at 32% 28%,#fff9f2 0%,#ffd0b0 34%,#d6462e 70%,#570c06 100%) calc(100% - 4px) calc(100% - 4px)/8px 8px no-repeat,
+    linear-gradient(#ffe5d4,#ffe5d4) left top/18px 2px no-repeat,
+    linear-gradient(#ffe5d4,#ffe5d4) left top/2px 18px no-repeat,
+    linear-gradient(#ffe5d4,#ffe5d4) right top/18px 2px no-repeat,
+    linear-gradient(#ffe5d4,#ffe5d4) right top/2px 18px no-repeat,
+    linear-gradient(#ffe5d4,#ffe5d4) left bottom/18px 2px no-repeat,
+    linear-gradient(#ffe5d4,#ffe5d4) left bottom/2px 18px no-repeat,
+    linear-gradient(#ffe5d4,#ffe5d4) right bottom/18px 2px no-repeat,
+    linear-gradient(#ffe5d4,#ffe5d4) right bottom/2px 18px no-repeat;
+  box-shadow:inset 1px 1px 1.5px rgba(255,232,216,.40),inset -1.5px -1.5px 2px rgba(48,6,2,.72),inset 0 0 18px rgba(240,104,72,.26);
 }
 .lightbox-card .lb-tilt.ur{
-  border:3px solid transparent;border-radius:14px;
-  background:linear-gradient(#15120b,#15120b) padding-box,linear-gradient(135deg,#fff9d6 0%,#f7cb52 22%,#a9680c 48%,#ffefaa 74%,#d49218 100%) border-box;
-  box-shadow:0 0 42px rgba(247,203,82,.52),0 22px 54px rgba(0,0,0,.74),inset 0 0 0 1px rgba(255,250,224,.42);
+  border:5px solid transparent;border-radius:16px;
+  background:linear-gradient(#15120b,#15120b) padding-box,linear-gradient(140deg,#fffdf0 0%,#ffe074 16%,#9e5e07 45%,#fff2b2 70%,#6e3e03 100%) border-box;
+  box-shadow:
+    0 3px 0 #8a5308,
+    0 5.5px 0 #472802,
+    0 0 46px rgba(247,203,82,.54),
+    0 24px 58px rgba(0,0,0,.78),
+    inset 2px 2px 1.5px rgba(255,252,226,.88),
+    inset -2px -2px 2.5px rgba(48,22,0,.84),
+    inset 0 6px 12px rgba(0,0,0,.64);
 }
