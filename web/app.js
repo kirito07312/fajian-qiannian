@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v5.7.1 正式版";
-  const APP_BUILD = 54;
+  const APP_VERSION = "v5.7.2 正式版";
+  const APP_BUILD = 55;
   // v5.6.0 更新红点与未更新强提醒状态（兼容安卓原生热更与网页端）
   const updateAlert = { hasUpdate: false, remoteVer: 0, remoteName: "" };
   function syncUpdateAlert() {
@@ -69,7 +69,9 @@
     let timer = null;
     const fire = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => onCommit(inputEl.value), delay);
+      timer = setTimeout(() => {
+        if (!composing && inputEl.isConnected) onCommit(inputEl.value);
+      }, delay);
     };
     inputEl.addEventListener("compositionstart", () => { composing = true; clearTimeout(timer); });
     inputEl.addEventListener("compositionend", () => { composing = false; fire(); });
@@ -77,27 +79,22 @@
   }
   function copyTextSafe(text, okTitle = "已复制", okSub = "") {
     const done = () => showRewardToast(okTitle, okSub);
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done).catch(() => {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.style.cssText = "position:fixed;opacity:0";
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand("copy"); } catch (_) {}
-        ta.remove();
-        done();
-      });
-    } else {
+    const fallback = () => {
       const ta = document.createElement("textarea");
       ta.value = text;
       ta.style.cssText = "position:fixed;opacity:0";
       document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand("copy"); } catch (_) {}
-      ta.remove();
-      done();
-    }
+      let copied = false;
+      try { ta.select(); copied = document.execCommand("copy"); }
+      catch (_) {} finally { ta.remove(); }
+      if (copied) done();
+      else showToast("提示", "复制失败", "请手动复制", null);
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else fallback();
+    } catch (_) { fallback(); }
   }
   const TITLE_KEY = "fazhi-title-v1";
   let equippedTitleId = "";
@@ -264,6 +261,7 @@
   };
 
   const app = document.getElementById("app");
+  if (!app) return;
   const fb = () => window.FZ_FEEDBACK || {
     prefs: { bgm: false, sfx: false, haptic: false, bgmVol: 0.72, sfxVol: 0.85, trackLock: "auto", bgmStyle: "auto" },
     TRACKS: {},
@@ -481,17 +479,41 @@
     wrong: {}, totalAnswered: 0, totalCorrect: 0,
   });
   let store;
+  let storeReadable = true;
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
-    store = Object.assign(defaultStore(), saved);
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) throw new Error("Invalid save");
+    store = { ...defaultStore(), ...saved };
     store.best = Object.assign(defaultStore().best, saved.best || {});
-  } catch (e) { store = defaultStore(); }
+  } catch (e) {
+    // 启动时会自动保存，读取失败时不能用空白进度覆盖原存档。
+    storeReadable = false;
+    store = defaultStore();
+    document.body.classList.add("unsaved");
+  }
 
   const positions = new Map(QUESTIONS.map((q, i) => [q.id, i]));
   const allIds = () => QUESTIONS.map((_, i) => i);
-  const idsWhere = (fn) => QUESTIONS.map((q, i) => (fn(q) ? i : -1)).filter((i) => i >= 0);
-  const idsOfEra = (eraId) => idsWhere((q) => q.era === eraId);
-  const freshIds = () => idsWhere((q) => q.id.startsWith("A"));
+  const idsWhere = (fn) => {
+    const ids = [];
+    QUESTIONS.forEach((q, i) => { if (fn(q, i)) ids.push(i); });
+    return ids;
+  };
+  const eraIndices = new Map();
+  QUESTIONS.forEach((q, i) => {
+    if (!eraIndices.has(q.era)) eraIndices.set(q.era, []);
+    eraIndices.get(q.era).push(i);
+  });
+  const idsOfEra = (eraId) => eraIndices.get(eraId) || [];
+  const freshIndices = idsWhere((q) => q.id.startsWith("A"));
+  const searchText = new WeakMap();
+  const cardSearchText = (c) => `${c.name} ${c.epithet} ${eraOf(c.era).name} ${c.deeds} ${c.quote} ${c.culture || ""} ${c.bio || ""}`;
+  const subjectiveSearchText = (q) => `${q.id} ${q.title} ${q.material || ""} ${q.officialAnswer || ""} ${q.academicView || ""} ${q.source || ""}`;
+  const questionSearchText = (q) => `${q.q} ${q.material || ""} ${q.explain} ${q.source || ""} ${q.options.join(" ")}`;
+  function matchesSearch(item, keyword, describe) {
+    if (!searchText.has(item)) searchText.set(item, describe(item).toLowerCase());
+    return searchText.get(item).includes(keyword);
+  }
   const list = (x) => Array.isArray(x) ? x : [];
   const valid = (v, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(v) && v >= 0 && v <= max ? v : 0;
 
@@ -740,7 +762,11 @@
   store.examDraft = sanitizeDraft(store.examDraft);
 
   const save = () => {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
+    if (!storeReadable) return;
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(store));
+      document.body.classList.remove("unsaved");
+    }
     catch (_) { document.body.classList.add("unsaved"); }
   };
 
@@ -870,7 +896,28 @@
       activeModal = null;
     }
   };
+  function syncCoverVideo(hidden, release = false) {
+    const video = app.querySelector(".cover-video");
+    if (!video) return;
+    try {
+      if (hidden || release) {
+        video.autoplay = false;
+        video.pause();
+        if (release) {
+          video.removeAttribute("src");
+          video.querySelectorAll("source").forEach((source) => source.removeAttribute("src"));
+          video.load();
+        }
+      } else {
+        video.muted = true;
+        if (video.readyState >= 2) video.classList.add("ready");
+        const playback = video.play();
+        if (playback) playback.catch(() => {});
+      }
+    } catch (_) { /* 保留静态封面 */ }
+  }
   const stopTimer = () => {
+    syncCoverVideo(true, true);
     if (timerId) { clearInterval(timerId); timerId = null; }
     clearPending();
     closeModal();
@@ -964,7 +1011,7 @@
             </div>
           </div>
           ${statsHtml}
-          <div class="exit-safe-pill">✓ 您的答题进度、错题本与全部群英卡牌存档均已自动安全保存</div>
+          <div class="exit-safe-pill">${document.body.classList.contains("unsaved") ? "本机存储不可用，请先导出存档再退出。" : "✓ 您的答题进度、错题本与全部群英卡牌存档均已自动安全保存"}</div>
         </div>`,
       actions: [
         { label: isApp ? "继续留下来刷题" : "继续作答", onClick: () => {} },
@@ -1004,6 +1051,7 @@
   }
 
   // ---------- 成就与卡包悬浮 Toast ----------
+  let toastTimer;
   function showToast(seal, title, text, sfxKind = "badge") {
     if (sfxKind) fb().cue(sfxKind);
     document.querySelectorAll(".badge-toast").forEach((el) => el.remove());
@@ -1012,7 +1060,8 @@
     toast.setAttribute("role", "status");
     toast.innerHTML = `<i>${esc(seal)}</i><div><strong>${esc(title)}</strong><span>${esc(text)}</span></div>`;
     document.body.appendChild(toast);
-    setTimeout(() => toast.remove(), 2700);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.remove(), 2700);
   }
   function showBadgeToast(names) {
     if (!names || !names.length) return;
@@ -1516,7 +1565,7 @@
   }
 
   function pickFreshQueue() {
-    const all = freshIds();
+    const all = freshIndices;
     const unseen = shuffle(all.filter((i) => !learned.has(QUESTIONS[i].id)));
     const seen = shuffle(all.filter((i) => learned.has(QUESTIONS[i].id)));
     return unseen.concat(seen).slice(0, PRACTICE_COUNT);
@@ -1628,7 +1677,7 @@
       ? ["#f7a8b8", "#ffd4df", "#ffe082", "#f48fb1"]
       : isUR ? ["#ffe082", "#ffd54f", "#fff3c4", "#f5b82e"] : ["#ffb3a7", "#ffd29d", "#f48b7b"];
     const spawnOne = () => {
-      if (!document.body.contains(host)) return;
+      if (!host.isConnected || reduced()) { stop(); return; }
       const p = document.createElement("span");
       p.className = "g-rain-petal";
       p.style.setProperty("--rx", (6 + Math.random() * 88).toFixed(1) + "%");
@@ -1638,11 +1687,12 @@
       p.style.setProperty("--rrot", ((Math.random() > 0.5 ? 1 : -1) * (260 + Math.random() * 340)).toFixed(0) + "deg");
       p.style.setProperty("--rc", palette[Math.floor(Math.random() * palette.length)]);
       host.appendChild(p);
-      setTimeout(() => p.remove(), 6000);
+      p.addEventListener("animationend", () => p.remove(), { once: true });
     };
-    for (let i = 0; i < 10; i++) setTimeout(spawnOne, i * 110);
+    const burst = Array.from({ length: 10 }, (_, i) => setTimeout(spawnOne, i * 110));
     const iv = setInterval(spawnOne, 340);
-    return () => clearInterval(iv);
+    function stop() { clearInterval(iv); burst.forEach(clearTimeout); }
+    return stop;
   }
 
   function topRarityOf(results) {
@@ -1819,6 +1869,7 @@
     const tiltEl = mask.querySelector("#rs-tilt-card");
     if (tiltEl) {
       setTimeout(() => {
+        if (!tiltEl.isConnected) return;
         tiltEl.style.animation = "none";
         bindTilt3D(tiltEl);
       }, 1080);
@@ -2159,9 +2210,9 @@
           spawnGachaParticles(el, item.card.rarity, item.card.rarity === "UR" ? 30 : item.card.rarity === "SSR" ? 20 : 10, { female: !!item.card.female });
           fb().cue(item.card.rarity === "UR" ? "gacha_ur" : item.card.rarity === "SSR" ? "gacha_ssr" : "card_flip");
           if (item.card.rarity === "UR" || (item.card.rarity === "SSR" && item.isNew)) {
-            setTimeout(() => openRarityShowcase(item), 380);
+            later(() => openRarityShowcase(item), 380);
           } else {
-            setTimeout(() => fb().playVoice(item.card.id), 220);
+            later(() => fb().playVoice(item.card.id), 220);
           }
           if (activePull.results.every((x) => x.flipped)) {
             const btn = app.querySelector("[data-flip-all]");
@@ -2188,7 +2239,7 @@
         unflipped.forEach(({ r, idx }, step) => {
           if (r.card.rarity === "UR") showcaseTarget = r;
           else if (r.card.rarity === "SSR" && r.isNew && (!showcaseTarget || showcaseTarget.card.rarity !== "UR")) showcaseTarget = r;
-          setTimeout(() => {
+          later(() => {
             const cardEl = app.querySelector(`[data-pull-i="${idx}"]`);
             if (cardEl) {
               cardEl.classList.add("flipped", "just-flipped");
@@ -2198,7 +2249,7 @@
           }, step * 120);
         });
         if (showcaseTarget) {
-          setTimeout(() => openRarityShowcase(showcaseTarget), unflipped.length * 120 + 460);
+          later(() => openRarityShowcase(showcaseTarget), unflipped.length * 120 + 460);
         }
       };
     }
@@ -2476,11 +2527,7 @@
       const owned = (store.gacha.cards[c.id] || 0) > 0;
       if (lookupState.owned === "yes" && !owned) return false;
       if (lookupState.owned === "no" && owned) return false;
-      if (q) {
-        const hay = `${c.name} ${c.epithet} ${eraOf(c.era).name} ${c.deeds} ${c.quote} ${c.culture || ""} ${c.bio || ""}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
+      return !q || matchesSearch(c, q, cardSearchText);
     });
 
     app.innerHTML = topbar("卡片查询台") + `
@@ -2576,7 +2623,7 @@
     const tp = totalPacks();
     const acc = store.totalAnswered ? Math.round((store.totalCorrect / store.totalAnswered) * 100) : 0;
     const totalStars = Object.values(store.stars).reduce((s, n) => s + n, 0);
-    const freshAll = freshIds();
+    const freshAll = freshIndices;
     const freshDone = freshAll.filter((i) => learned.has(QUESTIONS[i].id)).length;
     const examDesc = store.examDraft
       ? `有未交卷草稿 · 已答 ${Object.keys(store.examDraft.answers).length}/${store.examDraft.queue.length}`
@@ -2719,14 +2766,11 @@
         <div class="records"><button class="title-seal-pill" data-act="titles" title="点击佩戴或切换专属称号"><i>印</i>${esc(getEquippedTitle() ? getEquippedTitle().name : "挑选称号")}</button><button class="album" data-act="honors">成就 <b>${known.size}/${honors().length}</b> ›</button><span>群英 <b>${ownedCardCount()}/${CARDS.length}</b></span><span>限时 <b>${store.best.timed}</b></span></div>
       </div>`;
     bindPrefs();
-    const covVid = app.querySelector(".cover-video");
-    if (covVid) {
-      covVid.muted = true;
-      if (covVid.readyState >= 2) covVid.classList.add("ready");
-      const vp = covVid.play();
-      if (vp && typeof vp.catch === "function") vp.catch(() => {});
-    }
-    const on = (act, fn) => { app.querySelector(`[data-act="${act}"]`).onclick = fn; };
+    syncCoverVideo(background);
+    const on = (act, fn) => {
+      const button = app.querySelector(`[data-act="${act}"]`);
+      if (button) button.onclick = fn;
+    };
     on("fresh", () => startGame({ mode: "practice", practiceType: "fresh", queue: pickFreshQueue() }));
     on("levels", renderLevels);
     on("random", () => startGame({ mode: "random", queue: shuffle(allIds()).slice(0, RANDOM_COUNT) }));
@@ -4044,11 +4088,7 @@
       if (subFilter.status === "mastered" && !isM) return false;
       if (subFilter.status === "todo" && isM) return false;
       if (subFilter.status === "fav" && !isF) return false;
-      if (kw) {
-        const hay = `${q.id} ${q.title} ${q.material || ""} ${q.officialAnswer || ""} ${q.academicView || ""} ${q.source || ""}`.toLowerCase();
-        if (!hay.includes(kw)) return false;
-      }
-      return true;
+      return !kw || matchesSearch(q, kw, subjectiveSearchText);
     });
   }
 
@@ -4851,11 +4891,7 @@
     background = hidden;
     const nowFrozen = isClockFrozen();
     if (fb().pause) fb().pause(nowFrozen);
-    const covVid = app.querySelector(".cover-video");
-    if (covVid) {
-      if (hidden) { try { covVid.pause(); } catch (_) {} }
-      else { const p = covVid.play(); if (p && typeof p.catch === "function") p.catch(() => {}); }
-    }
+    syncCoverVideo(hidden);
     if (!game) return;
     if (!wasFrozen && nowFrozen) game.pausedAt = performance.now();
     else if (wasFrozen && !nowFrozen && game.pausedAt != null) {
@@ -5594,11 +5630,7 @@
       const q = QUESTIONS[i];
       if (wrongFilter.era !== "all" && q.era !== wrongFilter.era) return false;
       if (wrongFilter.type !== "all" && q.type !== wrongFilter.type) return false;
-      if (kw) {
-        const hay = `${q.q} ${q.material || ""} ${q.explain} ${q.source || ""} ${q.options.join(" ")}`.toLowerCase();
-        if (!hay.includes(kw)) return false;
-      }
-      return true;
+      return !kw || matchesSearch(q, kw, questionSearchText);
     });
 
     const eraChips = `<button class="chip ${wrongFilter.era === "all" ? "on" : ""}" data-fera="all">全部朝代 (${sourceIds.length})</button>` +
@@ -5788,9 +5820,14 @@
       try {
         const reg = await workers.register("sw.js", { updateViaCache: "none" });
         const check = () => { if (!document.hidden && navigator.onLine) reg.update().catch(() => {}); };
-        document.addEventListener("visibilitychange", check);
         window.addEventListener("online", check);
-        setInterval(check, 300000);
+        let poll;
+        const syncPolling = () => {
+          clearInterval(poll);
+          if (!document.hidden) poll = setInterval(check, 300000);
+        };
+        document.addEventListener("visibilitychange", () => { syncPolling(); check(); });
+        syncPolling();
       } catch (_) { /* local HTTP without service workers */ }
     });
   }
