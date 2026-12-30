@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v5.7.2 正式版";
-  const APP_BUILD = 55;
+  const APP_VERSION = "v5.7.3 正式版";
+  const APP_BUILD = 56;
   // v5.6.0 更新红点与未更新强提醒状态（兼容安卓原生热更与网页端）
   const updateAlert = { hasUpdate: false, remoteVer: 0, remoteName: "" };
   function syncUpdateAlert() {
