@@ -1801,24 +1801,24 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 
 /* 1. 鎏金掐丝 · 景泰宫阙（cloisonne：深孔雀青金石 × 景泰蓝釉 × 24K 鎏金卷草） */
 :root[data-theme="cloisonne"]{
-  --ink:#f7efe0;--paper:#091724;--surface:rgba(12,31,48,.84);--card:rgba(14,35,54,.84);--muted-bg:rgba(9,24,38,.78);--body-bg:#061019;
-  --red:#d44835;--accent:#e4c474;--gold:#f3d88e;--soft:#b8cbda;--rule:rgba(228,196,116,.34);--green:#2fa89c;--amber:#f0b84b;
-  --opt-right-bg:rgba(23,107,102,.32);--opt-right-fg:#9ff4e8;
-  --opt-wrong-bg:rgba(156,36,28,.34);--opt-wrong-fg:#ffd2ca;
-  --opt-omit-bg:rgba(176,126,24,.28);--opt-omit-fg:#ffe7a8;
+  --ink:#faf2e4;--paper:#091724;--surface:rgba(12,31,48,.93);--card:rgba(14,35,54,.93);--muted-bg:rgba(9,24,38,.88);--body-bg:#061019;
+  --red:#d44835;--accent:#e4c474;--gold:#f3d88e;--soft:#c8dae8;--rule:rgba(228,196,116,.38);--green:#2fa89c;--amber:#f0b84b;
+  --opt-right-bg:rgba(23,107,102,.38);--opt-right-fg:#9ff4e8;
+  --opt-wrong-bg:rgba(156,36,28,.40);--opt-wrong-fg:#ffd2ca;
+  --opt-omit-bg:rgba(176,126,24,.34);--opt-omit-fg:#ffe7a8;
 }
 :root[data-theme="cloisonne"] body{
   background:radial-gradient(ellipse 90% 60% at 50% 0%,rgba(23,107,122,.28),transparent 65%),var(--bg-cloisonne) center top/cover fixed no-repeat,#061019;
 }
 :root[data-theme="cloisonne"] .app{
-  background:linear-gradient(180deg,rgba(7,20,32,.66) 0%,rgba(9,23,36,.84) 36%,rgba(7,18,29,.90) 100%),var(--bg-cloisonne) center top/cover no-repeat;
+  background:linear-gradient(180deg,rgba(7,20,32,.78) 0%,rgba(9,23,36,.90) 36%,rgba(7,18,29,.95) 100%),var(--bg-cloisonne) center top/cover no-repeat;
   box-shadow:0 0 0 1px rgba(228,196,116,.28),0 24px 70px rgba(0,0,0,.65);
 }
 :root[data-theme="cloisonne"] .cover{
-  background:linear-gradient(180deg,rgba(9,23,36,.42) 0%,rgba(9,23,36,.82) 100%),var(--bg-cloisonne) center/cover no-repeat;
+  background:linear-gradient(180deg,rgba(9,23,36,.48) 0%,rgba(9,23,36,.90) 100%),var(--bg-cloisonne) center/cover no-repeat;
 }
 :root[data-theme="cloisonne"] .topbar{
-  background:rgba(8,22,35,.86);border-bottom:1.5px solid rgba(228,196,116,.46);
+  background:rgba(8,22,35,.94);border-bottom:1.5px solid rgba(228,196,116,.46);
   box-shadow:0 6px 24px rgba(0,0,0,.38),inset 0 -3px 0 rgba(23,107,122,.45);
 }
 :root[data-theme="cloisonne"] .topbar:after{
@@ -1837,16 +1837,16 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 :root[data-theme="cloisonne"] .lore-card,
 :root[data-theme="cloisonne"] .wrong-item,
 :root[data-theme="cloisonne"] .pack-item,
-:root[data-theme="cloisonne"] .opt,
+:root[data-theme="cloisonne"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),
 :root[data-theme="cloisonne"] .explain,
 :root[data-theme="cloisonne"] .material,
 :root[data-theme="cloisonne"] .set-group{
-  background:linear-gradient(155deg,rgba(15,40,62,.86),rgba(9,24,38,.90));
-  border:1px solid rgba(228,196,116,.38);
+  background:linear-gradient(155deg,rgba(14,38,59,.93),rgba(8,22,36,.96));
+  border:1px solid rgba(228,196,116,.40);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   box-shadow:inset 0 0 0 1px rgba(243,216,142,.12),inset 0 1px 0 rgba(255,246,214,.18),0 10px 26px rgba(0,0,0,.38);
 }
-:root[data-theme="cloisonne"] .tile small{color:#b4cad9}
+:root[data-theme="cloisonne"] .tile small{color:#c8dae8}
 :root[data-theme="cloisonne"] .campaign,
 :root[data-theme="cloisonne"] .btn{
   background:linear-gradient(135deg,#196d7e 0%,#0f4558 55%,#0b2f40 100%);
@@ -1855,19 +1855,19 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 }
 :root[data-theme="cloisonne"] .campaign.sub-hero-btn,
 :root[data-theme="cloisonne"] .btn.secondary{
-  background:linear-gradient(135deg,rgba(18,46,70,.92),rgba(10,28,44,.94));
+  background:linear-gradient(135deg,rgba(18,46,70,.95),rgba(10,28,44,.97));
   color:#f5dda0;border:1px solid rgba(228,196,116,.55);
 }
-:root[data-theme="cloisonne"] .modal{
-  background:linear-gradient(160deg,rgba(13,34,52,.96),rgba(8,21,34,.98));
+:root[data-theme="cloisonne"] .modal-box{
+  background:linear-gradient(160deg,rgba(13,34,52,.98),rgba(8,21,34,.99));color:var(--ink);
   border:1.5px solid rgba(228,196,116,.58);
   box-shadow:inset 0 0 0 3px rgba(9,23,36,.85),inset 0 0 0 4px rgba(228,196,116,.28),0 24px 64px rgba(0,0,0,.72);
 }
 
 /* 2. 凡尔赛法典 · 巴洛克金箔（baroque：浅奢华卡拉拉象牙羊皮 × 威尼斯绛红 × 佛罗伦萨鎏金） */
 :root[data-theme="baroque"]{
-  --ink:#241813;--paper:#f6efe0;--surface:rgba(253,249,240,.88);--card:rgba(253,248,238,.90);--muted-bg:rgba(241,231,210,.84);--body-bg:#e9dec7;
-  --red:#7a1829;--accent:#9e7222;--gold:#c4963a;--soft:#6a5648;--rule:rgba(176,131,43,.38);--green:#2a6b54;--amber:#b87a1a;
+  --ink:#21140e;--paper:#f6efe0;--surface:rgba(253,249,240,.95);--card:rgba(253,248,238,.96);--muted-bg:rgba(241,231,210,.92);--body-bg:#e9dec7;
+  --red:#7a1829;--accent:#9e7222;--gold:#c4963a;--soft:#523e32;--rule:rgba(176,131,43,.42);--green:#245e4a;--amber:#9e6612;
   --opt-right-bg:#e2f2ea;--opt-right-fg:#184f3c;
   --opt-wrong-bg:#f8e2e5;--opt-wrong-fg:#781726;
   --opt-omit-bg:#f8edd2;--opt-omit-fg:#78520d;
@@ -1876,14 +1876,14 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
   background:radial-gradient(ellipse 90% 50% at 50% 0%,rgba(255,250,238,.52),transparent 70%),var(--bg-baroque) center top/cover fixed no-repeat,#e9dec7;
 }
 :root[data-theme="baroque"] .app{
-  background:linear-gradient(180deg,rgba(248,242,229,.76) 0%,rgba(247,240,226,.88) 40%,rgba(244,236,219,.92) 100%),var(--bg-baroque) center top/cover no-repeat;
+  background:linear-gradient(180deg,rgba(248,242,229,.84) 0%,rgba(247,240,226,.92) 40%,rgba(244,236,219,.95) 100%),var(--bg-baroque) center top/cover no-repeat;
   box-shadow:0 0 0 1px rgba(176,131,43,.36),0 24px 60px rgba(56,38,20,.18);
 }
 :root[data-theme="baroque"] .cover{
-  background:linear-gradient(180deg,rgba(36,24,19,.18) 0%,rgba(246,239,224,.90) 100%),var(--bg-baroque) center/cover no-repeat;
+  background:linear-gradient(180deg,rgba(36,24,19,.18) 0%,rgba(246,239,224,.94) 100%),var(--bg-baroque) center/cover no-repeat;
 }
 :root[data-theme="baroque"] .topbar{
-  background:rgba(252,247,236,.90);border-bottom:1.5px solid rgba(176,131,43,.52);
+  background:rgba(252,247,236,.95);border-bottom:1.5px solid rgba(176,131,43,.52);
   box-shadow:0 6px 20px rgba(72,48,22,.10),inset 0 -3px 0 rgba(122,24,41,.16);
 }
 :root[data-theme="baroque"] .topbar:after{
@@ -1894,7 +1894,6 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 :root[data-theme="baroque"] .tile,
 :root[data-theme="baroque"] .stats-bar,
 :root[data-theme="baroque"] .daily-strip,
-:root[data-theme="baroque"] .assist-banner,
 :root[data-theme="baroque"] .maxim-strip,
 :root[data-theme="baroque"] .records,
 :root[data-theme="baroque"] .home-comm-bar .comm-btn,
@@ -1902,12 +1901,12 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 :root[data-theme="baroque"] .lore-card,
 :root[data-theme="baroque"] .wrong-item,
 :root[data-theme="baroque"] .pack-item,
-:root[data-theme="baroque"] .opt,
+:root[data-theme="baroque"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),
 :root[data-theme="baroque"] .explain,
 :root[data-theme="baroque"] .material,
 :root[data-theme="baroque"] .set-group{
-  background:linear-gradient(160deg,rgba(254,251,244,.92),rgba(246,238,221,.92));
-  border:1px solid rgba(176,131,43,.42);
+  background:linear-gradient(160deg,rgba(254,251,244,.96),rgba(246,238,221,.96));
+  border:1px solid rgba(176,131,43,.45);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   box-shadow:inset 0 0 0 1px rgba(196,150,58,.18),inset 0 1px 0 rgba(255,255,255,.85),0 8px 22px rgba(68,44,18,.09);
 }
@@ -1922,32 +1921,32 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
   background:linear-gradient(135deg,#fbf5e7,#efe3c8);
   color:#5e1421;border:1px solid rgba(176,131,43,.58);
 }
-:root[data-theme="baroque"] .modal{
-  background:linear-gradient(160deg,#fdf9f0,#f3e8d2);
+:root[data-theme="baroque"] .modal-box{
+  background:linear-gradient(160deg,#fdf9f0,#f3e8d2);color:var(--ink);
   border:1.5px solid rgba(176,131,43,.62);
   box-shadow:inset 0 0 0 3px #fdf9f0,inset 0 0 0 4px rgba(176,131,43,.32),0 24px 60px rgba(48,28,12,.28);
 }
 
 /* 3. 敦煌藻井 · 盛唐截金（dunhuang：莫高窟玄夜壁画 × 石青石绿 × 唐朱砂 × 截金宝相花） */
 :root[data-theme="dunhuang"]{
-  --ink:#f8efe0;--paper:#161018;--surface:rgba(30,21,33,.84);--card:rgba(34,23,37,.84);--muted-bg:rgba(24,16,27,.80);--body-bg:#0e0a10;
-  --red:#dc5b38;--accent:#ebbf68;--gold:#f7d58a;--soft:#ccbba8;--rule:rgba(235,191,104,.34);--green:#34a38a;--amber:#efa944;
-  --opt-right-bg:rgba(45,140,120,.28);--opt-right-fg:#9ef5df;
-  --opt-wrong-bg:rgba(184,56,36,.32);--opt-wrong-fg:#ffd2c4;
-  --opt-omit-bg:rgba(196,138,34,.26);--opt-omit-fg:#ffe6a3;
+  --ink:#faf1e2;--paper:#161018;--surface:rgba(30,21,33,.93);--card:rgba(34,23,37,.93);--muted-bg:rgba(24,16,27,.89);--body-bg:#0e0a10;
+  --red:#dc5b38;--accent:#ebbf68;--gold:#f7d58a;--soft:#dac9b8;--rule:rgba(235,191,104,.38);--green:#34a38a;--amber:#efa944;
+  --opt-right-bg:rgba(45,140,120,.34);--opt-right-fg:#9ef5df;
+  --opt-wrong-bg:rgba(184,56,36,.38);--opt-wrong-fg:#ffd2c4;
+  --opt-omit-bg:rgba(196,138,34,.32);--opt-omit-fg:#ffe6a3;
 }
 :root[data-theme="dunhuang"] body{
   background:radial-gradient(ellipse 90% 60% at 50% 0%,rgba(45,140,120,.20),transparent 65%),var(--bg-dunhuang) center top/cover fixed no-repeat,#0e0a10;
 }
 :root[data-theme="dunhuang"] .app{
-  background:linear-gradient(180deg,rgba(20,14,22,.64) 0%,rgba(22,16,24,.84) 36%,rgba(18,12,20,.90) 100%),var(--bg-dunhuang) center top/cover no-repeat;
+  background:linear-gradient(180deg,rgba(20,14,22,.78) 0%,rgba(22,16,24,.90) 36%,rgba(18,12,20,.95) 100%),var(--bg-dunhuang) center top/cover no-repeat;
   box-shadow:0 0 0 1px rgba(235,191,104,.28),0 24px 70px rgba(0,0,0,.68);
 }
 :root[data-theme="dunhuang"] .cover{
-  background:linear-gradient(180deg,rgba(22,16,24,.40) 0%,rgba(22,16,24,.82) 100%),var(--bg-dunhuang) center/cover no-repeat;
+  background:linear-gradient(180deg,rgba(22,16,24,.46) 0%,rgba(22,16,24,.90) 100%),var(--bg-dunhuang) center/cover no-repeat;
 }
 :root[data-theme="dunhuang"] .topbar{
-  background:rgba(22,15,25,.86);border-bottom:1.5px solid rgba(235,191,104,.46);
+  background:rgba(22,15,25,.94);border-bottom:1.5px solid rgba(235,191,104,.46);
   box-shadow:0 6px 24px rgba(0,0,0,.40),inset 0 -3px 0 rgba(45,140,120,.38);
 }
 :root[data-theme="dunhuang"] .topbar:after{
@@ -1966,16 +1965,16 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 :root[data-theme="dunhuang"] .lore-card,
 :root[data-theme="dunhuang"] .wrong-item,
 :root[data-theme="dunhuang"] .pack-item,
-:root[data-theme="dunhuang"] .opt,
+:root[data-theme="dunhuang"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),
 :root[data-theme="dunhuang"] .explain,
 :root[data-theme="dunhuang"] .material,
 :root[data-theme="dunhuang"] .set-group{
-  background:linear-gradient(155deg,rgba(36,24,40,.86),rgba(24,16,28,.90));
-  border:1px solid rgba(235,191,104,.36);
+  background:linear-gradient(155deg,rgba(36,24,40,.93),rgba(22,14,26,.96));
+  border:1px solid rgba(235,191,104,.40);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   box-shadow:inset 0 0 0 1px rgba(45,140,120,.18),inset 0 1px 0 rgba(255,244,212,.16),0 10px 26px rgba(0,0,0,.40);
 }
-:root[data-theme="dunhuang"] .tile small{color:#ccb9a6}
+:root[data-theme="dunhuang"] .tile small{color:#dac9b8}
 :root[data-theme="dunhuang"] .campaign,
 :root[data-theme="dunhuang"] .btn{
   background:linear-gradient(135deg,#c94c2c 0%,#8f2e1e 55%,#2b6b5e 100%);
@@ -1984,11 +1983,11 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 }
 :root[data-theme="dunhuang"] .campaign.sub-hero-btn,
 :root[data-theme="dunhuang"] .btn.secondary{
-  background:linear-gradient(135deg,rgba(42,29,46,.92),rgba(25,18,29,.94));
+  background:linear-gradient(135deg,rgba(42,29,46,.95),rgba(25,18,29,.97));
   color:#f7d58a;border:1px solid rgba(235,191,104,.55);
 }
-:root[data-theme="dunhuang"] .modal{
-  background:linear-gradient(160deg,rgba(32,22,36,.96),rgba(20,14,23,.98));
+:root[data-theme="dunhuang"] .modal-box{
+  background:linear-gradient(160deg,rgba(32,22,36,.98),rgba(20,14,23,.99));color:var(--ink);
   border:1.5px solid rgba(235,191,104,.58);
   box-shadow:inset 0 0 0 3px rgba(22,16,24,.86),inset 0 0 0 4px rgba(45,140,120,.34),0 24px 64px rgba(0,0,0,.74);
 }
@@ -2114,9 +2113,11 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 /* 1. 创意三层按键体系（Tier 1 主玺铭牌 / Tier 2 素雅描金卡片 / Tier 3 玉扣微饰胶囊） */
 .campaign,.btn{position:relative;overflow:hidden;isolation:isolate}
 .campaign:before,.btn:not(.secondary):before{
-  content:"";position:absolute;inset:3.5px;border-radius:12px;
+  content:"";position:absolute;inset:3.5px;border-radius:12px;background:none;transform:none;transition:none;
   border:1px solid rgba(255,244,208,.34);pointer-events:none;z-index:0;
 }
+.campaign:hover:before,.btn:not(.secondary):hover:before{transform:none}
+.campaign small{color:inherit;opacity:.92}
 .campaign:after,.btn:not(.secondary):after{
   content:"";position:absolute;inset:-20% -60%;pointer-events:none;z-index:0;opacity:0;
   background:linear-gradient(108deg,transparent 38%,rgba(255,250,232,.26) 50%,transparent 62%);
@@ -2181,20 +2182,20 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 
 /* --- 朝代 1：先秦 · 铸鼎铭金（商周青铜饕餮 × 错金银 × 青铜玉圭铭牌按键） --- */
 :root[data-theme="era_xianqin"]{
-  --ink:#f5eedc;--paper:#0c1412;--surface:rgba(16,28,25,.85);--card:rgba(18,31,27,.86);--muted-bg:rgba(12,22,19,.80);--body-bg:#070d0b;
-  --red:#c9422e;--accent:#e0be6f;--gold:#f2d488;--soft:#b4c4bc;--rule:rgba(224,190,111,.34);--green:#329482;--amber:#e8b146;
-  --opt-right-bg:rgba(45,125,110,.30);--opt-right-fg:#a2f2e0;
-  --opt-wrong-bg:rgba(168,46,32,.32);--opt-wrong-fg:#ffd2c8;
-  --opt-omit-bg:rgba(184,136,34,.28);--opt-omit-fg:#ffe6a8;
+  --ink:#f7f1e0;--paper:#0c1412;--surface:rgba(16,28,25,.93);--card:rgba(18,31,27,.94);--muted-bg:rgba(12,22,19,.89);--body-bg:#070d0b;
+  --red:#c9422e;--accent:#e0be6f;--gold:#f2d488;--soft:#c6d6ce;--rule:rgba(224,190,111,.38);--green:#329482;--amber:#e8b146;
+  --opt-right-bg:rgba(45,125,110,.36);--opt-right-fg:#a2f2e0;
+  --opt-wrong-bg:rgba(168,46,32,.38);--opt-wrong-fg:#ffd2c8;
+  --opt-omit-bg:rgba(184,136,34,.34);--opt-omit-fg:#ffe6a8;
 }
 :root[data-theme="era_xianqin"] body{background:var(--bg-xianqin) center top/cover fixed no-repeat,#070d0b}
-:root[data-theme="era_xianqin"] .app{background:linear-gradient(180deg,rgba(10,19,16,.66) 0%,rgba(12,20,18,.84) 36%,rgba(9,16,14,.90) 100%),var(--bg-xianqin) center top/cover no-repeat;box-shadow:0 0 0 1px rgba(224,190,111,.28),0 24px 70px rgba(0,0,0,.68)}
-:root[data-theme="era_xianqin"] .cover{background:linear-gradient(180deg,rgba(12,20,18,.40) 0%,rgba(12,20,18,.84) 100%),var(--bg-xianqin) center/cover no-repeat}
-:root[data-theme="era_xianqin"] .topbar{background:rgba(11,20,17,.88);border-bottom:1.5px solid rgba(224,190,111,.46)}
+:root[data-theme="era_xianqin"] .app{background:linear-gradient(180deg,rgba(10,19,16,.78) 0%,rgba(12,20,18,.90) 36%,rgba(9,16,14,.95) 100%),var(--bg-xianqin) center top/cover no-repeat;box-shadow:0 0 0 1px rgba(224,190,111,.28),0 24px 70px rgba(0,0,0,.68)}
+:root[data-theme="era_xianqin"] .cover{background:linear-gradient(180deg,rgba(12,20,18,.48) 0%,rgba(12,20,18,.90) 100%),var(--bg-xianqin) center/cover no-repeat}
+:root[data-theme="era_xianqin"] .topbar{background:rgba(11,20,17,.94);border-bottom:1.5px solid rgba(224,190,111,.46)}
 :root[data-theme="era_xianqin"] .topbar:after{background:repeating-linear-gradient(90deg,#e0be6f 0 10px,transparent 10px 14px,#2d7d6e 14px 20px,transparent 20px 24px)}
 :root[data-theme="era_xianqin"] .topbar .title{color:#f7e4b4;letter-spacing:.14em}
-:root[data-theme="era_xianqin"] .tile,:root[data-theme="era_xianqin"] .stats-bar,:root[data-theme="era_xianqin"] .daily-strip,:root[data-theme="era_xianqin"] .assist-banner,:root[data-theme="era_xianqin"] .maxim-strip,:root[data-theme="era_xianqin"] .records,:root[data-theme="era_xianqin"] .home-comm-bar .comm-btn,:root[data-theme="era_xianqin"] .sub-item,:root[data-theme="era_xianqin"] .lore-card,:root[data-theme="era_xianqin"] .wrong-item,:root[data-theme="era_xianqin"] .pack-item,:root[data-theme="era_xianqin"] .opt,:root[data-theme="era_xianqin"] .explain,:root[data-theme="era_xianqin"] .material,:root[data-theme="era_xianqin"] .set-group{
-  background:linear-gradient(155deg,rgba(20,35,31,.88),rgba(12,22,19,.92));border:1px solid rgba(224,190,111,.36);
+:root[data-theme="era_xianqin"] .tile,:root[data-theme="era_xianqin"] .stats-bar,:root[data-theme="era_xianqin"] .daily-strip,:root[data-theme="era_xianqin"] .assist-banner,:root[data-theme="era_xianqin"] .maxim-strip,:root[data-theme="era_xianqin"] .records,:root[data-theme="era_xianqin"] .home-comm-bar .comm-btn,:root[data-theme="era_xianqin"] .sub-item,:root[data-theme="era_xianqin"] .lore-card,:root[data-theme="era_xianqin"] .wrong-item,:root[data-theme="era_xianqin"] .pack-item,:root[data-theme="era_xianqin"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),:root[data-theme="era_xianqin"] .explain,:root[data-theme="era_xianqin"] .material,:root[data-theme="era_xianqin"] .set-group{
+  background:linear-gradient(155deg,rgba(19,34,30,.94),rgba(11,20,17,.96));border:1px solid rgba(224,190,111,.40);
   box-shadow:inset 0 0 0 1px rgba(45,125,110,.20),inset 0 1px 0 rgba(242,212,136,.18),0 10px 24px rgba(0,0,0,.40);
 }
 :root[data-theme="era_xianqin"] .campaign,:root[data-theme="era_xianqin"] .btn{
@@ -2202,25 +2203,25 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
   color:#fff6dc;border:1.5px solid #e0be6f;box-shadow:inset 0 1px 0 rgba(255,244,208,.34),0 10px 24px rgba(0,0,0,.46);
 }
 :root[data-theme="era_xianqin"] .campaign:before,:root[data-theme="era_xianqin"] .btn:not(.secondary):before{border-radius:7px}
-:root[data-theme="era_xianqin"] .campaign.sub-hero-btn,:root[data-theme="era_xianqin"] .btn.secondary{background:linear-gradient(135deg,rgba(22,38,34,.92),rgba(12,22,19,.95));color:#f2d488;border:1px solid rgba(224,190,111,.52)}
-:root[data-theme="era_xianqin"] .modal{background:linear-gradient(160deg,rgba(16,28,25,.97),rgba(10,18,16,.98));border:1.5px solid rgba(224,190,111,.56);box-shadow:inset 0 0 0 3px rgba(10,18,16,.86),inset 0 0 0 4px rgba(224,190,111,.26),0 24px 64px rgba(0,0,0,.74)}
+:root[data-theme="era_xianqin"] .campaign.sub-hero-btn,:root[data-theme="era_xianqin"] .btn.secondary{background:linear-gradient(135deg,rgba(22,38,34,.95),rgba(12,22,19,.97));color:#f2d488;border:1px solid rgba(224,190,111,.52)}
+:root[data-theme="era_xianqin"] .modal-box{background:linear-gradient(160deg,rgba(16,28,25,.98),rgba(10,18,16,.99));color:var(--ink);border:1.5px solid rgba(224,190,111,.56);box-shadow:inset 0 0 0 3px rgba(10,18,16,.86),inset 0 0 0 4px rgba(224,190,111,.26),0 24px 64px rgba(0,0,0,.74)}
 
 /* --- 朝代 2：秦汉 · 漆器云气（马王堆玄黑朱漆 × 鎏金铜印 × 左侧印绶金边按键） --- */
 :root[data-theme="era_qinhan"]{
-  --ink:#f7efe1;--paper:#120a0a;--surface:rgba(28,15,15,.85);--card:rgba(32,17,17,.86);--muted-bg:rgba(22,11,11,.80);--body-bg:#0a0505;
-  --red:#cf3a29;--accent:#e8be63;--gold:#f7d484;--soft:#cfb9ae;--rule:rgba(232,190,99,.34);--green:#329478;--amber:#eda93e;
-  --opt-right-bg:rgba(36,120,94,.28);--opt-right-fg:#9ef2d6;
-  --opt-wrong-bg:rgba(182,42,28,.34);--opt-wrong-fg:#ffd2c8;
-  --opt-omit-bg:rgba(196,136,28,.28);--opt-omit-fg:#ffe6a3;
+  --ink:#faf1e3;--paper:#120a0a;--surface:rgba(28,15,15,.93);--card:rgba(32,17,17,.94);--muted-bg:rgba(22,11,11,.89);--body-bg:#0a0505;
+  --red:#cf3a29;--accent:#e8be63;--gold:#f7d484;--soft:#dcc8bd;--rule:rgba(232,190,99,.38);--green:#329478;--amber:#eda93e;
+  --opt-right-bg:rgba(36,120,94,.34);--opt-right-fg:#9ef2d6;
+  --opt-wrong-bg:rgba(182,42,28,.40);--opt-wrong-fg:#ffd2c8;
+  --opt-omit-bg:rgba(196,136,28,.34);--opt-omit-fg:#ffe6a3;
 }
 :root[data-theme="era_qinhan"] body{background:var(--bg-qinhan) center top/cover fixed no-repeat,#0a0505}
-:root[data-theme="era_qinhan"] .app{background:linear-gradient(180deg,rgba(18,9,9,.64) 0%,rgba(18,10,10,.84) 36%,rgba(14,7,7,.90) 100%),var(--bg-qinhan) center top/cover no-repeat;box-shadow:0 0 0 1px rgba(232,190,99,.28),0 24px 70px rgba(0,0,0,.70)}
-:root[data-theme="era_qinhan"] .cover{background:linear-gradient(180deg,rgba(18,10,10,.38) 0%,rgba(18,10,10,.84) 100%),var(--bg-qinhan) center/cover no-repeat}
-:root[data-theme="era_qinhan"] .topbar{background:rgba(20,10,10,.88);border-bottom:1.5px solid rgba(207,58,41,.58)}
+:root[data-theme="era_qinhan"] .app{background:linear-gradient(180deg,rgba(18,9,9,.78) 0%,rgba(18,10,10,.90) 36%,rgba(14,7,7,.95) 100%),var(--bg-qinhan) center top/cover no-repeat;box-shadow:0 0 0 1px rgba(232,190,99,.28),0 24px 70px rgba(0,0,0,.70)}
+:root[data-theme="era_qinhan"] .cover{background:linear-gradient(180deg,rgba(18,10,10,.46) 0%,rgba(18,10,10,.90) 100%),var(--bg-qinhan) center/cover no-repeat}
+:root[data-theme="era_qinhan"] .topbar{background:rgba(20,10,10,.94);border-bottom:1.5px solid rgba(207,58,41,.58)}
 :root[data-theme="era_qinhan"] .topbar:after{background:repeating-linear-gradient(90deg,#cf3a29 0 14px,#e8be63 14px 20px,transparent 20px 26px)}
 :root[data-theme="era_qinhan"] .topbar .title{color:#fce6b4;letter-spacing:.14em}
-:root[data-theme="era_qinhan"] .tile,:root[data-theme="era_qinhan"] .stats-bar,:root[data-theme="era_qinhan"] .daily-strip,:root[data-theme="era_qinhan"] .assist-banner,:root[data-theme="era_qinhan"] .maxim-strip,:root[data-theme="era_qinhan"] .records,:root[data-theme="era_qinhan"] .home-comm-bar .comm-btn,:root[data-theme="era_qinhan"] .sub-item,:root[data-theme="era_qinhan"] .lore-card,:root[data-theme="era_qinhan"] .wrong-item,:root[data-theme="era_qinhan"] .pack-item,:root[data-theme="era_qinhan"] .opt,:root[data-theme="era_qinhan"] .explain,:root[data-theme="era_qinhan"] .material,:root[data-theme="era_qinhan"] .set-group{
-  background:linear-gradient(155deg,rgba(36,18,18,.88),rgba(20,10,10,.92));border:1px solid rgba(232,190,99,.34);
+:root[data-theme="era_qinhan"] .tile,:root[data-theme="era_qinhan"] .stats-bar,:root[data-theme="era_qinhan"] .daily-strip,:root[data-theme="era_qinhan"] .assist-banner,:root[data-theme="era_qinhan"] .maxim-strip,:root[data-theme="era_qinhan"] .records,:root[data-theme="era_qinhan"] .home-comm-bar .comm-btn,:root[data-theme="era_qinhan"] .sub-item,:root[data-theme="era_qinhan"] .lore-card,:root[data-theme="era_qinhan"] .wrong-item,:root[data-theme="era_qinhan"] .pack-item,:root[data-theme="era_qinhan"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),:root[data-theme="era_qinhan"] .explain,:root[data-theme="era_qinhan"] .material,:root[data-theme="era_qinhan"] .set-group{
+  background:linear-gradient(155deg,rgba(36,18,18,.94),rgba(19,9,9,.96));border:1px solid rgba(232,190,99,.38);
   box-shadow:inset 0 0 0 1px rgba(207,58,41,.18),inset 0 1px 0 rgba(255,232,184,.16),0 10px 24px rgba(0,0,0,.42);
 }
 :root[data-theme="era_qinhan"] .campaign,:root[data-theme="era_qinhan"] .btn{
@@ -2228,25 +2229,25 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
   color:#fff6e2;border:1.5px solid #e8be63;border-left:4px solid #f7d484;
   box-shadow:inset 0 1px 0 rgba(255,244,214,.32),0 10px 24px rgba(0,0,0,.48);
 }
-:root[data-theme="era_qinhan"] .campaign.sub-hero-btn,:root[data-theme="era_qinhan"] .btn.secondary{background:linear-gradient(135deg,rgba(40,20,19,.92),rgba(22,11,11,.95));color:#f7d484;border:1px solid rgba(232,190,99,.50);border-left:3.5px solid #cf3a29}
-:root[data-theme="era_qinhan"] .modal{background:linear-gradient(160deg,rgba(30,15,15,.97),rgba(18,9,9,.98));border:1.5px solid rgba(232,190,99,.56);box-shadow:inset 0 0 0 3px rgba(18,9,9,.86),inset 0 0 0 4px rgba(207,58,41,.34),0 24px 64px rgba(0,0,0,.76)}
+:root[data-theme="era_qinhan"] .campaign.sub-hero-btn,:root[data-theme="era_qinhan"] .btn.secondary{background:linear-gradient(135deg,rgba(40,20,19,.95),rgba(22,11,11,.97));color:#f7d484;border:1px solid rgba(232,190,99,.50);border-left:3.5px solid #cf3a29}
+:root[data-theme="era_qinhan"] .modal-box{background:linear-gradient(160deg,rgba(30,15,15,.98),rgba(18,9,9,.99));color:var(--ink);border:1.5px solid rgba(232,190,99,.56);box-shadow:inset 0 0 0 3px rgba(18,9,9,.86),inset 0 0 0 4px rgba(207,58,41,.34),0 24px 64px rgba(0,0,0,.76)}
 
 /* --- 朝代 3：魏晋 · 螺钿清辉（青瓷冰裂 × 螺钿月竹 × 玉佩清釉流光按键） --- */
 :root[data-theme="era_weijin"]{
-  --ink:#eff6f5;--paper:#0b161b;--surface:rgba(15,31,37,.84);--card:rgba(17,35,42,.85);--muted-bg:rgba(12,25,30,.78);--body-bg:#071014;
-  --red:#d46b5c;--accent:#8ad4cb;--gold:#dfd0a2;--soft:#aac4c6;--rule:rgba(158,212,206,.34);--green:#55b8a6;--amber:#e2be74;
-  --opt-right-bg:rgba(68,162,150,.28);--opt-right-fg:#b6faf0;
-  --opt-wrong-bg:rgba(176,68,58,.30);--opt-wrong-fg:#ffd6d0;
-  --opt-omit-bg:rgba(184,154,78,.26);--opt-omit-fg:#faecc2;
+  --ink:#f2faf9;--paper:#0b161b;--surface:rgba(15,31,37,.93);--card:rgba(17,35,42,.94);--muted-bg:rgba(12,25,30,.89);--body-bg:#071014;
+  --red:#d46b5c;--accent:#8ad4cb;--gold:#dfd0a2;--soft:#c2dbdd;--rule:rgba(158,212,206,.38);--green:#55b8a6;--amber:#e2be74;
+  --opt-right-bg:rgba(68,162,150,.34);--opt-right-fg:#b6faf0;
+  --opt-wrong-bg:rgba(176,68,58,.36);--opt-wrong-fg:#ffd6d0;
+  --opt-omit-bg:rgba(184,154,78,.32);--opt-omit-fg:#faecc2;
 }
 :root[data-theme="era_weijin"] body{background:var(--bg-weijin) center top/cover fixed no-repeat,#071014}
-:root[data-theme="era_weijin"] .app{background:linear-gradient(180deg,rgba(10,22,27,.64) 0%,rgba(11,22,27,.84) 36%,rgba(8,18,22,.90) 100%),var(--bg-weijin) center top/cover no-repeat;box-shadow:0 0 0 1px rgba(158,212,206,.26),0 24px 70px rgba(0,0,0,.66)}
-:root[data-theme="era_weijin"] .cover{background:linear-gradient(180deg,rgba(11,22,27,.38) 0%,rgba(11,22,27,.84) 100%),var(--bg-weijin) center/cover no-repeat}
-:root[data-theme="era_weijin"] .topbar{background:rgba(11,23,28,.86);border-bottom:1.5px solid rgba(158,212,206,.42)}
+:root[data-theme="era_weijin"] .app{background:linear-gradient(180deg,rgba(10,22,27,.78) 0%,rgba(11,22,27,.90) 36%,rgba(8,18,22,.95) 100%),var(--bg-weijin) center top/cover no-repeat;box-shadow:0 0 0 1px rgba(158,212,206,.26),0 24px 70px rgba(0,0,0,.66)}
+:root[data-theme="era_weijin"] .cover{background:linear-gradient(180deg,rgba(11,22,27,.46) 0%,rgba(11,22,27,.90) 100%),var(--bg-weijin) center/cover no-repeat}
+:root[data-theme="era_weijin"] .topbar{background:rgba(11,23,28,.94);border-bottom:1.5px solid rgba(158,212,206,.42)}
 :root[data-theme="era_weijin"] .topbar:after{background:linear-gradient(90deg,transparent,#8ad4cb 25%,#dfd0a2 50%,#8ad4cb 75%,transparent)}
 :root[data-theme="era_weijin"] .topbar .title{color:#e6f6f4;letter-spacing:.14em}
-:root[data-theme="era_weijin"] .tile,:root[data-theme="era_weijin"] .stats-bar,:root[data-theme="era_weijin"] .daily-strip,:root[data-theme="era_weijin"] .assist-banner,:root[data-theme="era_weijin"] .maxim-strip,:root[data-theme="era_weijin"] .records,:root[data-theme="era_weijin"] .home-comm-bar .comm-btn,:root[data-theme="era_weijin"] .sub-item,:root[data-theme="era_weijin"] .lore-card,:root[data-theme="era_weijin"] .wrong-item,:root[data-theme="era_weijin"] .pack-item,:root[data-theme="era_weijin"] .opt,:root[data-theme="era_weijin"] .explain,:root[data-theme="era_weijin"] .material,:root[data-theme="era_weijin"] .set-group{
-  background:linear-gradient(155deg,rgba(20,42,49,.84),rgba(12,26,32,.90));border:1px solid rgba(158,212,206,.34);
+:root[data-theme="era_weijin"] .tile,:root[data-theme="era_weijin"] .stats-bar,:root[data-theme="era_weijin"] .daily-strip,:root[data-theme="era_weijin"] .assist-banner,:root[data-theme="era_weijin"] .maxim-strip,:root[data-theme="era_weijin"] .records,:root[data-theme="era_weijin"] .home-comm-bar .comm-btn,:root[data-theme="era_weijin"] .sub-item,:root[data-theme="era_weijin"] .lore-card,:root[data-theme="era_weijin"] .wrong-item,:root[data-theme="era_weijin"] .pack-item,:root[data-theme="era_weijin"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),:root[data-theme="era_weijin"] .explain,:root[data-theme="era_weijin"] .material,:root[data-theme="era_weijin"] .set-group{
+  background:linear-gradient(155deg,rgba(19,40,47,.93),rgba(11,24,30,.96));border:1px solid rgba(158,212,206,.38);
   box-shadow:inset 0 0 0 1px rgba(223,208,162,.14),inset 0 1px 0 rgba(232,248,246,.22),0 10px 24px rgba(0,0,0,.38);
 }
 :root[data-theme="era_weijin"] .campaign,:root[data-theme="era_weijin"] .btn{
@@ -2254,50 +2255,50 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
   color:#f2fbfa;border:1.5px solid #9fdcd4;box-shadow:inset 0 1px 0 rgba(240,255,254,.38),0 10px 24px rgba(0,0,0,.42);
 }
 :root[data-theme="era_weijin"] .campaign:before,:root[data-theme="era_weijin"] .btn:not(.secondary):before{border-radius:14px;border-color:rgba(223,208,162,.38)}
-:root[data-theme="era_weijin"] .campaign.sub-hero-btn,:root[data-theme="era_weijin"] .btn.secondary{background:linear-gradient(135deg,rgba(22,46,54,.90),rgba(13,28,34,.94));color:#cdece8;border:1px solid rgba(158,212,206,.48)}
-:root[data-theme="era_weijin"] .modal{background:linear-gradient(160deg,rgba(16,34,40,.96),rgba(10,21,26,.98));border:1.5px solid rgba(158,212,206,.54);box-shadow:inset 0 0 0 3px rgba(10,21,26,.86),inset 0 0 0 4px rgba(223,208,162,.24),0 24px 64px rgba(0,0,0,.72)}
+:root[data-theme="era_weijin"] .campaign.sub-hero-btn,:root[data-theme="era_weijin"] .btn.secondary{background:linear-gradient(135deg,rgba(22,46,54,.95),rgba(13,28,34,.97));color:#cdece8;border:1px solid rgba(158,212,206,.48)}
+:root[data-theme="era_weijin"] .modal-box{background:linear-gradient(160deg,rgba(16,34,40,.98),rgba(10,21,26,.99));color:var(--ink);border:1.5px solid rgba(158,212,206,.54);box-shadow:inset 0 0 0 3px rgba(10,21,26,.86),inset 0 0 0 4px rgba(223,208,162,.24),0 24px 64px rgba(0,0,0,.72)}
 
 /* --- 朝代 4：隋唐 · 宝相织锦（盛唐联珠团窠织金锦 × 牡丹绛紫鎏金按键） --- */
 :root[data-theme="era_suitang"]{
-  --ink:#fbf2e3;--paper:#1a0d16;--surface:rgba(37,18,31,.85);--card:rgba(42,20,35,.86);--muted-bg:rgba(28,13,24,.80);--body-bg:#10070d;
-  --red:#d94452;--accent:#f0c96a;--gold:#ffe08c;--soft:#d8bec8;--rule:rgba(240,201,106,.36);--green:#3ba38c;--amber:#f2b64b;
-  --opt-right-bg:rgba(46,136,118,.30);--opt-right-fg:#a2f5e2;
-  --opt-wrong-bg:rgba(186,48,66,.34);--opt-wrong-fg:#ffd2da;
-  --opt-omit-bg:rgba(202,148,36,.28);--opt-omit-fg:#ffebaa;
+  --ink:#fcf4e6;--paper:#1a0d16;--surface:rgba(37,18,31,.93);--card:rgba(42,20,35,.94);--muted-bg:rgba(28,13,24,.89);--body-bg:#10070d;
+  --red:#d94452;--accent:#f0c96a;--gold:#ffe08c;--soft:#e2cbd4;--rule:rgba(240,201,106,.40);--green:#3ba38c;--amber:#f2b64b;
+  --opt-right-bg:rgba(46,136,118,.36);--opt-right-fg:#a2f5e2;
+  --opt-wrong-bg:rgba(186,48,66,.40);--opt-wrong-fg:#ffd2da;
+  --opt-omit-bg:rgba(202,148,36,.34);--opt-omit-fg:#ffebaa;
 }
 :root[data-theme="era_suitang"] body{background:var(--bg-suitang) center top/cover fixed no-repeat,#10070d}
-:root[data-theme="era_suitang"] .app{background:linear-gradient(180deg,rgba(26,13,22,.62) 0%,rgba(26,13,22,.84) 36%,rgba(20,9,17,.90) 100%),var(--bg-suitang) center top/cover no-repeat;box-shadow:0 0 0 1px rgba(240,201,106,.30),0 24px 70px rgba(0,0,0,.70)}
-:root[data-theme="era_suitang"] .cover{background:linear-gradient(180deg,rgba(26,13,22,.36) 0%,rgba(26,13,22,.84) 100%),var(--bg-suitang) center/cover no-repeat}
-:root[data-theme="era_suitang"] .topbar{background:rgba(28,14,24,.88);border-bottom:1.5px solid rgba(240,201,106,.50)}
+:root[data-theme="era_suitang"] .app{background:linear-gradient(180deg,rgba(26,13,22,.78) 0%,rgba(26,13,22,.90) 36%,rgba(20,9,17,.95) 100%),var(--bg-suitang) center top/cover no-repeat;box-shadow:0 0 0 1px rgba(240,201,106,.30),0 24px 70px rgba(0,0,0,.70)}
+:root[data-theme="era_suitang"] .cover{background:linear-gradient(180deg,rgba(26,13,22,.46) 0%,rgba(26,13,22,.90) 100%),var(--bg-suitang) center/cover no-repeat}
+:root[data-theme="era_suitang"] .topbar{background:rgba(28,14,24,.94);border-bottom:1.5px solid rgba(240,201,106,.50)}
 :root[data-theme="era_suitang"] .topbar:after{background:repeating-linear-gradient(90deg,#f0c96a 0 8px,transparent 8px 11px,#d94452 11px 17px,#2a6fb0 17px 23px,transparent 23px 26px)}
 :root[data-theme="era_suitang"] .topbar .title{color:#ffe6a8;letter-spacing:.14em;text-shadow:0 2px 12px rgba(240,201,106,.30)}
-:root[data-theme="era_suitang"] .tile,:root[data-theme="era_suitang"] .stats-bar,:root[data-theme="era_suitang"] .daily-strip,:root[data-theme="era_suitang"] .assist-banner,:root[data-theme="era_suitang"] .maxim-strip,:root[data-theme="era_suitang"] .records,:root[data-theme="era_suitang"] .home-comm-bar .comm-btn,:root[data-theme="era_suitang"] .sub-item,:root[data-theme="era_suitang"] .lore-card,:root[data-theme="era_suitang"] .wrong-item,:root[data-theme="era_suitang"] .pack-item,:root[data-theme="era_suitang"] .opt,:root[data-theme="era_suitang"] .explain,:root[data-theme="era_suitang"] .material,:root[data-theme="era_suitang"] .set-group{
-  background:linear-gradient(155deg,rgba(48,23,40,.88),rgba(28,13,24,.92));border:1px solid rgba(240,201,106,.38);
+:root[data-theme="era_suitang"] .tile,:root[data-theme="era_suitang"] .stats-bar,:root[data-theme="era_suitang"] .daily-strip,:root[data-theme="era_suitang"] .assist-banner,:root[data-theme="era_suitang"] .maxim-strip,:root[data-theme="era_suitang"] .records,:root[data-theme="era_suitang"] .home-comm-bar .comm-btn,:root[data-theme="era_suitang"] .sub-item,:root[data-theme="era_suitang"] .lore-card,:root[data-theme="era_suitang"] .wrong-item,:root[data-theme="era_suitang"] .pack-item,:root[data-theme="era_suitang"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),:root[data-theme="era_suitang"] .explain,:root[data-theme="era_suitang"] .material,:root[data-theme="era_suitang"] .set-group{
+  background:linear-gradient(155deg,rgba(48,23,40,.94),rgba(26,12,22,.96));border:1px solid rgba(240,201,106,.42);
   box-shadow:inset 0 0 0 1px rgba(217,68,82,.18),inset 0 1px 0 rgba(255,238,188,.20),0 10px 26px rgba(0,0,0,.42);
 }
 :root[data-theme="era_suitang"] .campaign,:root[data-theme="era_suitang"] .btn{
   background:linear-gradient(135deg,#b52d46 0%,#7a1b39 55%,#273c75 100%);
   color:#fff8e6;border:1.5px solid #f0c96a;box-shadow:inset 0 1px 0 rgba(255,244,206,.36),0 10px 26px rgba(0,0,0,.48);
 }
-:root[data-theme="era_suitang"] .campaign.sub-hero-btn,:root[data-theme="era_suitang"] .btn.secondary{background:linear-gradient(135deg,rgba(52,25,44,.92),rgba(28,13,24,.95));color:#ffe08c;border:1px solid rgba(240,201,106,.54)}
-:root[data-theme="era_suitang"] .modal{background:linear-gradient(160deg,rgba(38,18,32,.97),rgba(24,11,20,.98));border:1.5px solid rgba(240,201,106,.60);box-shadow:inset 0 0 0 3px rgba(24,11,20,.86),inset 0 0 0 4px rgba(240,201,106,.28),0 24px 64px rgba(0,0,0,.76)}
+:root[data-theme="era_suitang"] .campaign.sub-hero-btn,:root[data-theme="era_suitang"] .btn.secondary{background:linear-gradient(135deg,rgba(52,25,44,.95),rgba(28,13,24,.97));color:#ffe08c;border:1px solid rgba(240,201,106,.54)}
+:root[data-theme="era_suitang"] .modal-box{background:linear-gradient(160deg,rgba(38,18,32,.98),rgba(24,11,20,.99));color:var(--ink);border:1.5px solid rgba(240,201,106,.60);box-shadow:inset 0 0 0 3px rgba(24,11,20,.86),inset 0 0 0 4px rgba(240,201,106,.28),0 24px 64px rgba(0,0,0,.76)}
 
 /* --- 朝代 5：宋元 · 汝窑金缮（浅奢华天青汝窑开片 × 缂丝金缮 × 牙牌玉简按键） --- */
 :root[data-theme="era_songyuan"]{
-  --ink:#182628;--paper:#edf3f1;--surface:rgba(248,252,250,.90);--card:rgba(249,252,250,.92);--muted-bg:rgba(232,241,238,.86);--body-bg:#dce7e4;
-  --red:#b5372a;--accent:#9e782c;--gold:#c29842;--soft:#52686b;--rule:rgba(179,137,56,.38);--green:#246b5c;--amber:#b57d1e;
+  --ink:#142224;--paper:#edf3f1;--surface:rgba(248,252,250,.96);--card:rgba(249,252,250,.96);--muted-bg:rgba(232,241,238,.92);--body-bg:#dce7e4;
+  --red:#b5372a;--accent:#9e782c;--gold:#c29842;--soft:#3b5256;--rule:rgba(179,137,56,.42);--green:#1f6153;--amber:#9c6914;
   --opt-right-bg:#dff2ec;--opt-right-fg:#155245;
   --opt-wrong-bg:#f7e2df;--opt-wrong-fg:#8a241a;
   --opt-omit-bg:#f6edd4;--opt-omit-fg:#785510;
 }
 :root[data-theme="era_songyuan"] body{background:var(--bg-songyuan) center top/cover fixed no-repeat,#dce7e4}
-:root[data-theme="era_songyuan"] .app{background:linear-gradient(180deg,rgba(238,245,243,.74) 0%,rgba(237,243,241,.88) 40%,rgba(232,240,237,.92) 100%),var(--bg-songyuan) center top/cover no-repeat;box-shadow:0 0 0 1px rgba(179,137,56,.34),0 24px 60px rgba(24,46,48,.16)}
-:root[data-theme="era_songyuan"] .cover{background:linear-gradient(180deg,rgba(24,38,40,.14) 0%,rgba(237,243,241,.90) 100%),var(--bg-songyuan) center/cover no-repeat}
-:root[data-theme="era_songyuan"] .topbar{background:rgba(245,250,248,.90);border-bottom:1.5px solid rgba(179,137,56,.48)}
+:root[data-theme="era_songyuan"] .app{background:linear-gradient(180deg,rgba(238,245,243,.84) 0%,rgba(237,243,241,.92) 40%,rgba(232,240,237,.95) 100%),var(--bg-songyuan) center top/cover no-repeat;box-shadow:0 0 0 1px rgba(179,137,56,.34),0 24px 60px rgba(24,46,48,.16)}
+:root[data-theme="era_songyuan"] .cover{background:linear-gradient(180deg,rgba(24,38,40,.14) 0%,rgba(237,243,241,.94) 100%),var(--bg-songyuan) center/cover no-repeat}
+:root[data-theme="era_songyuan"] .topbar{background:rgba(245,250,248,.95);border-bottom:1.5px solid rgba(179,137,56,.48)}
 :root[data-theme="era_songyuan"] .topbar:after{background:repeating-linear-gradient(90deg,#b38938 0 16px,transparent 16px 20px,#25576b 20px 28px,transparent 28px 32px)}
 :root[data-theme="era_songyuan"] .topbar .title{color:#1f4857;letter-spacing:.14em}
-:root[data-theme="era_songyuan"] .tile,:root[data-theme="era_songyuan"] .stats-bar,:root[data-theme="era_songyuan"] .daily-strip,:root[data-theme="era_songyuan"] .assist-banner,:root[data-theme="era_songyuan"] .maxim-strip,:root[data-theme="era_songyuan"] .records,:root[data-theme="era_songyuan"] .home-comm-bar .comm-btn,:root[data-theme="era_songyuan"] .sub-item,:root[data-theme="era_songyuan"] .lore-card,:root[data-theme="era_songyuan"] .wrong-item,:root[data-theme="era_songyuan"] .pack-item,:root[data-theme="era_songyuan"] .opt,:root[data-theme="era_songyuan"] .explain,:root[data-theme="era_songyuan"] .material,:root[data-theme="era_songyuan"] .set-group{
-  background:linear-gradient(160deg,rgba(252,254,253,.93),rgba(240,247,245,.92));border:1px solid rgba(179,137,56,.40);
+:root[data-theme="era_songyuan"] .tile,:root[data-theme="era_songyuan"] .stats-bar,:root[data-theme="era_songyuan"] .daily-strip,:root[data-theme="era_songyuan"] .maxim-strip,:root[data-theme="era_songyuan"] .records,:root[data-theme="era_songyuan"] .home-comm-bar .comm-btn,:root[data-theme="era_songyuan"] .sub-item,:root[data-theme="era_songyuan"] .lore-card,:root[data-theme="era_songyuan"] .wrong-item,:root[data-theme="era_songyuan"] .pack-item,:root[data-theme="era_songyuan"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),:root[data-theme="era_songyuan"] .explain,:root[data-theme="era_songyuan"] .material,:root[data-theme="era_songyuan"] .set-group{
+  background:linear-gradient(160deg,rgba(252,254,253,.96),rgba(240,247,245,.96));border:1px solid rgba(179,137,56,.44);
   box-shadow:inset 0 0 0 1px rgba(37,87,107,.10),inset 0 1px 0 rgba(255,255,255,.90),0 8px 20px rgba(24,52,58,.08);
 }
 :root[data-theme="era_songyuan"] .campaign,:root[data-theme="era_songyuan"] .btn{
@@ -2305,49 +2306,49 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
   color:#f9f6ec;border:1.5px solid #c9a14a;box-shadow:inset 0 1px 0 rgba(255,250,234,.32),0 10px 22px rgba(26,66,82,.24);
 }
 :root[data-theme="era_songyuan"] .campaign.sub-hero-btn,:root[data-theme="era_songyuan"] .btn.secondary{background:linear-gradient(135deg,#f6faf9,#e6f0ed);color:#1f4857;border:1px solid rgba(179,137,56,.54)}
-:root[data-theme="era_songyuan"] .modal{background:linear-gradient(160deg,#f9fcfb,#ebf3f0);border:1.5px solid rgba(179,137,56,.58);box-shadow:inset 0 0 0 3px #f9fcfb,inset 0 0 0 4px rgba(179,137,56,.28),0 24px 60px rgba(20,46,50,.22)}
+:root[data-theme="era_songyuan"] .modal-box{background:linear-gradient(160deg,#f9fcfb,#ebf3f0);color:var(--ink);border:1.5px solid rgba(179,137,56,.58);box-shadow:inset 0 0 0 3px #f9fcfb,inset 0 0 0 4px rgba(179,137,56,.28),0 24px 60px rgba(20,46,50,.22)}
 
 /* --- 朝代 6：明清 · 紫禁宫锦（海水江崖龙袍缂丝 × 剔红雕漆 × 御批金匾按键） --- */
 :root[data-theme="era_mingqing"]{
-  --ink:#faf0dc;--paper:#1a0a0c;--surface:rgba(38,14,18,.86);--card:rgba(43,16,20,.86);--muted-bg:rgba(28,10,13,.80);--body-bg:#100507;
-  --red:#d43228;--accent:#ecc25c;--gold:#ffda7c;--soft:#d8bfb6;--rule:rgba(236,194,92,.38);--green:#248a96;--amber:#f0b442;
-  --opt-right-bg:rgba(30,118,130,.32);--opt-right-fg:#9ef2fa;
-  --opt-wrong-bg:rgba(196,43,35,.36);--opt-wrong-fg:#ffd2cc;
-  --opt-omit-bg:rgba(204,148,30,.28);--opt-omit-fg:#ffebaa;
+  --ink:#fcf3e1;--paper:#1a0a0c;--surface:rgba(38,14,18,.93);--card:rgba(43,16,20,.94);--muted-bg:rgba(28,10,13,.89);--body-bg:#100507;
+  --red:#d43228;--accent:#ecc25c;--gold:#ffda7c;--soft:#e2ccc4;--rule:rgba(236,194,92,.42);--green:#248a96;--amber:#f0b442;
+  --opt-right-bg:rgba(30,118,130,.38);--opt-right-fg:#9ef2fa;
+  --opt-wrong-bg:rgba(196,43,35,.42);--opt-wrong-fg:#ffd2cc;
+  --opt-omit-bg:rgba(204,148,30,.34);--opt-omit-fg:#ffebaa;
 }
 :root[data-theme="era_mingqing"] body{background:var(--bg-mingqing) center top/cover fixed no-repeat,#100507}
-:root[data-theme="era_mingqing"] .app{background:linear-gradient(180deg,rgba(26,10,12,.62) 0%,rgba(26,10,12,.84) 36%,rgba(20,7,9,.90) 100%),var(--bg-mingqing) center top/cover no-repeat;box-shadow:0 0 0 1px rgba(236,194,92,.32),0 24px 70px rgba(0,0,0,.72)}
-:root[data-theme="era_mingqing"] .cover{background:linear-gradient(180deg,rgba(26,10,12,.38) 0%,rgba(26,10,12,.84) 100%),var(--bg-mingqing) center/cover no-repeat}
-:root[data-theme="era_mingqing"] .topbar{background:rgba(28,10,13,.88);border-bottom:1.5px solid rgba(236,194,92,.54)}
+:root[data-theme="era_mingqing"] .app{background:linear-gradient(180deg,rgba(26,10,12,.78) 0%,rgba(26,10,12,.90) 36%,rgba(20,7,9,.95) 100%),var(--bg-mingqing) center top/cover no-repeat;box-shadow:0 0 0 1px rgba(236,194,92,.32),0 24px 70px rgba(0,0,0,.72)}
+:root[data-theme="era_mingqing"] .cover{background:linear-gradient(180deg,rgba(26,10,12,.46) 0%,rgba(26,10,12,.90) 100%),var(--bg-mingqing) center/cover no-repeat}
+:root[data-theme="era_mingqing"] .topbar{background:rgba(28,10,13,.94);border-bottom:1.5px solid rgba(236,194,92,.54)}
 :root[data-theme="era_mingqing"] .topbar:after{background:repeating-linear-gradient(90deg,#ecc25c 0 12px,#c42b23 12px 20px,#1e7682 20px 28px,transparent 28px 32px)}
 :root[data-theme="era_mingqing"] .topbar .title{color:#ffe294;letter-spacing:.16em;text-shadow:0 2px 12px rgba(236,194,92,.32)}
-:root[data-theme="era_mingqing"] .tile,:root[data-theme="era_mingqing"] .stats-bar,:root[data-theme="era_mingqing"] .daily-strip,:root[data-theme="era_mingqing"] .assist-banner,:root[data-theme="era_mingqing"] .maxim-strip,:root[data-theme="era_mingqing"] .records,:root[data-theme="era_mingqing"] .home-comm-bar .comm-btn,:root[data-theme="era_mingqing"] .sub-item,:root[data-theme="era_mingqing"] .lore-card,:root[data-theme="era_mingqing"] .wrong-item,:root[data-theme="era_mingqing"] .pack-item,:root[data-theme="era_mingqing"] .opt,:root[data-theme="era_mingqing"] .explain,:root[data-theme="era_mingqing"] .material,:root[data-theme="era_mingqing"] .set-group{
-  background:linear-gradient(155deg,rgba(48,17,21,.88),rgba(28,10,13,.92));border:1px solid rgba(236,194,92,.40);
+:root[data-theme="era_mingqing"] .tile,:root[data-theme="era_mingqing"] .stats-bar,:root[data-theme="era_mingqing"] .daily-strip,:root[data-theme="era_mingqing"] .assist-banner,:root[data-theme="era_mingqing"] .maxim-strip,:root[data-theme="era_mingqing"] .records,:root[data-theme="era_mingqing"] .home-comm-bar .comm-btn,:root[data-theme="era_mingqing"] .sub-item,:root[data-theme="era_mingqing"] .lore-card,:root[data-theme="era_mingqing"] .wrong-item,:root[data-theme="era_mingqing"] .pack-item,:root[data-theme="era_mingqing"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),:root[data-theme="era_mingqing"] .explain,:root[data-theme="era_mingqing"] .material,:root[data-theme="era_mingqing"] .set-group{
+  background:linear-gradient(155deg,rgba(48,17,21,.94),rgba(26,9,12,.96));border:1px solid rgba(236,194,92,.44);
   box-shadow:inset 0 0 0 1px rgba(30,118,130,.20),inset 0 1px 0 rgba(255,236,178,.20),0 10px 26px rgba(0,0,0,.44);
 }
 :root[data-theme="era_mingqing"] .campaign,:root[data-theme="era_mingqing"] .btn{
   background:linear-gradient(135deg,#b5221c 0%,#7d1212 58%,#4a090c 100%);
   color:#fff6dc;border:1.5px solid #ecc25c;box-shadow:inset 0 0 0 2px rgba(236,194,92,.22),inset 0 1px 0 rgba(255,244,204,.38),0 10px 26px rgba(0,0,0,.50);
 }
-:root[data-theme="era_mingqing"] .campaign.sub-hero-btn,:root[data-theme="era_mingqing"] .btn.secondary{background:linear-gradient(135deg,rgba(52,19,24,.92),rgba(28,10,13,.95));color:#ffda7c;border:1px solid rgba(236,194,92,.56)}
-:root[data-theme="era_mingqing"] .modal{background:linear-gradient(160deg,rgba(40,14,18,.97),rgba(24,8,11,.98));border:1.5px solid rgba(236,194,92,.62);box-shadow:inset 0 0 0 3px rgba(24,8,11,.86),inset 0 0 0 4px rgba(236,194,92,.32),0 24px 64px rgba(0,0,0,.78)}
+:root[data-theme="era_mingqing"] .campaign.sub-hero-btn,:root[data-theme="era_mingqing"] .btn.secondary{background:linear-gradient(135deg,rgba(52,19,24,.95),rgba(28,10,13,.97));color:#ffda7c;border:1px solid rgba(236,194,92,.56)}
+:root[data-theme="era_mingqing"] .modal-box{background:linear-gradient(160deg,rgba(40,14,18,.98),rgba(24,8,11,.99));color:var(--ink);border:1.5px solid rgba(236,194,92,.62);box-shadow:inset 0 0 0 3px rgba(24,8,11,.86),inset 0 0 0 4px rgba(236,194,92,.32),0 24px 64px rgba(0,0,0,.78)}
 
 /* --- 朝代 7：近代 · 鎏金大理石（浅奢华海派 Art Deco 铜雕大理石 × 建筑阶梯按键） --- */
 :root[data-theme="era_jindai"]{
-  --ink:#182026;--paper:#f3eee4;--surface:rgba(251,248,242,.90);--card:rgba(252,249,243,.92);--muted-bg:rgba(239,232,218,.86);--body-bg:#e5ddcf;
-  --red:#a82c28;--accent:#9c7426;--gold:#bf943b;--soft:#57626b;--rule:rgba(168,128,50,.40);--green:#246657;--amber:#b07a1c;
+  --ink:#141c22;--paper:#f3eee4;--surface:rgba(251,248,242,.96);--card:rgba(252,249,243,.96);--muted-bg:rgba(239,232,218,.92);--body-bg:#e5ddcf;
+  --red:#a82c28;--accent:#9c7426;--gold:#bf943b;--soft:#404d57;--rule:rgba(168,128,50,.44);--green:#1f5e4f;--amber:#9c6812;
   --opt-right-bg:#e0f1eb;--opt-right-fg:#154c3f;
   --opt-wrong-bg:#f8e2e1;--opt-wrong-fg:#82201d;
   --opt-omit-bg:#f7edd4;--opt-omit-fg:#735010;
 }
 :root[data-theme="era_jindai"] body{background:var(--bg-jindai) center top/cover fixed no-repeat,#e5ddcf}
-:root[data-theme="era_jindai"] .app{background:linear-gradient(180deg,rgba(245,240,231,.76) 0%,rgba(243,238,228,.88) 40%,rgba(239,233,221,.92) 100%),var(--bg-jindai) center top/cover no-repeat;box-shadow:0 0 0 1px rgba(168,128,50,.36),0 24px 60px rgba(24,32,38,.16)}
-:root[data-theme="era_jindai"] .cover{background:linear-gradient(180deg,rgba(24,32,38,.16) 0%,rgba(243,238,228,.90) 100%),var(--bg-jindai) center/cover no-repeat}
-:root[data-theme="era_jindai"] .topbar{background:rgba(250,246,238,.92);border-bottom:1.5px solid rgba(168,128,50,.54)}
+:root[data-theme="era_jindai"] .app{background:linear-gradient(180deg,rgba(245,240,231,.84) 0%,rgba(243,238,228,.92) 40%,rgba(239,233,221,.95) 100%),var(--bg-jindai) center top/cover no-repeat;box-shadow:0 0 0 1px rgba(168,128,50,.36),0 24px 60px rgba(24,32,38,.16)}
+:root[data-theme="era_jindai"] .cover{background:linear-gradient(180deg,rgba(24,32,38,.16) 0%,rgba(243,238,228,.94) 100%),var(--bg-jindai) center/cover no-repeat}
+:root[data-theme="era_jindai"] .topbar{background:rgba(250,246,238,.95);border-bottom:1.5px solid rgba(168,128,50,.54)}
 :root[data-theme="era_jindai"] .topbar:after{background:repeating-linear-gradient(90deg,#1a3548 0 18px,#bf943b 18px 24px,transparent 24px 28px)}
 :root[data-theme="era_jindai"] .topbar .title{color:#1a3548;letter-spacing:.14em}
-:root[data-theme="era_jindai"] .tile,:root[data-theme="era_jindai"] .stats-bar,:root[data-theme="era_jindai"] .daily-strip,:root[data-theme="era_jindai"] .assist-banner,:root[data-theme="era_jindai"] .maxim-strip,:root[data-theme="era_jindai"] .records,:root[data-theme="era_jindai"] .home-comm-bar .comm-btn,:root[data-theme="era_jindai"] .sub-item,:root[data-theme="era_jindai"] .lore-card,:root[data-theme="era_jindai"] .wrong-item,:root[data-theme="era_jindai"] .pack-item,:root[data-theme="era_jindai"] .opt,:root[data-theme="era_jindai"] .explain,:root[data-theme="era_jindai"] .material,:root[data-theme="era_jindai"] .set-group{
-  background:linear-gradient(160deg,rgba(254,252,247,.94),rgba(245,239,227,.92));border:1px solid rgba(168,128,50,.42);
+:root[data-theme="era_jindai"] .tile,:root[data-theme="era_jindai"] .stats-bar,:root[data-theme="era_jindai"] .daily-strip,:root[data-theme="era_jindai"] .maxim-strip,:root[data-theme="era_jindai"] .records,:root[data-theme="era_jindai"] .home-comm-bar .comm-btn,:root[data-theme="era_jindai"] .sub-item,:root[data-theme="era_jindai"] .lore-card,:root[data-theme="era_jindai"] .wrong-item,:root[data-theme="era_jindai"] .pack-item,:root[data-theme="era_jindai"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),:root[data-theme="era_jindai"] .explain,:root[data-theme="era_jindai"] .material,:root[data-theme="era_jindai"] .set-group{
+  background:linear-gradient(160deg,rgba(254,252,247,.96),rgba(245,239,227,.96));border:1px solid rgba(168,128,50,.45);
   box-shadow:inset 0 0 0 1px rgba(26,53,72,.10),inset 0 1px 0 rgba(255,255,255,.90),0 8px 20px rgba(24,32,38,.09);
 }
 :root[data-theme="era_jindai"] .campaign,:root[data-theme="era_jindai"] .btn{
@@ -2356,7 +2357,7 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 }
 :root[data-theme="era_jindai"] .campaign:before,:root[data-theme="era_jindai"] .btn:not(.secondary):before{border-radius:5px;border-color:rgba(201,157,66,.52)}
 :root[data-theme="era_jindai"] .campaign.sub-hero-btn,:root[data-theme="era_jindai"] .btn.secondary{background:linear-gradient(135deg,#fbf8f0,#ede4d1);color:#1a3548;border:1px solid rgba(168,128,50,.58)}
-:root[data-theme="era_jindai"] .modal{background:linear-gradient(160deg,#fcf9f2,#efe6d4);border:1.5px solid rgba(168,128,50,.62);box-shadow:inset 0 0 0 3px #fcf9f2,inset 0 0 0 4px rgba(26,53,72,.22),0 24px 60px rgba(20,30,38,.24)}
+:root[data-theme="era_jindai"] .modal-box{background:linear-gradient(160deg,#fcf9f2,#efe6d4);color:var(--ink);border:1.5px solid rgba(168,128,50,.62);box-shadow:inset 0 0 0 3px #fcf9f2,inset 0 0 0 4px rgba(26,53,72,.22),0 24px 60px rgba(20,30,38,.24)}
 
 /* 3. 七朝高定主题专属 60fps 柔和过场动效（纯 GPU transform/opacity） */
 .page-fx-overlay.fx-era_xianqin .pfx-a{inset:0;background:radial-gradient(ellipse 92% 76% at 50% 42%,rgba(45,125,110,.36) 0%,rgba(12,20,18,.52) 66%,transparent 100%);animation:fxVelvetVeil .48s cubic-bezier(.22,1,.36,1) forwards}
@@ -2373,3 +2374,138 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 .page-fx-overlay.fx-era_mingqing .pfx-b{inset:-24% -30%;background:linear-gradient(110deg,transparent 32%,rgba(236,194,92,.48) 47%,rgba(255,232,164,.52) 50%,rgba(30,118,130,.30) 56%,transparent 68%);animation:fxVelvetSheen .46s cubic-bezier(.22,1,.36,1) forwards}
 .page-fx-overlay.fx-era_jindai .pfx-a{inset:0;background:radial-gradient(circle at 50% 42%,rgba(243,238,228,.48) 0%,rgba(191,148,59,.18) 58%,transparent 100%);animation:fxLightBloom .46s cubic-bezier(.22,1,.36,1) forwards}
 .page-fx-overlay.fx-era_jindai .pfx-b{inset:-22% -30%;background:linear-gradient(108deg,transparent 35%,rgba(26,53,72,.22) 46%,rgba(201,157,66,.48) 50%,rgba(255,248,228,.36) 54%,transparent 65%);animation:fxSweepSoft .44s cubic-bezier(.22,1,.36,1) forwards}
+
+/* =====================================================================
+   v5.9.1：全高定与七朝主题高对比度文字保障层（深/浅双系显式逗号选择器，全版本 WebView 兼容）
+   ===================================================================== */
+
+/* 设置分组在高定玻璃卡片下的留白 */
+:root[data-theme="cloisonne"] .set-group,:root[data-theme="baroque"] .set-group,:root[data-theme="dunhuang"] .set-group,:root[data-theme^="era_"] .set-group{padding:12px 14px;margin-bottom:10px}
+
+/* --- A. 七款深色高定主题（cloisonne / dunhuang / era_xianqin / era_qinhan / era_weijin / era_suitang / era_mingqing） --- */
+:root[data-theme="cloisonne"] .cover,:root[data-theme="dunhuang"] .cover,:root[data-theme="era_xianqin"] .cover,:root[data-theme="era_qinhan"] .cover,:root[data-theme="era_weijin"] .cover,:root[data-theme="era_suitang"] .cover,:root[data-theme="era_mingqing"] .cover,
+:root[data-theme="cloisonne"] .topbar,:root[data-theme="dunhuang"] .topbar,:root[data-theme="era_xianqin"] .topbar,:root[data-theme="era_qinhan"] .topbar,:root[data-theme="era_weijin"] .topbar,:root[data-theme="era_suitang"] .topbar,:root[data-theme="era_mingqing"] .topbar,
+:root[data-theme="cloisonne"] .topbar .back,:root[data-theme="dunhuang"] .topbar .back,:root[data-theme="era_xianqin"] .topbar .back,:root[data-theme="era_qinhan"] .topbar .back,:root[data-theme="era_weijin"] .topbar .back,:root[data-theme="era_suitang"] .topbar .back,:root[data-theme="era_mingqing"] .topbar .back,
+:root[data-theme="cloisonne"] .topbar .pref-btn,:root[data-theme="dunhuang"] .topbar .pref-btn,:root[data-theme="era_xianqin"] .topbar .pref-btn,:root[data-theme="era_qinhan"] .topbar .pref-btn,:root[data-theme="era_weijin"] .topbar .pref-btn,:root[data-theme="era_suitang"] .topbar .pref-btn,:root[data-theme="era_mingqing"] .topbar .pref-btn,
+:root[data-theme="cloisonne"] .tile,:root[data-theme="dunhuang"] .tile,:root[data-theme="era_xianqin"] .tile,:root[data-theme="era_qinhan"] .tile,:root[data-theme="era_weijin"] .tile,:root[data-theme="era_suitang"] .tile,:root[data-theme="era_mingqing"] .tile,
+:root[data-theme="cloisonne"] .tile strong,:root[data-theme="dunhuang"] .tile strong,:root[data-theme="era_xianqin"] .tile strong,:root[data-theme="era_qinhan"] .tile strong,:root[data-theme="era_weijin"] .tile strong,:root[data-theme="era_suitang"] .tile strong,:root[data-theme="era_mingqing"] .tile strong,
+:root[data-theme="cloisonne"] .cover .comm-btn,:root[data-theme="dunhuang"] .cover .comm-btn,:root[data-theme="era_xianqin"] .cover .comm-btn,:root[data-theme="era_qinhan"] .cover .comm-btn,:root[data-theme="era_weijin"] .cover .comm-btn,:root[data-theme="era_suitang"] .cover .comm-btn,:root[data-theme="era_mingqing"] .cover .comm-btn,
+:root[data-theme="cloisonne"] .cover .comm-text b,:root[data-theme="dunhuang"] .cover .comm-text b,:root[data-theme="era_xianqin"] .cover .comm-text b,:root[data-theme="era_qinhan"] .cover .comm-text b,:root[data-theme="era_weijin"] .cover .comm-text b,:root[data-theme="era_suitang"] .cover .comm-text b,:root[data-theme="era_mingqing"] .cover .comm-text b,
+:root[data-theme="cloisonne"] .daily-strip,:root[data-theme="dunhuang"] .daily-strip,:root[data-theme="era_xianqin"] .daily-strip,:root[data-theme="era_qinhan"] .daily-strip,:root[data-theme="era_weijin"] .daily-strip,:root[data-theme="era_suitang"] .daily-strip,:root[data-theme="era_mingqing"] .daily-strip,
+:root[data-theme="cloisonne"] .daily-left b,:root[data-theme="dunhuang"] .daily-left b,:root[data-theme="era_xianqin"] .daily-left b,:root[data-theme="era_qinhan"] .daily-left b,:root[data-theme="era_weijin"] .daily-left b,:root[data-theme="era_suitang"] .daily-left b,:root[data-theme="era_mingqing"] .daily-left b,
+:root[data-theme="cloisonne"] .maxim-strip,:root[data-theme="dunhuang"] .maxim-strip,:root[data-theme="era_xianqin"] .maxim-strip,:root[data-theme="era_qinhan"] .maxim-strip,:root[data-theme="era_weijin"] .maxim-strip,:root[data-theme="era_suitang"] .maxim-strip,:root[data-theme="era_mingqing"] .maxim-strip,
+:root[data-theme="cloisonne"] .maxim-body,:root[data-theme="dunhuang"] .maxim-body,:root[data-theme="era_xianqin"] .maxim-body,:root[data-theme="era_qinhan"] .maxim-body,:root[data-theme="era_weijin"] .maxim-body,:root[data-theme="era_suitang"] .maxim-body,:root[data-theme="era_mingqing"] .maxim-body,
+:root[data-theme="cloisonne"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),:root[data-theme="dunhuang"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),:root[data-theme="era_xianqin"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),:root[data-theme="era_qinhan"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),:root[data-theme="era_weijin"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),:root[data-theme="era_suitang"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),:root[data-theme="era_mingqing"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),
+:root[data-theme="cloisonne"] .chip:not(.on),:root[data-theme="dunhuang"] .chip:not(.on),:root[data-theme="era_xianqin"] .chip:not(.on),:root[data-theme="era_qinhan"] .chip:not(.on),:root[data-theme="era_weijin"] .chip:not(.on),:root[data-theme="era_suitang"] .chip:not(.on),:root[data-theme="era_mingqing"] .chip:not(.on),
+:root[data-theme="cloisonne"] .seg-btn:not(.on),:root[data-theme="dunhuang"] .seg-btn:not(.on),:root[data-theme="era_xianqin"] .seg-btn:not(.on),:root[data-theme="era_qinhan"] .seg-btn:not(.on),:root[data-theme="era_weijin"] .seg-btn:not(.on),:root[data-theme="era_suitang"] .seg-btn:not(.on),:root[data-theme="era_mingqing"] .seg-btn:not(.on),
+:root[data-theme="cloisonne"] .tab-btn:not(.on),:root[data-theme="dunhuang"] .tab-btn:not(.on),:root[data-theme="era_xianqin"] .tab-btn:not(.on),:root[data-theme="era_qinhan"] .tab-btn:not(.on),:root[data-theme="era_weijin"] .tab-btn:not(.on),:root[data-theme="era_suitang"] .tab-btn:not(.on),:root[data-theme="era_mingqing"] .tab-btn:not(.on),
+:root[data-theme="cloisonne"] .hud-btn,:root[data-theme="dunhuang"] .hud-btn,:root[data-theme="era_xianqin"] .hud-btn,:root[data-theme="era_qinhan"] .hud-btn,:root[data-theme="era_weijin"] .hud-btn,:root[data-theme="era_suitang"] .hud-btn,:root[data-theme="era_mingqing"] .hud-btn,
+:root[data-theme="cloisonne"] .qtool:not(.on),:root[data-theme="dunhuang"] .qtool:not(.on),:root[data-theme="era_xianqin"] .qtool:not(.on),:root[data-theme="era_qinhan"] .qtool:not(.on),:root[data-theme="era_weijin"] .qtool:not(.on),:root[data-theme="era_suitang"] .qtool:not(.on),:root[data-theme="era_mingqing"] .qtool:not(.on),
+:root[data-theme="cloisonne"] .exam-bar .ebtn:not(.primary):not(.active),:root[data-theme="dunhuang"] .exam-bar .ebtn:not(.primary):not(.active),:root[data-theme="era_xianqin"] .exam-bar .ebtn:not(.primary):not(.active),:root[data-theme="era_qinhan"] .exam-bar .ebtn:not(.primary):not(.active),:root[data-theme="era_weijin"] .exam-bar .ebtn:not(.primary):not(.active),:root[data-theme="era_suitang"] .exam-bar .ebtn:not(.primary):not(.active),:root[data-theme="era_mingqing"] .exam-bar .ebtn:not(.primary):not(.active){color:var(--ink)}
+
+:root[data-theme="cloisonne"] .tile small,:root[data-theme="dunhuang"] .tile small,:root[data-theme="era_xianqin"] .tile small,:root[data-theme="era_qinhan"] .tile small,:root[data-theme="era_weijin"] .tile small,:root[data-theme="era_suitang"] .tile small,:root[data-theme="era_mingqing"] .tile small,
+:root[data-theme="cloisonne"] .stats-bar,:root[data-theme="dunhuang"] .stats-bar,:root[data-theme="era_xianqin"] .stats-bar,:root[data-theme="era_qinhan"] .stats-bar,:root[data-theme="era_weijin"] .stats-bar,:root[data-theme="era_suitang"] .stats-bar,:root[data-theme="era_mingqing"] .stats-bar,
+:root[data-theme="cloisonne"] .stats-bar small,:root[data-theme="dunhuang"] .stats-bar small,:root[data-theme="era_xianqin"] .stats-bar small,:root[data-theme="era_qinhan"] .stats-bar small,:root[data-theme="era_weijin"] .stats-bar small,:root[data-theme="era_suitang"] .stats-bar small,:root[data-theme="era_mingqing"] .stats-bar small,
+:root[data-theme="cloisonne"] .cover .comm-text small,:root[data-theme="dunhuang"] .cover .comm-text small,:root[data-theme="era_xianqin"] .cover .comm-text small,:root[data-theme="era_qinhan"] .cover .comm-text small,:root[data-theme="era_weijin"] .cover .comm-text small,:root[data-theme="era_suitang"] .cover .comm-text small,:root[data-theme="era_mingqing"] .cover .comm-text small,
+:root[data-theme="cloisonne"] .cover .comm-arrow,:root[data-theme="dunhuang"] .cover .comm-arrow,:root[data-theme="era_xianqin"] .cover .comm-arrow,:root[data-theme="era_qinhan"] .cover .comm-arrow,:root[data-theme="era_weijin"] .cover .comm-arrow,:root[data-theme="era_suitang"] .cover .comm-arrow,:root[data-theme="era_mingqing"] .cover .comm-arrow,
+:root[data-theme="cloisonne"] .daily-left small,:root[data-theme="dunhuang"] .daily-left small,:root[data-theme="era_xianqin"] .daily-left small,:root[data-theme="era_qinhan"] .daily-left small,:root[data-theme="era_weijin"] .daily-left small,:root[data-theme="era_suitang"] .daily-left small,:root[data-theme="era_mingqing"] .daily-left small,
+:root[data-theme="cloisonne"] .maxim-body small,:root[data-theme="dunhuang"] .maxim-body small,:root[data-theme="era_xianqin"] .maxim-body small,:root[data-theme="era_qinhan"] .maxim-body small,:root[data-theme="era_weijin"] .maxim-body small,:root[data-theme="era_suitang"] .maxim-body small,:root[data-theme="era_mingqing"] .maxim-body small,
+:root[data-theme="cloisonne"] .records,:root[data-theme="dunhuang"] .records,:root[data-theme="era_xianqin"] .records,:root[data-theme="era_qinhan"] .records,:root[data-theme="era_weijin"] .records,:root[data-theme="era_suitang"] .records,:root[data-theme="era_mingqing"] .records{color:var(--soft)}
+
+:root[data-theme="cloisonne"] .stats-bar b,:root[data-theme="dunhuang"] .stats-bar b,:root[data-theme="era_xianqin"] .stats-bar b,:root[data-theme="era_qinhan"] .stats-bar b,:root[data-theme="era_weijin"] .stats-bar b,:root[data-theme="era_suitang"] .stats-bar b,:root[data-theme="era_mingqing"] .stats-bar b,
+:root[data-theme="cloisonne"] .records b,:root[data-theme="dunhuang"] .records b,:root[data-theme="era_xianqin"] .records b,:root[data-theme="era_qinhan"] .records b,:root[data-theme="era_weijin"] .records b,:root[data-theme="era_suitang"] .records b,:root[data-theme="era_mingqing"] .records b,
+:root[data-theme="cloisonne"] .campaign,:root[data-theme="dunhuang"] .campaign,:root[data-theme="era_xianqin"] .campaign,:root[data-theme="era_qinhan"] .campaign,:root[data-theme="era_weijin"] .campaign,:root[data-theme="era_suitang"] .campaign,:root[data-theme="era_mingqing"] .campaign,
+:root[data-theme="cloisonne"] .campaign strong,:root[data-theme="dunhuang"] .campaign strong,:root[data-theme="era_xianqin"] .campaign strong,:root[data-theme="era_qinhan"] .campaign strong,:root[data-theme="era_weijin"] .campaign strong,:root[data-theme="era_suitang"] .campaign strong,:root[data-theme="era_mingqing"] .campaign strong,
+:root[data-theme="cloisonne"] .campaign small,:root[data-theme="dunhuang"] .campaign small,:root[data-theme="era_xianqin"] .campaign small,:root[data-theme="era_qinhan"] .campaign small,:root[data-theme="era_weijin"] .campaign small,:root[data-theme="era_suitang"] .campaign small,:root[data-theme="era_mingqing"] .campaign small{color:#fffaf0}
+
+:root[data-theme="cloisonne"] .stats-bar span+span,:root[data-theme="dunhuang"] .stats-bar span+span,:root[data-theme="era_xianqin"] .stats-bar span+span,:root[data-theme="era_qinhan"] .stats-bar span+span,:root[data-theme="era_weijin"] .stats-bar span+span,:root[data-theme="era_suitang"] .stats-bar span+span,:root[data-theme="era_mingqing"] .stats-bar span+span{border-left-color:var(--rule)}
+:root[data-theme="cloisonne"] .tile .glyph,:root[data-theme="dunhuang"] .tile .glyph,:root[data-theme="era_xianqin"] .tile .glyph,:root[data-theme="era_qinhan"] .tile .glyph,:root[data-theme="era_weijin"] .tile .glyph,:root[data-theme="era_suitang"] .tile .glyph,:root[data-theme="era_mingqing"] .tile .glyph{color:var(--gold);background:rgba(255,235,175,.12)}
+:root[data-theme="cloisonne"] .tile[data-act="free"] .glyph,:root[data-theme="cloisonne"] .tile[data-act="lore"] .glyph,:root[data-theme="dunhuang"] .tile[data-act="free"] .glyph,:root[data-theme="dunhuang"] .tile[data-act="lore"] .glyph,:root[data-theme="era_xianqin"] .tile[data-act="free"] .glyph,:root[data-theme="era_xianqin"] .tile[data-act="lore"] .glyph,:root[data-theme="era_qinhan"] .tile[data-act="free"] .glyph,:root[data-theme="era_qinhan"] .tile[data-act="lore"] .glyph,:root[data-theme="era_weijin"] .tile[data-act="free"] .glyph,:root[data-theme="era_weijin"] .tile[data-act="lore"] .glyph,:root[data-theme="era_suitang"] .tile[data-act="free"] .glyph,:root[data-theme="era_suitang"] .tile[data-act="lore"] .glyph,:root[data-theme="era_mingqing"] .tile[data-act="free"] .glyph,:root[data-theme="era_mingqing"] .tile[data-act="lore"] .glyph{color:#7ee8d0;background:rgba(80,210,180,.15)}
+:root[data-theme="cloisonne"] .tile[data-act="exam"] .glyph,:root[data-theme="cloisonne"] .tile[data-act="timed"] .glyph,:root[data-theme="dunhuang"] .tile[data-act="exam"] .glyph,:root[data-theme="dunhuang"] .tile[data-act="timed"] .glyph,:root[data-theme="era_xianqin"] .tile[data-act="exam"] .glyph,:root[data-theme="era_xianqin"] .tile[data-act="timed"] .glyph,:root[data-theme="era_qinhan"] .tile[data-act="exam"] .glyph,:root[data-theme="era_qinhan"] .tile[data-act="timed"] .glyph,:root[data-theme="era_weijin"] .tile[data-act="exam"] .glyph,:root[data-theme="era_weijin"] .tile[data-act="timed"] .glyph,:root[data-theme="era_suitang"] .tile[data-act="exam"] .glyph,:root[data-theme="era_suitang"] .tile[data-act="timed"] .glyph,:root[data-theme="era_mingqing"] .tile[data-act="exam"] .glyph,:root[data-theme="era_mingqing"] .tile[data-act="timed"] .glyph{color:#ffd875;background:rgba(245,200,90,.16)}
+:root[data-theme="cloisonne"] .cover .comm-btn .glyph,:root[data-theme="dunhuang"] .cover .comm-btn .glyph,:root[data-theme="era_xianqin"] .cover .comm-btn .glyph,:root[data-theme="era_qinhan"] .cover .comm-btn .glyph,:root[data-theme="era_weijin"] .cover .comm-btn .glyph,:root[data-theme="era_suitang"] .cover .comm-btn .glyph,:root[data-theme="era_mingqing"] .cover .comm-btn .glyph{stroke:var(--gold)}
+:root[data-theme="cloisonne"] .maxim-flip,:root[data-theme="dunhuang"] .maxim-flip,:root[data-theme="era_xianqin"] .maxim-flip,:root[data-theme="era_qinhan"] .maxim-flip,:root[data-theme="era_weijin"] .maxim-flip,:root[data-theme="era_suitang"] .maxim-flip,:root[data-theme="era_mingqing"] .maxim-flip,
+:root[data-theme="cloisonne"] .opt .key,:root[data-theme="dunhuang"] .opt .key,:root[data-theme="era_xianqin"] .opt .key,:root[data-theme="era_qinhan"] .opt .key,:root[data-theme="era_weijin"] .opt .key,:root[data-theme="era_suitang"] .opt .key,:root[data-theme="era_mingqing"] .opt .key{color:var(--gold)}
+:root[data-theme="cloisonne"] .web-dl-bar,:root[data-theme="dunhuang"] .web-dl-bar,:root[data-theme="era_xianqin"] .web-dl-bar,:root[data-theme="era_qinhan"] .web-dl-bar,:root[data-theme="era_weijin"] .web-dl-bar,:root[data-theme="era_suitang"] .web-dl-bar,:root[data-theme="era_mingqing"] .web-dl-bar{background:linear-gradient(135deg,rgba(16,24,30,.94),rgba(24,32,40,.92));border-color:var(--rule)}
+:root[data-theme="cloisonne"] .web-dl-left b,:root[data-theme="dunhuang"] .web-dl-left b,:root[data-theme="era_xianqin"] .web-dl-left b,:root[data-theme="era_qinhan"] .web-dl-left b,:root[data-theme="era_weijin"] .web-dl-left b,:root[data-theme="era_suitang"] .web-dl-left b,:root[data-theme="era_mingqing"] .web-dl-left b{color:#fffaf0}
+:root[data-theme="cloisonne"] .web-dl-left small,:root[data-theme="dunhuang"] .web-dl-left small,:root[data-theme="era_xianqin"] .web-dl-left small,:root[data-theme="era_qinhan"] .web-dl-left small,:root[data-theme="era_weijin"] .web-dl-left small,:root[data-theme="era_suitang"] .web-dl-left small,:root[data-theme="era_mingqing"] .web-dl-left small{color:var(--soft)}
+:root[data-theme="cloisonne"] .web-dl-more,:root[data-theme="dunhuang"] .web-dl-more,:root[data-theme="era_xianqin"] .web-dl-more,:root[data-theme="era_qinhan"] .web-dl-more,:root[data-theme="era_weijin"] .web-dl-more,:root[data-theme="era_suitang"] .web-dl-more,:root[data-theme="era_mingqing"] .web-dl-more{color:var(--ink);border-color:var(--rule)}
+:root[data-theme="cloisonne"] .update-alert-card,:root[data-theme="dunhuang"] .update-alert-card,:root[data-theme="era_xianqin"] .update-alert-card,:root[data-theme="era_qinhan"] .update-alert-card,:root[data-theme="era_weijin"] .update-alert-card,:root[data-theme="era_suitang"] .update-alert-card,:root[data-theme="era_mingqing"] .update-alert-card{background:linear-gradient(135deg,rgba(135,28,20,.94),rgba(76,16,14,.96));border-color:rgba(255,155,120,.65);color:#fff7ef}
+:root[data-theme="cloisonne"] .opt.selected,:root[data-theme="cloisonne"] .opt.pending,:root[data-theme="dunhuang"] .opt.selected,:root[data-theme="dunhuang"] .opt.pending,:root[data-theme="era_xianqin"] .opt.selected,:root[data-theme="era_xianqin"] .opt.pending,:root[data-theme="era_qinhan"] .opt.selected,:root[data-theme="era_qinhan"] .opt.pending,:root[data-theme="era_weijin"] .opt.selected,:root[data-theme="era_weijin"] .opt.pending,:root[data-theme="era_suitang"] .opt.selected,:root[data-theme="era_suitang"] .opt.pending,:root[data-theme="era_mingqing"] .opt.selected,:root[data-theme="era_mingqing"] .opt.pending{background:var(--gold);color:#161108;border-color:#fff5d6;font-weight:700}
+:root[data-theme="cloisonne"] .opt.selected .key,:root[data-theme="cloisonne"] .opt.pending .key,:root[data-theme="dunhuang"] .opt.selected .key,:root[data-theme="dunhuang"] .opt.pending .key,:root[data-theme="era_xianqin"] .opt.selected .key,:root[data-theme="era_xianqin"] .opt.pending .key,:root[data-theme="era_qinhan"] .opt.selected .key,:root[data-theme="era_qinhan"] .opt.pending .key,:root[data-theme="era_weijin"] .opt.selected .key,:root[data-theme="era_weijin"] .opt.pending .key,:root[data-theme="era_suitang"] .opt.selected .key,:root[data-theme="era_suitang"] .opt.pending .key,:root[data-theme="era_mingqing"] .opt.selected .key,:root[data-theme="era_mingqing"] .opt.pending .key{color:#161108;border-color:rgba(22,17,8,.35)}
+:root[data-theme="cloisonne"] .opt.correct,:root[data-theme="dunhuang"] .opt.correct,:root[data-theme="era_xianqin"] .opt.correct,:root[data-theme="era_qinhan"] .opt.correct,:root[data-theme="era_weijin"] .opt.correct,:root[data-theme="era_suitang"] .opt.correct,:root[data-theme="era_mingqing"] .opt.correct{background:var(--opt-right-bg);color:var(--opt-right-fg);border-color:var(--green)}
+:root[data-theme="cloisonne"] .opt.wrong,:root[data-theme="dunhuang"] .opt.wrong,:root[data-theme="era_xianqin"] .opt.wrong,:root[data-theme="era_qinhan"] .opt.wrong,:root[data-theme="era_weijin"] .opt.wrong,:root[data-theme="era_suitang"] .opt.wrong,:root[data-theme="era_mingqing"] .opt.wrong{background:var(--opt-wrong-bg);color:var(--opt-wrong-fg);border-color:var(--red)}
+:root[data-theme="cloisonne"] .opt.omitted,:root[data-theme="dunhuang"] .opt.omitted,:root[data-theme="era_xianqin"] .opt.omitted,:root[data-theme="era_qinhan"] .opt.omitted,:root[data-theme="era_weijin"] .opt.omitted,:root[data-theme="era_suitang"] .opt.omitted,:root[data-theme="era_mingqing"] .opt.omitted{background:var(--opt-omit-bg);color:var(--opt-omit-fg);border-color:var(--amber)}
+:root[data-theme="cloisonne"] .chip.female-chip:not(.on),:root[data-theme="dunhuang"] .chip.female-chip:not(.on),:root[data-theme="era_xianqin"] .chip.female-chip:not(.on),:root[data-theme="era_qinhan"] .chip.female-chip:not(.on),:root[data-theme="era_weijin"] .chip.female-chip:not(.on),:root[data-theme="era_suitang"] .chip.female-chip:not(.on),:root[data-theme="era_mingqing"] .chip.female-chip:not(.on){color:#ffa6ba;border-color:#ff7a98}
+:root[data-theme="cloisonne"] .th-card:not(.couture) .th-tag,:root[data-theme="dunhuang"] .th-card:not(.couture) .th-tag,:root[data-theme="era_xianqin"] .th-card:not(.couture) .th-tag,:root[data-theme="era_qinhan"] .th-card:not(.couture) .th-tag,:root[data-theme="era_weijin"] .th-card:not(.couture) .th-tag,:root[data-theme="era_suitang"] .th-card:not(.couture) .th-tag,:root[data-theme="era_mingqing"] .th-card:not(.couture) .th-tag{background:var(--red);color:#fff}
+
+/* --- B. 三款浅奢华高定主题（baroque / era_songyuan / era_jindai） --- */
+:root[data-theme="baroque"] .cover,:root[data-theme="era_songyuan"] .cover,:root[data-theme="era_jindai"] .cover,
+:root[data-theme="baroque"] .topbar,:root[data-theme="era_songyuan"] .topbar,:root[data-theme="era_jindai"] .topbar,
+:root[data-theme="baroque"] .topbar .back,:root[data-theme="era_songyuan"] .topbar .back,:root[data-theme="era_jindai"] .topbar .back,
+:root[data-theme="baroque"] .topbar .pref-btn,:root[data-theme="era_songyuan"] .topbar .pref-btn,:root[data-theme="era_jindai"] .topbar .pref-btn,
+:root[data-theme="baroque"] .tile,:root[data-theme="era_songyuan"] .tile,:root[data-theme="era_jindai"] .tile,
+:root[data-theme="baroque"] .tile strong,:root[data-theme="era_songyuan"] .tile strong,:root[data-theme="era_jindai"] .tile strong,
+:root[data-theme="baroque"] .stats-bar b,:root[data-theme="era_songyuan"] .stats-bar b,:root[data-theme="era_jindai"] .stats-bar b,
+:root[data-theme="baroque"] .cover .comm-btn,:root[data-theme="era_songyuan"] .cover .comm-btn,:root[data-theme="era_jindai"] .cover .comm-btn,
+:root[data-theme="baroque"] .cover .comm-text b,:root[data-theme="era_songyuan"] .cover .comm-text b,:root[data-theme="era_jindai"] .cover .comm-text b,
+:root[data-theme="baroque"] .daily-left b,:root[data-theme="era_songyuan"] .daily-left b,:root[data-theme="era_jindai"] .daily-left b,
+:root[data-theme="baroque"] .maxim-strip,:root[data-theme="era_songyuan"] .maxim-strip,:root[data-theme="era_jindai"] .maxim-strip,
+:root[data-theme="baroque"] .maxim-body,:root[data-theme="era_songyuan"] .maxim-body,:root[data-theme="era_jindai"] .maxim-body,
+:root[data-theme="baroque"] .records b,:root[data-theme="era_songyuan"] .records b,:root[data-theme="era_jindai"] .records b,
+:root[data-theme="baroque"] .web-dl-left b,:root[data-theme="era_songyuan"] .web-dl-left b,:root[data-theme="era_jindai"] .web-dl-left b,
+:root[data-theme="baroque"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),:root[data-theme="era_songyuan"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),:root[data-theme="era_jindai"] .opt:not(.selected):not(.pending):not(.correct):not(.wrong):not(.omitted),
+:root[data-theme="baroque"] .chip:not(.on),:root[data-theme="era_songyuan"] .chip:not(.on),:root[data-theme="era_jindai"] .chip:not(.on),
+:root[data-theme="baroque"] .seg-btn:not(.on),:root[data-theme="era_songyuan"] .seg-btn:not(.on),:root[data-theme="era_jindai"] .seg-btn:not(.on),
+:root[data-theme="baroque"] .tab-btn:not(.on),:root[data-theme="era_songyuan"] .tab-btn:not(.on),:root[data-theme="era_jindai"] .tab-btn:not(.on),
+:root[data-theme="baroque"] .hud-btn,:root[data-theme="era_songyuan"] .hud-btn,:root[data-theme="era_jindai"] .hud-btn,
+:root[data-theme="baroque"] .qtool:not(.on),:root[data-theme="era_songyuan"] .qtool:not(.on),:root[data-theme="era_jindai"] .qtool:not(.on),
+:root[data-theme="baroque"] .exam-bar .ebtn:not(.primary):not(.active),:root[data-theme="era_songyuan"] .exam-bar .ebtn:not(.primary):not(.active),:root[data-theme="era_jindai"] .exam-bar .ebtn:not(.primary):not(.active),
+:root[data-theme="baroque"] .campaign.sub-hero-btn,:root[data-theme="era_songyuan"] .campaign.sub-hero-btn,:root[data-theme="era_jindai"] .campaign.sub-hero-btn,
+:root[data-theme="baroque"] .campaign.sub-hero-btn strong,:root[data-theme="era_songyuan"] .campaign.sub-hero-btn strong,:root[data-theme="era_jindai"] .campaign.sub-hero-btn strong,
+:root[data-theme="baroque"] .campaign.sub-hero-btn small,:root[data-theme="era_songyuan"] .campaign.sub-hero-btn small,:root[data-theme="era_jindai"] .campaign.sub-hero-btn small{color:var(--ink)}
+
+:root[data-theme="baroque"] .tile small,:root[data-theme="era_songyuan"] .tile small,:root[data-theme="era_jindai"] .tile small,
+:root[data-theme="baroque"] .stats-bar,:root[data-theme="era_songyuan"] .stats-bar,:root[data-theme="era_jindai"] .stats-bar,
+:root[data-theme="baroque"] .stats-bar small,:root[data-theme="era_songyuan"] .stats-bar small,:root[data-theme="era_jindai"] .stats-bar small,
+:root[data-theme="baroque"] .cover .comm-text small,:root[data-theme="era_songyuan"] .cover .comm-text small,:root[data-theme="era_jindai"] .cover .comm-text small,
+:root[data-theme="baroque"] .cover .comm-arrow,:root[data-theme="era_songyuan"] .cover .comm-arrow,:root[data-theme="era_jindai"] .cover .comm-arrow,
+:root[data-theme="baroque"] .daily-strip,:root[data-theme="era_songyuan"] .daily-strip,:root[data-theme="era_jindai"] .daily-strip,
+:root[data-theme="baroque"] .daily-left small,:root[data-theme="era_songyuan"] .daily-left small,:root[data-theme="era_jindai"] .daily-left small,
+:root[data-theme="baroque"] .maxim-body small,:root[data-theme="era_songyuan"] .maxim-body small,:root[data-theme="era_jindai"] .maxim-body small,
+:root[data-theme="baroque"] .records,:root[data-theme="era_songyuan"] .records,:root[data-theme="era_jindai"] .records,
+:root[data-theme="baroque"] .web-dl-left small,:root[data-theme="era_songyuan"] .web-dl-left small,:root[data-theme="era_jindai"] .web-dl-left small{color:var(--soft)}
+
+:root[data-theme="baroque"] .campaign:not(.sub-hero-btn),:root[data-theme="era_songyuan"] .campaign:not(.sub-hero-btn),:root[data-theme="era_jindai"] .campaign:not(.sub-hero-btn),
+:root[data-theme="baroque"] .campaign:not(.sub-hero-btn) strong,:root[data-theme="era_songyuan"] .campaign:not(.sub-hero-btn) strong,:root[data-theme="era_jindai"] .campaign:not(.sub-hero-btn) strong,
+:root[data-theme="baroque"] .campaign:not(.sub-hero-btn) small,:root[data-theme="era_songyuan"] .campaign:not(.sub-hero-btn) small,:root[data-theme="era_jindai"] .campaign:not(.sub-hero-btn) small{color:#fffaf0}
+
+:root[data-theme="baroque"] .stats-bar span+span,:root[data-theme="era_songyuan"] .stats-bar span+span,:root[data-theme="era_jindai"] .stats-bar span+span{border-left-color:var(--rule)}
+:root[data-theme="baroque"] .stats-radar-cta,:root[data-theme="era_songyuan"] .stats-radar-cta,:root[data-theme="era_jindai"] .stats-radar-cta{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,var(--rule));background:color-mix(in srgb,var(--red) 8%,transparent)}
+:root[data-theme="baroque"] .tile .glyph,:root[data-theme="era_songyuan"] .tile .glyph,:root[data-theme="era_jindai"] .tile .glyph{color:var(--red);background:color-mix(in srgb,var(--red) 11%,transparent)}
+:root[data-theme="baroque"] .tile[data-act="free"] .glyph,:root[data-theme="baroque"] .tile[data-act="lore"] .glyph,:root[data-theme="era_songyuan"] .tile[data-act="free"] .glyph,:root[data-theme="era_songyuan"] .tile[data-act="lore"] .glyph,:root[data-theme="era_jindai"] .tile[data-act="free"] .glyph,:root[data-theme="era_jindai"] .tile[data-act="lore"] .glyph{color:#155c47;background:rgba(21,92,71,.11)}
+:root[data-theme="baroque"] .tile[data-act="exam"] .glyph,:root[data-theme="baroque"] .tile[data-act="timed"] .glyph,:root[data-theme="era_songyuan"] .tile[data-act="exam"] .glyph,:root[data-theme="era_songyuan"] .tile[data-act="timed"] .glyph,:root[data-theme="era_jindai"] .tile[data-act="exam"] .glyph,:root[data-theme="era_jindai"] .tile[data-act="timed"] .glyph{color:#8c5a08;background:rgba(140,90,8,.12)}
+:root[data-theme="baroque"] .cover .comm-btn .glyph,:root[data-theme="era_songyuan"] .cover .comm-btn .glyph,:root[data-theme="era_jindai"] .cover .comm-btn .glyph,
+:root[data-theme="baroque"] .web-dl-left .glyph,:root[data-theme="era_songyuan"] .web-dl-left .glyph,:root[data-theme="era_jindai"] .web-dl-left .glyph{stroke:var(--red)}
+:root[data-theme="baroque"] .daily-ring,:root[data-theme="era_songyuan"] .daily-ring,:root[data-theme="era_jindai"] .daily-ring{background:conic-gradient(var(--red) calc(var(--p,0) * 1%),rgba(120,100,70,.24) 0)}
+:root[data-theme="baroque"] .daily-ring span,:root[data-theme="era_songyuan"] .daily-ring span,:root[data-theme="era_jindai"] .daily-ring span{background:var(--surface);color:var(--ink)}
+:root[data-theme="baroque"] .pack-pill.empty-pack,:root[data-theme="era_songyuan"] .pack-pill.empty-pack,:root[data-theme="era_jindai"] .pack-pill.empty-pack{background:var(--muted-bg);color:var(--ink);border-color:var(--rule)}
+:root[data-theme="baroque"] .maxim-flip,:root[data-theme="era_songyuan"] .maxim-flip,:root[data-theme="era_jindai"] .maxim-flip{color:var(--red);font-weight:700;opacity:1}
+:root[data-theme="baroque"] .maxim-seal,:root[data-theme="era_songyuan"] .maxim-seal,:root[data-theme="era_jindai"] .maxim-seal{background:var(--red);color:#fff;border-color:var(--red)}
+:root[data-theme="baroque"] .records,:root[data-theme="era_songyuan"] .records,:root[data-theme="era_jindai"] .records{border-top-color:var(--rule)}
+:root[data-theme="baroque"] .album,:root[data-theme="era_songyuan"] .album,:root[data-theme="era_jindai"] .album{background:var(--muted-bg);color:var(--ink);border-left-color:var(--red)}
+:root[data-theme="baroque"] .album b,:root[data-theme="era_songyuan"] .album b,:root[data-theme="era_jindai"] .album b,
+:root[data-theme="baroque"] .opt .key,:root[data-theme="era_songyuan"] .opt .key,:root[data-theme="era_jindai"] .opt .key{color:var(--red)}
+:root[data-theme="baroque"] .title-seal-pill,:root[data-theme="era_songyuan"] .title-seal-pill,:root[data-theme="era_jindai"] .title-seal-pill{color:#5e3d06;border-color:color-mix(in srgb,var(--accent) 65%,transparent);background:linear-gradient(135deg,rgba(196,150,58,.22),rgba(196,150,58,.10))}
+:root[data-theme="baroque"] .web-dl-bar,:root[data-theme="era_songyuan"] .web-dl-bar,:root[data-theme="era_jindai"] .web-dl-bar{background:linear-gradient(160deg,rgba(254,252,247,.96),rgba(244,237,222,.95));border-color:var(--rule);color:var(--ink)}
+:root[data-theme="baroque"] .web-dl-left em,:root[data-theme="era_songyuan"] .web-dl-left em,:root[data-theme="era_jindai"] .web-dl-left em{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,transparent)}
+:root[data-theme="baroque"] .web-dl-more,:root[data-theme="era_songyuan"] .web-dl-more,:root[data-theme="era_jindai"] .web-dl-more{background:var(--muted-bg);color:var(--ink) !important;border-color:var(--rule);font-weight:600}
+:root[data-theme="baroque"] .campaign.sub-hero-btn .glyph:first-child,:root[data-theme="era_songyuan"] .campaign.sub-hero-btn .glyph:first-child,:root[data-theme="era_jindai"] .campaign.sub-hero-btn .glyph:first-child{background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:color-mix(in srgb,var(--accent) 52%,transparent);color:var(--red)}
+:root[data-theme="baroque"] .update-alert-card,:root[data-theme="era_songyuan"] .update-alert-card,:root[data-theme="era_jindai"] .update-alert-card{background:linear-gradient(135deg,#fff2ee,#fde5df);border-color:var(--red);color:#5c140c}
+:root[data-theme="baroque"] .ua-left b,:root[data-theme="era_songyuan"] .ua-left b,:root[data-theme="era_jindai"] .ua-left b{color:#5c140c}
+:root[data-theme="baroque"] .ua-left em,:root[data-theme="era_songyuan"] .ua-left em,:root[data-theme="era_jindai"] .ua-left em{color:#a81c14}
+:root[data-theme="baroque"] .ua-left small,:root[data-theme="era_songyuan"] .ua-left small,:root[data-theme="era_jindai"] .ua-left small{color:#70342c}
+:root[data-theme="baroque"] .opt.selected,:root[data-theme="baroque"] .opt.pending,:root[data-theme="era_songyuan"] .opt.selected,:root[data-theme="era_songyuan"] .opt.pending,:root[data-theme="era_jindai"] .opt.selected,:root[data-theme="era_jindai"] .opt.pending{background:var(--ink);color:#fffaf0;border-color:var(--ink);font-weight:700}
+:root[data-theme="baroque"] .opt.selected .key,:root[data-theme="baroque"] .opt.pending .key,:root[data-theme="era_songyuan"] .opt.selected .key,:root[data-theme="era_songyuan"] .opt.pending .key,:root[data-theme="era_jindai"] .opt.selected .key,:root[data-theme="era_jindai"] .opt.pending .key{color:#fffaf0;border-color:rgba(255,250,240,.35)}
+:root[data-theme="baroque"] .opt.correct,:root[data-theme="era_songyuan"] .opt.correct,:root[data-theme="era_jindai"] .opt.correct{background:var(--opt-right-bg);color:var(--opt-right-fg);border-color:var(--green)}
+:root[data-theme="baroque"] .opt.wrong,:root[data-theme="era_songyuan"] .opt.wrong,:root[data-theme="era_jindai"] .opt.wrong{background:var(--opt-wrong-bg);color:var(--opt-wrong-fg);border-color:var(--red)}
+:root[data-theme="baroque"] .opt.omitted,:root[data-theme="era_songyuan"] .opt.omitted,:root[data-theme="era_jindai"] .opt.omitted{background:var(--opt-omit-bg);color:var(--opt-omit-fg);border-color:var(--amber)}
