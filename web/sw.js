@@ -1,4 +1,4 @@
-const CACHE = "fazhi-quiz-v57";
+const CACHE = "fazhi-quiz-v58";
 const MUSIC_CACHE = "fazhi-music-v2";
 const ASSETS = [
   "./",
@@ -19,6 +19,8 @@ const ASSETS = [
   "./icon-180.png",
   "./icon-192.png",
   "./icon-512.png",
+  "./themes/T_cloisonne.jpg", "./themes/T_baroque.jpg", "./themes/T_dunhuang.jpg",
+  "./themes/F_ur.png", "./themes/F_ssr.png", "./themes/F_sr.png",
   "./portraits/C01.jpg", "./portraits/C02.jpg", "./portraits/C03.jpg", "./portraits/C04.jpg", "./portraits/C05.jpg",
   "./portraits/C06.jpg", "./portraits/C07.jpg", "./portraits/C08.jpg", "./portraits/C09.jpg", "./portraits/C10.jpg",
   "./portraits/C11.jpg", "./portraits/C12.jpg", "./portraits/C13.jpg", "./portraits/C14.jpg", "./portraits/C15.jpg",
