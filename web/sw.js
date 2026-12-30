@@ -1,4 +1,4 @@
-const CACHE = "fazhi-quiz-v59";
+const CACHE = "fazhi-quiz-v60";
 const MUSIC_CACHE = "fazhi-music-v2";
 const ASSETS = [
   "./",
