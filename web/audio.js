@@ -82,6 +82,15 @@
   let deckSlugs = ["", ""];
   let crossfadeRaf = 0;
   let switchToken = 0;
+  let pendingOst = "";
+  let synthFadeTimer;
+  function invalidateSwitch() {
+    pendingOst = "";
+    clearTimeout(synthFadeTimer);
+    cancelCrossfade();
+    if (decks) decks.forEach((d) => { d.oncanplay = d.onerror = null; });
+    return ++switchToken;
+  }
   let warmedSlugs = new Set();
   let ostFailed = false;
   let urgentTempo = false;
@@ -295,10 +304,14 @@
     },
   };
 
-  const bgmTargetGain = () => (prefs.bgm ? 0.22 * prefs.bgmVol : 0.0001);
+  const bgmTargetGain = () => (prefs.bgm ? 0.22 * prefs.bgmVol * (voiceDucking ? 0.24 : 1) : 0.0001);
   const sfxTargetGain = () => (prefs.sfx ? 0.52 * prefs.sfxVol : 0.0001);
 
   function ensureCtx() {
+    if (ctx && ctx.state === "closed") {
+      stopSynthLoop();
+      ctx = masterBgm = masterSfx = noiseBuf = null;
+    }
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
@@ -564,7 +577,7 @@
   }
 
   // ---------- BGM 调度器（内置 14 首交响/奏鸣双轨交叉淡入淡出 + 离线古风合成兜底） ----------
-  const ostTargetVol = () => (prefs.bgm ? Math.max(0, Math.min(1, 0.56 * prefs.bgmVol)) : 0);
+  const ostTargetVol = () => (prefs.bgm ? Math.max(0, Math.min(1, 0.56 * prefs.bgmVol * (voiceDucking ? 0.24 : 1))) : 0);
 
   function ensureDecks() {
     if (!decks) {
@@ -623,12 +636,12 @@
 
   function runCrossfade(inDeck, outDeck, durationMs = 460) {
     cancelCrossfade();
-    const target = ostTargetVol();
     const startOut = outDeck ? outDeck.volume : 0;
     const startIn = inDeck ? inDeck.volume : 0;
     const t0 = performance.now();
     const step = (now) => {
-      const p = Math.min(1, (now - t0) / durationMs);
+      const target = ostTargetVol();
+      const p = Math.max(0, Math.min(1, (now - t0) / durationMs));
       // 等响度平滑曲线（sin/cos），听感丝滑无音量凹陷
       const fadeIn = Math.sin(p * Math.PI * 0.5);
       const fadeOut = Math.cos(p * Math.PI * 0.5);
@@ -648,8 +661,7 @@
   }
 
   function stopOst(immediate = false) {
-    switchToken++;
-    cancelCrossfade();
+    invalidateSwitch();
     if (!decks) return;
     if (immediate) {
       decks.forEach((d) => { try { d.pause(); } catch (_) {} d.volume = 0; });
@@ -716,7 +728,7 @@
 
   function stopSynthLoop() {
     if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
-    if (ctx && masterBgm) masterBgm.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.12);
+    if (ctx && ctx.state !== "closed" && masterBgm) masterBgm.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.12);
   }
 
   function startOstTrack(slug, synthFallback, forceReload = false) {
@@ -725,24 +737,15 @@
     const curIdx = activeDeckIdx;
     const curDeck = ds[curIdx];
 
-    // 若当前活跃轨已在播同一首，只需确保音量到位，绝不重载卡顿
-    if (deckSlugs[curIdx] === slug && !forceReload && !ostFailed) {
-      currentOstKey = slug;
-      currentTrackKey = synthFallback;
-      stopSynthLoop();
-      if (curDeck.paused) {
-        curDeck.play().then(() => runCrossfade(curDeck, ds[1 - curIdx], 320)).catch(() => {});
-      } else {
-        runCrossfade(curDeck, ds[1 - curIdx], 260);
-      }
-      return;
-    }
-
-    const token = ++switchToken;
-    const nextIdx = 1 - curIdx;
+    if (pendingOst === slug && !forceReload) return;
+    // 回切当前曲目也要废弃前一次请求。旧 play() 完成时副轨可能已被复用。
+    const token = invalidateSwitch();
+    const reuse = deckSlugs[curIdx] === slug && !forceReload && !ostFailed && !curDeck.error;
+    const nextIdx = reuse ? curIdx : 1 - curIdx;
     const nextDeck = ds[nextIdx];
+    const other = ds[1 - nextIdx];
     const url = OST_BASE + slug + ".mp3";
-    currentOstKey = slug;
+    pendingOst = currentOstKey = slug;
     currentTrackKey = synthFallback;
     ostFailed = false;
 
@@ -752,43 +755,49 @@
       stopOst(true);
       if (prefs.bgm && !paused && unlocked) startSynthLoop(synthFallback);
     };
-
     const beginPlayback = () => {
-      if (token !== switchToken || !prefs.bgm || paused) return;
+      if (token !== switchToken || !pendingOst || !prefs.bgm || paused) return;
       nextDeck.oncanplay = null;
-      nextDeck.volume = 0;
-      const playPromise = nextDeck.play();
       const onPlaying = () => {
-        if (token !== switchToken || !prefs.bgm || paused) {
-          try { nextDeck.pause(); } catch (_) {}
-          return;
-        }
+        if (token !== switchToken || !prefs.bgm || paused) return;
+        pendingOst = "";
         stopSynthLoop();
         activeDeckIdx = nextIdx;
-        runCrossfade(nextDeck, curDeck, curDeck && !curDeck.paused ? 520 : 320);
+        runCrossfade(nextDeck, other, reuse ? 260 : other.paused ? 320 : 520);
       };
-      if (playPromise && typeof playPromise.then === "function") {
-        playPromise.then(onPlaying).catch(fallbackToSynth);
-      } else {
-        onPlaying();
-      }
+      try {
+        const playback = nextDeck.play();
+        if (playback && typeof playback.then === "function") playback.then(onPlaying, fallbackToSynth);
+        else onPlaying();
+      } catch (_) { fallbackToSynth(); }
     };
 
     nextDeck.onerror = fallbackToSynth;
+    if (reuse) {
+      if (curDeck.paused) beginPlayback();
+      else {
+        pendingOst = "";
+        stopSynthLoop();
+        runCrossfade(curDeck, other, 260);
+      }
+      return;
+    }
+    nextDeck.pause();
+    nextDeck.volume = 0;
     // 若副轨刚好已经预载了这首，直接秒播，零加载延迟！
-    if (deckSlugs[nextIdx] === slug && nextDeck.readyState >= 2) {
+    if (!nextDeck.error && deckSlugs[nextIdx] === slug && nextDeck.readyState >= 2) {
       try { nextDeck.currentTime = 0; } catch (_) {}
       beginPlayback();
       return;
     }
 
     deckSlugs[nextIdx] = slug;
-    try { nextDeck.pause(); } catch (_) {}
-    nextDeck.volume = 0;
     nextDeck.oncanplay = beginPlayback;
-    nextDeck.src = url;
-    try { nextDeck.load(); } catch (_) {}
-    if (nextDeck.readyState >= 2) beginPlayback();
+    try {
+      nextDeck.src = url;
+      nextDeck.load();
+      if (nextDeck.oncanplay && nextDeck.readyState >= 2) beginPlayback();
+    } catch (_) { fallbackToSynth(); }
   }
 
   function startBgmLoop(force = false) {
@@ -835,7 +844,7 @@
         const now = ctx.currentTime;
         masterBgm.gain.setTargetAtTime(0.0001, now, 0.08);
         beatTime = now + 0.16;
-        setTimeout(() => {
+        synthFadeTimer = setTimeout(() => {
           if (ctx && masterBgm && prefs.bgm && !paused && !currentOstKey) {
             masterBgm.gain.setTargetAtTime(bgmTargetGain(), ctx.currentTime, 0.16);
           }
@@ -866,8 +875,8 @@
     if (unlocked) {
       if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
       const cur = activeDeck();
-      if (prefs.bgm && currentOstKey && cur && cur.paused && !ostFailed) {
-        cur.play().then(() => runCrossfade(cur, null, 260)).catch(() => {});
+      if (prefs.bgm && currentOstKey && !pendingOst && cur && cur.paused && !ostFailed) {
+        startBgmLoop(false);
       }
       return;
     }
@@ -880,9 +889,11 @@
   });
 
   function pause(hidden) {
+    if (paused === hidden) return;
     paused = hidden;
     if (hidden) {
       cancel();
+      stopVoice();
       stopOst(true);
       stopSynthLoop();
       if (ctx) {
@@ -1320,13 +1331,12 @@
 
   function applyVoiceDuck(duck) {
     voiceDucking = !!duck;
-    const mult = voiceDucking ? 0.24 : 1;
     if (ctx && masterBgm && prefs.bgm) {
-      try { masterBgm.gain.setTargetAtTime(bgmTargetGain() * mult, ctx.currentTime, 0.08); } catch (_) {}
+      try { masterBgm.gain.setTargetAtTime(bgmTargetGain(), ctx.currentTime, 0.08); } catch (_) {}
     }
     const cur = activeDeck();
     if (cur && prefs.bgm && !cur.paused) {
-      try { cur.volume = Math.max(0, Math.min(1, ostTargetVol() * mult)); } catch (_) {}
+      try { cur.volume = ostTargetVol(); } catch (_) {}
     }
   }
 
@@ -1335,7 +1345,12 @@
     voiceOnEnd = null;
     voiceCurrentId = null;
     if (voiceAudio) {
-      try { voiceAudio.pause(); voiceAudio.currentTime = 0; } catch (_) {}
+      voiceAudio.onended = voiceAudio.onerror = null;
+      try {
+        voiceAudio.pause();
+        voiceAudio.removeAttribute("src");
+        voiceAudio.load();
+      } catch (_) {}
       voiceAudio = null;
     }
     if (voiceDucking) applyVoiceDuck(false);
@@ -1358,17 +1373,8 @@
       voiceAudio = a;
       voiceCurrentId = cardId;
       voiceOnEnd = typeof opts.onState === "function" ? opts.onState : null;
-      const done = () => {
-        if (voiceAudio !== a) return;
-        const cb = voiceOnEnd;
-        voiceAudio = null;
-        voiceCurrentId = null;
-        voiceOnEnd = null;
-        applyVoiceDuck(false);
-        if (typeof cb === "function") { try { cb(false); } catch (_) {} }
-      };
-      a.addEventListener("ended", done);
-      a.addEventListener("error", done);
+      const done = () => { if (voiceAudio === a) stopVoice(); };
+      a.onended = a.onerror = done;
       applyVoiceDuck(true);
       if (voiceOnEnd) { try { voiceOnEnd(true); } catch (_) {} }
       const p = a.play();
@@ -1400,7 +1406,7 @@
         prefs.bgmVol = v;
         if (ctx && masterBgm && prefs.bgm) masterBgm.gain.setTargetAtTime(bgmTargetGain(), ctx.currentTime, 0.06);
         const cur = activeDeck();
-        if (cur && prefs.bgm && !cur.paused) { cancelCrossfade(); cur.volume = ostTargetVol(); }
+        if (cur && prefs.bgm && !cur.paused && !crossfadeRaf) cur.volume = ostTargetVol();
       } else if (kind === "sfx") {
         prefs.sfxVol = v;
         if (ctx && masterSfx && prefs.sfx) masterSfx.gain.setTargetAtTime(sfxTargetGain(), ctx.currentTime, 0.05);
