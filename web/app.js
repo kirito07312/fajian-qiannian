@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v5.8.0 正式版";
-  const APP_BUILD = 58;
+  const APP_VERSION = "v5.9.0 正式版";
+  const APP_BUILD = 59;
   // v5.6.0 更新红点与未更新强提醒状态（兼容安卓原生热更与网页端）
   const updateAlert = { hasUpdate: false, remoteVer: 0, remoteName: "" };
   function syncUpdateAlert() {
@@ -143,8 +143,8 @@
     fb().cue("tap");
   }
   const PERSONA_THEME_SET = new Set(["p5", "p3", "p4", "velvet", "p5x", "p3p"]);
-  const COUTURE_THEME_SET = new Set(["cloisonne", "baroque", "dunhuang"]);
-  const VALID_FX_THEMES = new Set(["light", "warm", "dark", "cloisonne", "baroque", "dunhuang", "p5", "p3", "p4", "velvet", "p5x", "p3p"]);
+  const COUTURE_THEME_SET = new Set(["cloisonne", "baroque", "dunhuang", "era_xianqin", "era_qinhan", "era_weijin", "era_suitang", "era_songyuan", "era_mingqing", "era_jindai"]);
+  const VALID_FX_THEMES = new Set(["light", "warm", "dark", "cloisonne", "baroque", "dunhuang", "era_xianqin", "era_qinhan", "era_weijin", "era_suitang", "era_songyuan", "era_mingqing", "era_jindai", "p5", "p3", "p4", "velvet", "p5x", "p3p"]);
   let pageFxTimer = null, viewEnterTimer = null, pageFxRaf = 0, lastPageFxAt = 0;
   function setPageFx(on) {
     pageFxOn = !!on;
@@ -271,31 +271,41 @@
     toggle: () => false, setScene: () => {}, setUrgent: () => {}, setVolume: () => {}, setTrackLock: () => {}, setBgmStyle: () => {}, currentTrack: () => "ost:overture-main", currentTrackLabel: () => "律动山河",
   };
 
-  // ---------- 界面主题工坊（3 款高定典藏 × 经典国风 × 6 款女神异闻录系列风格 UI）与字号 ----------
+  // ---------- 界面主题工坊（七朝盛世高定 × 3 款传世典藏 × 经典国风 × 女神异闻录）与字号 ----------
   const THEME_ASSET_BASE = (typeof location !== "undefined" && location.protocol === "file:") ? "" : "themes/";
   (() => {
     const rs = document.documentElement.style;
     rs.setProperty("--bg-cloisonne", `url("${THEME_ASSET_BASE}T_cloisonne.jpg")`);
     rs.setProperty("--bg-baroque", `url("${THEME_ASSET_BASE}T_baroque.jpg")`);
     rs.setProperty("--bg-dunhuang", `url("${THEME_ASSET_BASE}T_dunhuang.jpg")`);
+    ["xianqin", "qinhan", "weijin", "suitang", "songyuan", "mingqing", "jindai"].forEach((e) => {
+      rs.setProperty(`--bg-${e}`, `url("${THEME_ASSET_BASE}T_${e}.jpg")`);
+    });
     rs.setProperty("--frame-ur", `url("${THEME_ASSET_BASE}F_ur.png")`);
     rs.setProperty("--frame-ssr", `url("${THEME_ASSET_BASE}F_ssr.png")`);
     rs.setProperty("--frame-sr", `url("${THEME_ASSET_BASE}F_sr.png")`);
   })();
   const UI_THEMES = [
-    { id: "auto",      name: "跟随系统",   tag: "AUTO",        desc: "随系统深浅色自动切换",                       swatches: ["#f6f4eb", "#151b1a", "#c93220", "#c98a12"], meta: "#161d1c" },
-    { id: "cloisonne", name: "鎏金掐丝",   tag: "高定·景泰蓝", couture: true, desc: "宫廷景泰蓝釉 × 24K 鎏金掐丝卷草 · 繁复华贵", swatches: ["#091724", "#176b7a", "#e4c474", "#c93f2e"], meta: "#091724" },
-    { id: "baroque",   name: "凡尔赛法典", tag: "高定·巴洛克", couture: true, desc: "欧陆浮雕羊皮卷 × 鎏金茛苕叶 × 威尼斯绛红",   swatches: ["#f6efe0", "#6e1726", "#b88a34", "#241914"], meta: "#241914" },
-    { id: "dunhuang",  name: "敦煌藻井",   tag: "高定·截金彩", couture: true, desc: "盛唐莫高窟藻井 × 石青石绿朱砂 × 截金宝相花", swatches: ["#161018", "#2d8c78", "#e8be66", "#d95836"], meta: "#161018" },
-    { id: "light",     name: "浅色宣纸",   tag: "国风",        desc: "新中式宋韵素宣 · 清雅耐读",                  swatches: ["#f6f4eb", "#fffef8", "#c93220", "#176447"], meta: "#161d1c" },
-    { id: "warm",      name: "暖玉护眼",   tag: "国风",        desc: "温润羊皮宣纸 · 久读护眼",                    swatches: ["#f4ead4", "#fbf5e6", "#b8311f", "#b67a12"], meta: "#2b231b" },
-    { id: "dark",      name: "深色墨纸",   tag: "国风",        desc: "黛绿古墨夜读 · 沉静柔和",                    swatches: ["#151b1a", "#1e2624", "#e35843", "#e5b34b"], meta: "#151b1a" },
-    { id: "p5",        name: "怪盗朱红",   tag: "P5R",         desc: "女神异闻录5 风格 · 朱红漆黑斜切",            swatches: ["#0d0d11", "#e61529", "#ffffff", "#ffe600"], meta: "#0d0d11" },
-    { id: "p3",        name: "午夜苍蓝",   tag: "P3R",         desc: "女神异闻录3 Reload · 电光青蓝玻璃",          swatches: ["#071429", "#00d4ff", "#1c64ff", "#eef8ff"], meta: "#071429" },
-    { id: "p4",        name: "黄金电视",   tag: "P4G",         desc: "女神异闻录4 黄金版 · 明黄波普彩条",          swatches: ["#ffd000", "#fffef5", "#141418", "#e6223d"], meta: "#ffd000" },
-    { id: "velvet",    name: "天鹅绒室",   tag: "VELVET",      desc: "天鹅绒房间 · 皇家丝绒蓝与鎏金",              swatches: ["#0b1133", "#152056", "#e6c25b", "#f7f2e3"], meta: "#0b1133" },
-    { id: "p5x",       name: "幻影霓虹",   tag: "P5X",         desc: "曜黑紫 × 霓虹绯红 × 香槟金",                 swatches: ["#0e0918", "#ff2663", "#a24dff", "#ffd266"], meta: "#0e0918" },
-    { id: "p3p",       name: "绯樱月影",   tag: "P3P",         desc: "深梅紫 × 绯樱粉 × 暖金斜切",                 swatches: ["#1a0a14", "#ff4f8b", "#ffd166", "#fff5f8"], meta: "#1a0a14" },
+    { id: "era_xianqin",  group: "dynasty", name: "先秦 · 铸鼎铭金", tag: "七朝·先秦", couture: true, desc: "商周青铜饕餮错金 × 铜绿古韵 · 铭牌金简按键", swatches: ["#0c1412", "#2d7d6e", "#e0be6f", "#bf3a28"], meta: "#0c1412" },
+    { id: "era_qinhan",   group: "dynasty", name: "秦汉 · 漆器云气", tag: "七朝·秦汉", couture: true, desc: "马王堆玄黑朱漆云气 × 鎏金玉玺 · 印绶朱漆按键", swatches: ["#120a0a", "#c93626", "#e8be63", "#f7efe1"], meta: "#120a0a" },
+    { id: "era_weijin",   group: "dynasty", name: "魏晋 · 螺钿清辉", tag: "七朝·魏晋", couture: true, desc: "六朝青瓷冰裂 × 螺钿月竹流光 · 玉佩青釉按键", swatches: ["#0b161b", "#4f9e95", "#d8e8ec", "#d9c58e"], meta: "#0b161b" },
+    { id: "era_suitang",  group: "dynasty", name: "隋唐 · 宝相织锦", tag: "七朝·隋唐", couture: true, desc: "盛唐联珠团窠织金锦 × 牡丹绛紫 · 宫锦金饰按键", swatches: ["#1a0d16", "#f0c96a", "#d6424f", "#2a6fb0"], meta: "#1a0d16" },
+    { id: "era_songyuan", group: "dynasty", name: "宋元 · 汝窑金缮", tag: "七朝·宋元", couture: true, desc: "浅奢天青汝窑开片 × 缂丝金缮 · 牙牌玉简按键", swatches: ["#edf3f1", "#b38938", "#25576b", "#b5372a"], meta: "#182628" },
+    { id: "era_mingqing", group: "dynasty", name: "明清 · 紫禁宫锦", tag: "七朝·明清", couture: true, desc: "海水江崖龙袍缂丝 × 剔红雕漆 · 御批金匾按键", swatches: ["#1a0a0c", "#ecc25c", "#c42b23", "#1e7682"], meta: "#1a0a0c" },
+    { id: "era_jindai",   group: "dynasty", name: "近代 · 鎏金大理石", tag: "七朝·近代", couture: true, desc: "浅奢海派 Art Deco 铜雕大理石 · 建筑阶梯按键", swatches: ["#f3eee4", "#a88032", "#1a3548", "#a82c28"], meta: "#182026" },
+    { id: "cloisonne",    group: "couture", name: "鎏金掐丝",        tag: "高定·景泰蓝", couture: true, desc: "宫廷景泰蓝釉 × 24K 鎏金掐丝卷草 · 繁复华贵", swatches: ["#091724", "#176b7a", "#e4c474", "#c93f2e"], meta: "#091724" },
+    { id: "baroque",      group: "couture", name: "凡尔赛法典",      tag: "高定·巴洛克", couture: true, desc: "欧陆浮雕羊皮卷 × 鎏金茛苕叶 × 威尼斯绛红",   swatches: ["#f6efe0", "#6e1726", "#b88a34", "#241914"], meta: "#241914" },
+    { id: "dunhuang",     group: "couture", name: "敦煌藻井",        tag: "高定·截金彩", couture: true, desc: "盛唐莫高窟藻井 × 石青石绿朱砂 × 截金宝相花", swatches: ["#161018", "#2d8c78", "#e8be66", "#d95836"], meta: "#161018" },
+    { id: "auto",         group: "classic", name: "跟随系统",        tag: "AUTO",        desc: "随系统深浅色自动切换",                       swatches: ["#f6f4eb", "#151b1a", "#c93220", "#c98a12"], meta: "#161d1c" },
+    { id: "light",        group: "classic", name: "浅色宣纸",        tag: "国风",        desc: "新中式宋韵素宣 · 清雅耐读",                  swatches: ["#f6f4eb", "#fffef8", "#c93220", "#176447"], meta: "#161d1c" },
+    { id: "warm",         group: "classic", name: "暖玉护眼",        tag: "国风",        desc: "温润羊皮宣纸 · 久读护眼",                    swatches: ["#f4ead4", "#fbf5e6", "#b8311f", "#b67a12"], meta: "#2b231b" },
+    { id: "dark",         group: "classic", name: "深色墨纸",        tag: "国风",        desc: "黛绿古墨夜读 · 沉静柔和",                    swatches: ["#151b1a", "#1e2624", "#e35843", "#e5b34b"], meta: "#151b1a" },
+    { id: "p5",           group: "classic", name: "怪盗朱红",        tag: "P5R",         desc: "女神异闻录5 风格 · 朱红漆黑斜切",            swatches: ["#0d0d11", "#e61529", "#ffffff", "#ffe600"], meta: "#0d0d11" },
+    { id: "p3",           group: "classic", name: "午夜苍蓝",        tag: "P3R",         desc: "女神异闻录3 Reload · 电光青蓝玻璃",          swatches: ["#071429", "#00d4ff", "#1c64ff", "#eef8ff"], meta: "#071429" },
+    { id: "p4",           group: "classic", name: "黄金电视",        tag: "P4G",         desc: "女神异闻录4 黄金版 · 明黄波普彩条",          swatches: ["#ffd000", "#fffef5", "#141418", "#e6223d"], meta: "#ffd000" },
+    { id: "velvet",       group: "classic", name: "天鹅绒室",        tag: "VELVET",      desc: "天鹅绒房间 · 皇家丝绒蓝与鎏金",              swatches: ["#0b1133", "#152056", "#e6c25b", "#f7f2e3"], meta: "#0b1133" },
+    { id: "p5x",          group: "classic", name: "幻影霓虹",        tag: "P5X",         desc: "曜黑紫 × 霓虹绯红 × 香槟金",                 swatches: ["#0e0918", "#ff2663", "#a24dff", "#ffd266"], meta: "#0e0918" },
+    { id: "p3p",          group: "classic", name: "绯樱月影",        tag: "P3P",         desc: "深梅紫 × 绯樱粉 × 暖金斜切",                 swatches: ["#1a0a14", "#ff4f8b", "#ffd166", "#fff5f8"], meta: "#1a0a14" },
   ];
   const VALID_THEMES = UI_THEMES.map((x) => x.id);
   const currentThemeObj = () => UI_THEMES.find((x) => x.id === themePref) || UI_THEMES[0];
@@ -333,18 +343,26 @@
     if (pill) pill.textContent = `✦ 主题 · ${currentThemeObj().name} ▾`;
   }
   function renderThemeSwatchGrid() {
-    return `<div class="th-grid">${UI_THEMES.map((t) => `
+    const groups = [
+      ["dynasty", "✦ 七朝盛世 · 朝代纷繁高定（7 款）"],
+      ["couture", "✦ 传世典藏 · 华丽高定（3 款）"],
+      ["classic", "经典国风 & 女神异闻录系列（10 款）"],
+    ];
+    return groups.map(([g, label]) => {
+      const items = UI_THEMES.filter((t) => t.group === g);
+      return `<div class="th-sec-title">${label}</div><div class="th-grid">${items.map((t) => `
       <button type="button" class="th-card ${t.couture ? "couture" : ""} ${themePref === t.id ? "on" : ""}" data-set-theme="${t.id}" data-silent="1">
         <div class="th-swatches">${t.swatches.map((c) => `<i style="background:${c}"></i>`).join("")}</div>
         <div class="th-head"><strong>${t.couture ? "✦ " : ""}${esc(t.name)}</strong><span class="th-tag">${esc(t.tag)}</span></div>
         <small>${esc(t.desc)}</small>
       </button>`).join("")}</div>`;
+    }).join("");
   }
   function openThemePicker() {
     const p = fb().prefs || {};
     const sfxStyle = p.sfxStyle || "auto";
     const mask = showModal({
-      title: "界面主题工坊 · 高定典藏 · 国风 · 女神异闻录",
+      title: "界面主题工坊 · 七朝高定 · 传世典藏 · 女神异闻录",
       bodyHtml: `
         <div class="set-group" style="margin-bottom:12px">
           <h4>交互音效音色 <small>自动匹配界面风格，亦可手动锁定</small></h4>
@@ -1235,7 +1253,7 @@
       title: `舒适设置与存档 · ${APP_VERSION}`,
       bodyHtml: `
         <div class="set-group">
-          <h4>界面主题风格 <small>3 款华丽高定典藏 + 经典国风 + 6 款女神异闻录系列</small></h4>
+          <h4>界面主题风格 <small>7 款朝代高定 + 3 款传世典藏 + 经典国风与女神异闻录</small></h4>
           ${renderThemeSwatchGrid()}
         </div>
         <div class="set-group">
@@ -1256,7 +1274,7 @@
             <button class="switch-btn ${autoNext ? "on" : ""}" id="btn-autonext">${autoNext ? "已开启" : "关闭"}</button>
           </div>
           <div class="toggle-row" style="margin-top:8px">
-            <div><b>主题专属切页转场动效</b><small>十二款主题各有专属柔和过场（景泰鎏金/巴洛克/敦煌/水墨/斜刃/棱镜等），60帧流畅护眼</small></div>
+            <div><b>主题专属切页转场动效</b><small>十九款主题各有专属柔和过场（七朝高定/典藏/水墨/斜刃/棱镜等），60帧流畅护眼</small></div>
             <button type="button" class="switch-btn ${pageFxOn ? "on" : ""}" id="btn-pagefx">${pageFxOn ? "已开启" : "已精简"}</button>
           </div>
           <div class="toggle-row" style="margin-top:8px">
