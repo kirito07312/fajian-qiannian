@@ -1705,7 +1705,7 @@ mark.kw-miss-mark{background:var(--opt-omit-bg);color:var(--opt-omit-fg);padding
 .opt:active,.tile:active,.campaign:active,.btn:active{transform:scale(.985)}
 .hud-btn,.qtool,.exam-bar .ebtn,.sheet-cell,.seg-btn,.tab-btn,.search-input,.track-select,.code-box,.reveal-mask,.pack-actions button,.free-mini-acts button,.era-pick-btn,.era-pick-btn i,.mail-rew-bar,.bio-portrait-btn{border-radius:12px !important}
 .chip,.flag-pill,.pack-pill,.switch-btn,.mini-remove,.badge-line-btn,.hc-rar,.hc-tag,.ann-ver,.bio-culture-tag,.mail-rew-chips span,.cards-meta span,.rs-vertical-seal{border-radius:999px !important}
-.ccard,.hcard-face,.hcard[data-rarity="UR"] .hcard-front:after,.pack-seal{border-radius:14px !important}
+.ccard,.hcard-face,.pack-seal{border-radius:14px !important}
 .ribbon{border-radius:16px !important}
 .ribbon .vista{clip-path:none !important;border-radius:0 16px 16px 0 !important}
 .imprint i{border-radius:12px !important}
@@ -1793,4 +1793,145 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 @media (display-mode: standalone){
   body{-webkit-tap-highlight-color:transparent}
   .hero .mast{padding-top:max(8px,env(safe-area-inset-top))}
+}
+
+/* ===== v5.7.3 典藏级抽卡卡片边框升级（四阶金属渐变外框 + 描金内框 + 雅致角纹） ===== */
+.hcard[data-rarity="R"],.ccard[data-rarity="R"]{
+  --card-rim:linear-gradient(135deg,#d8ebe1 0%,#5f947f 34%,#264539 68%,#9ec7b6 100%);
+  --card-inner:rgba(212,235,224,.36);
+  --card-corner:rgba(226,245,236,.68);
+  --card-glow:rgba(78,136,112,.22);
+}
+.hcard[data-rarity="SR"],.ccard[data-rarity="SR"]{
+  --card-rim:linear-gradient(135deg,#e4f4ff 0%,#5fa4f0 28%,#1c4786 56%,#9ed0ff 82%,#3a78c4 100%);
+  --card-inner:rgba(190,224,255,.52);
+  --card-corner:rgba(224,242,255,.84);
+  --card-glow:rgba(83,140,212,.34);
+}
+.hcard[data-rarity="SSR"],.ccard[data-rarity="SSR"]{
+  --card-rim:linear-gradient(135deg,#ffe2cf 0%,#f06848 26%,#9c1d12 52%,#f7b072 78%,#cf3622 100%);
+  --card-inner:rgba(255,204,174,.62);
+  --card-corner:rgba(255,232,206,.90);
+  --card-glow:rgba(232,88,62,.42);
+}
+.hcard[data-rarity="UR"],.ccard[data-rarity="UR"]{
+  --card-rim:linear-gradient(135deg,#fff9d6 0%,#f7cb52 22%,#a9680c 48%,#ffefaa 74%,#d49218 100%);
+  --card-inner:rgba(255,234,154,.78);
+  --card-corner:rgba(255,248,208,.96);
+  --card-glow:rgba(247,203,82,.54);
+}
+
+/* 抽卡正面卡：金属渐变外框 + 同心描金细框 + 四角精雕角纹 */
+.hcard .hcard-front{
+  border:2.5px solid transparent;
+  background:linear-gradient(155deg,var(--cbg,#f7f3e8),var(--cbg,#f7f3e8)) padding-box,var(--card-rim,linear-gradient(135deg,#d8ebe1,#5f947f)) border-box;
+  box-shadow:0 10px 26px rgba(0,0,0,.42),0 0 18px var(--card-glow,rgba(0,0,0,.18)),inset 0 0 0 1px rgba(255,255,255,.22);
+}
+.hcard[data-rarity="UR"] .hcard-front{
+  border-width:3px;
+  background:linear-gradient(155deg,#fff8e2,#f6e1a7 52%,#fcedc5) padding-box,var(--card-rim) border-box;
+  box-shadow:0 12px 28px rgba(0,0,0,.48),0 0 24px var(--card-glow),inset 0 0 0 1px rgba(255,250,224,.55);
+}
+.hcard[data-rarity="SSR"] .hcard-front{
+  background:linear-gradient(160deg,#fff3ee,#f8dcd2) padding-box,var(--card-rim) border-box;
+  box-shadow:0 10px 26px rgba(0,0,0,.44),0 0 18px var(--card-glow),inset 0 0 0 1px rgba(255,222,206,.35);
+}
+.hcard.has-art .hcard-front{
+  background:linear-gradient(#151c1b,#151c1b) padding-box,var(--card-rim,linear-gradient(135deg,#d8ebe1,#5f947f)) border-box;
+}
+.hcard.has-art .hc-top{padding:10px 10px 0}
+.hcard.has-art .hc-foot{padding:8px 10px 11px}
+.hcard .hcard-front:after{
+  content:"";position:absolute;inset:5px;border-radius:10px;border:1px solid var(--card-inner,rgba(255,255,255,.32));
+  background:
+    linear-gradient(var(--card-corner),var(--card-corner)) left top/12px 1.5px no-repeat,
+    linear-gradient(var(--card-corner),var(--card-corner)) left top/1.5px 12px no-repeat,
+    linear-gradient(var(--card-corner),var(--card-corner)) right top/12px 1.5px no-repeat,
+    linear-gradient(var(--card-corner),var(--card-corner)) right top/1.5px 12px no-repeat,
+    linear-gradient(var(--card-corner),var(--card-corner)) left bottom/12px 1.5px no-repeat,
+    linear-gradient(var(--card-corner),var(--card-corner)) left bottom/1.5px 12px no-repeat,
+    linear-gradient(var(--card-corner),var(--card-corner)) right bottom/12px 1.5px no-repeat,
+    linear-gradient(var(--card-corner),var(--card-corner)) right bottom/1.5px 12px no-repeat;
+  pointer-events:none;z-index:4;
+}
+.hcard[data-rarity="UR"] .hcard-front:after{box-shadow:inset 0 0 16px rgba(255,214,102,.32)}
+.hcard[data-rarity="SSR"] .hcard-front:after{box-shadow:inset 0 0 10px rgba(240,104,72,.22)}
+
+/* 抽卡背面卡：同步升级四阶金属双框（保留星盘流光旋转） */
+.hcard .hcard-back{
+  border:2.5px solid transparent;
+  background:linear-gradient(155deg,#222b29,#121817) padding-box,var(--card-rim,linear-gradient(135deg,#9aa8a1,#4b5954)) border-box;
+  box-shadow:0 10px 24px rgba(0,0,0,.44),0 0 18px var(--card-glow,transparent),inset 0 0 0 4px rgba(10,14,13,.65),inset 0 0 0 5px var(--card-inner,rgba(214,208,190,.35));
+}
+.hcard[data-rarity="SR"] .hcard-back{background:radial-gradient(circle at 50% 42%,#19304d,#0f1826 72%) padding-box,var(--card-rim) border-box}
+.hcard[data-rarity="SSR"] .hcard-back{background:radial-gradient(circle at 50% 42%,#481915,#190d0d 72%) padding-box,var(--card-rim) border-box}
+.hcard[data-rarity="UR"] .hcard-back{
+  border-width:3px;
+  background:radial-gradient(circle at 50% 42%,#4e3711,#1b1407 72%) padding-box,var(--card-rim) border-box;
+}
+
+/* 群英图鉴小卡：轻巧金属渐变外框 + 精细内描边（未解锁保持克制哑光） */
+.ccard:not(.locked){
+  border:2px solid transparent;
+  background:linear-gradient(155deg,var(--cbg,var(--surface)),var(--cbg,var(--surface))) padding-box,var(--card-rim,linear-gradient(135deg,#d8ebe1,#5f947f)) border-box;
+  box-shadow:0 5px 16px rgba(0,0,0,.22),0 0 10px var(--card-glow,transparent);
+}
+.ccard[data-rarity="UR"]:not(.locked){
+  border-width:2.5px;
+  background:linear-gradient(155deg,#fff8e2,#f6e1a7) padding-box,var(--card-rim) border-box;
+  box-shadow:0 6px 18px rgba(0,0,0,.26),0 0 14px var(--card-glow);
+}
+.ccard.has-art:not(.locked){
+  background:linear-gradient(#161d1c,#161d1c) padding-box,var(--card-rim,linear-gradient(135deg,#d8ebe1,#5f947f)) border-box;
+}
+.ccard:not(.locked):after{
+  content:"";position:absolute;inset:3.5px;border-radius:10px;border:1px solid var(--card-inner,rgba(255,255,255,.32));pointer-events:none;z-index:4;
+}
+.ccard.has-art:not(.locked) .hc-top{padding:7px 7px 0}
+.ccard.has-art:not(.locked) .hc-foot{padding:5px 6px 7px}
+.ccard.has-art.locked{border:1.5px solid color-mix(in srgb,var(--rule) 85%,transparent);background:#161d1c}
+@media(hover:hover){
+  .ccard:not(.locked):hover{box-shadow:0 10px 24px rgba(0,0,0,.32),0 0 16px var(--card-glow,rgba(0,0,0,.12))}
+}
+
+/* UR / SSR 传世出金特写大卡 & 3D 赏析大图：典藏重工鎏金双框 + 精致四角 */
+.rs-card{
+  border:3.5px solid transparent;border-radius:16px;
+  background:linear-gradient(#15120b,#15120b) padding-box,linear-gradient(135deg,#fff9d6 0%,#f7cb52 22%,#a9680c 48%,#ffefaa 74%,#d49218 100%) border-box;
+  box-shadow:0 0 48px rgba(247,203,82,.58),0 24px 60px rgba(0,0,0,.78),inset 0 0 0 1px rgba(255,250,224,.45);
+}
+.rarity-showcase.ssr .rs-card{
+  background:linear-gradient(#190d0d,#190d0d) padding-box,linear-gradient(135deg,#ffe2cf 0%,#f06848 26%,#9c1d12 52%,#f7b072 78%,#cf3622 100%) border-box;
+  box-shadow:0 0 40px rgba(232,88,62,.54),0 24px 60px rgba(0,0,0,.78),inset 0 0 0 1px rgba(255,222,206,.38);
+}
+.rs-card:after{
+  content:"";position:absolute;inset:7px;border-radius:10px;border:1.2px solid rgba(255,236,166,.78);
+  background:
+    linear-gradient(#fff6cf,#fff6cf) left top/16px 2px no-repeat,
+    linear-gradient(#fff6cf,#fff6cf) left top/2px 16px no-repeat,
+    linear-gradient(#fff6cf,#fff6cf) right top/16px 2px no-repeat,
+    linear-gradient(#fff6cf,#fff6cf) right top/2px 16px no-repeat,
+    linear-gradient(#fff6cf,#fff6cf) left bottom/16px 2px no-repeat,
+    linear-gradient(#fff6cf,#fff6cf) left bottom/2px 16px no-repeat,
+    linear-gradient(#fff6cf,#fff6cf) right bottom/16px 2px no-repeat,
+    linear-gradient(#fff6cf,#fff6cf) right bottom/2px 16px no-repeat;
+  box-shadow:inset 0 0 22px rgba(255,216,108,.28);pointer-events:none;z-index:6;
+}
+.rarity-showcase.ssr .rs-card:after{
+  border-color:rgba(255,204,174,.68);
+  background:
+    linear-gradient(#ffe5d4,#ffe5d4) left top/16px 2px no-repeat,
+    linear-gradient(#ffe5d4,#ffe5d4) left top/2px 16px no-repeat,
+    linear-gradient(#ffe5d4,#ffe5d4) right top/16px 2px no-repeat,
+    linear-gradient(#ffe5d4,#ffe5d4) right top/2px 16px no-repeat,
+    linear-gradient(#ffe5d4,#ffe5d4) left bottom/16px 2px no-repeat,
+    linear-gradient(#ffe5d4,#ffe5d4) left bottom/2px 16px no-repeat,
+    linear-gradient(#ffe5d4,#ffe5d4) right bottom/16px 2px no-repeat,
+    linear-gradient(#ffe5d4,#ffe5d4) right bottom/2px 16px no-repeat;
+  box-shadow:inset 0 0 18px rgba(240,104,72,.24);
+}
+.lightbox-card .lb-tilt.ur{
+  border:3px solid transparent;border-radius:14px;
+  background:linear-gradient(#15120b,#15120b) padding-box,linear-gradient(135deg,#fff9d6 0%,#f7cb52 22%,#a9680c 48%,#ffefaa 74%,#d49218 100%) border-box;
+  box-shadow:0 0 42px rgba(247,203,82,.52),0 22px 54px rgba(0,0,0,.74),inset 0 0 0 1px rgba(255,250,224,.42);
 }
