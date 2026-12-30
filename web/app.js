@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "v5.7.3 正式版";
-  const APP_BUILD = 56;
+  const APP_VERSION = "v5.7.4 正式版";
+  const APP_BUILD = 57;
   // v5.6.0 更新红点与未更新强提醒状态（兼容安卓原生热更与网页端）
   const updateAlert = { hasUpdate: false, remoteVer: 0, remoteName: "" };
   function syncUpdateAlert() {
@@ -2065,6 +2065,7 @@
                     </div>
                     <div class="hcard-face hcard-front">
                       ${artSrc ? `<img class="hc-img" src="${artSrc}" alt="${esc(r.card.name)}" /><div class="hc-scrim"></div>` : ""}
+                      <div class="hc-3d-glare"></div>
                       <div class="hc-top"><span class="hc-rar">${rar.code} ${rar.label}</span><span class="hc-era">${eraOf(r.card.era).name}</span></div>
                       ${artSrc ? `
                         <div class="hc-foot">
@@ -2200,7 +2201,29 @@
         </ul>`,
       });
     }
+    const reduceTilt = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     app.querySelectorAll("[data-pull-i]").forEach((el) => {
+      const resetTilt = () => {
+        el.classList.remove("tilting");
+        el.style.removeProperty("--rx");
+        el.style.removeProperty("--ry");
+      };
+      if (!reduceTilt) {
+        el.onpointermove = (ev) => {
+          if (!el.classList.contains("flipped")) return;
+          const rect = el.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const nx = Math.max(-0.5, Math.min(0.5, (ev.clientX - rect.left) / rect.width - 0.5));
+          const ny = Math.max(-0.5, Math.min(0.5, (ev.clientY - rect.top) / rect.height - 0.5));
+          el.classList.add("tilting");
+          el.style.setProperty("--rx", (-ny * 16).toFixed(2) + "deg");
+          el.style.setProperty("--ry", (nx * 18).toFixed(2) + "deg");
+          el.style.setProperty("--gx", ((nx + 0.5) * 100).toFixed(1) + "%");
+          el.style.setProperty("--gy", ((ny + 0.5) * 100).toFixed(1) + "%");
+        };
+        el.onpointerleave = resetTilt;
+        el.onpointercancel = resetTilt;
+      }
       el.onclick = () => {
         const item = activePull && activePull.results[Number(el.dataset.pullI)];
         if (!item) return;
@@ -2219,6 +2242,7 @@
             if (btn) btn.remove();
           }
         } else {
+          resetTilt();
           openCardBio(item.card);
         }
       };
